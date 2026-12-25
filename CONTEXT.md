@@ -25,5 +25,5 @@ Making a cigarette by hand from what was chosen from the Bag. The main activity 
 _Avoid_: Crafting
 
 **Verdict**:
-The silly judgement given to a finished cigarette.
+The silly judgement given to a finished cigarette before it is smoked: an official title and a comment from the Character.
 _Avoid_: Score, rating, grade
