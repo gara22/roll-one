@@ -27,3 +27,7 @@ _Avoid_: Crafting
 **Verdict**:
 The silly judgement given to a finished cigarette before it is smoked: an official title and a comment from the Character.
 _Avoid_: Score, rating, grade
+
+**Craving**:
+How badly the Character wants a cigarette. It rises over time, and faster the more they have drunk; smoking lowers it.
+_Avoid_: Desire, addiction, need
