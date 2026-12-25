@@ -1,0 +1,29 @@
+# Roll One
+
+A cartoony first-person browser game about rolling cigarettes, smoking them and drinking beer, made as a joke for friends.
+
+## Language
+
+**Place**:
+The setting the player chooses first. Each Place either permits smoking or does not.
+_Avoid_: Level, map, location
+
+**Outside**:
+The spot belonging to a Place where the player goes to smoke when the Place does not permit it.
+_Avoid_: Smoking area, exit
+
+**Character**:
+The person the player chooses to be, after choosing a Place.
+_Avoid_: Avatar, player, skin
+
+**Bag**:
+The rolling supplies a Character has with them. Contents can differ per Character.
+_Avoid_: Inventory, backpack
+
+**Rolling**:
+Making a cigarette by hand from what is in the Bag. The main activity of the game.
+_Avoid_: Crafting
+
+**Verdict**:
+The silly judgement given to a finished cigarette.
+_Avoid_: Score, rating, grade
