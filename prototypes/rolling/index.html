@@ -195,13 +195,15 @@ function pressZ(){const st=s.step;
  if(st==='lick'&&!s.seal)s.grab='lick';
  if(st==='done')jig=1;}
 function releaseZ(){const gb=s.grab;s.grab=null;
- if(gb==='filter'){pop(420,180,.09);s.f.held=0;s.f.b=1;}
+ if(gb==='filter'){pop(420,180,.09);s.f.a=0;s.f.held=0;s.f.b=1;}
  if(gb==='lick'&&s.wet.filter(w=>w>.02).length>N*.45){s.seal=.001;pop(260,620,.16);}}
 function actZ(dx,dy,dt){const d=Math.hypot(dx,dy),vy=dy/dt;
  if(s.grab==='paper'){s.pull=Math.max(0,s.pull+dy);
   if(vy>1500&&s.t-(s.lt||-1)>.05&&s.tears.length<4){s.lt=s.t;pop(900,200,.08);s.tears.push({x:clamp((m.x-PX)/PW+R(-.1,.1),.05,.95),d:clamp(vy/3600,.3,.85)});}
   if(s.pull>105){s.off=95+s.pull-PY;s.f={x:200,y:372,a:.15,b:0,held:0,on:false};pop(300,700);go('tobacco');}}
- if(s.grab==='filter'){const e=1-Math.exp(-dt*28);s.f.x+=(m.x-s.f.x)*e;s.f.y+=(m.y-LIFT-s.f.y)*e;s.f.a+=clamp(dx*.005,-.08,.08);}
+ if(s.grab==='filter'){const e=1-Math.exp(-dt*28);const Y=m.y-LIFT,near=Math.abs(m.x-PX-16)<26&&Y>PY-10&&Y<PY+PH+10,X=near?PX+16:m.x;
+  if(near&&!s.f.near)pop(600,800,.04);s.f.near=near;
+  s.f.x+=(X-s.f.x)*e;s.f.y+=((near?clamp(Y,PY+14,PY+PH-12):Y)-s.f.y)*e;s.f.a*=1-e;}
  if(s.grab==='sprinkle'){const X=m.x,Y=m.y-LIFT;
   s.due=(s.due||0)+dt*24+d*.1;let n=Math.floor(s.due);s.due-=n;
   for(let i=0;i<n&&s.p.length<420;i++){const u=Math.random();s.p.push({x:X-dx*u+R(-11,11),y:Y-dy*u+R(-9,9),a:R(0,3.14),l:R(6,12),h:R(26,44)});}
@@ -233,6 +235,7 @@ function sceneZ(){const st=s.step;
  const y=PY+s.off;
  if(st==='tobacco'){sheet(PX,y,PH,0);g.fillStyle='#ecd09a';g.fillRect(PX+3,y+4,PW-6,8);
   strands(s.p.filter(p=>!p.h));
+  if(s.f.held){g.setLineDash([5,5]);shape(()=>g.rect(PX+3,PY+16,28,PH-22),'rgba(240,178,84,.25)',2);g.setLineDash([]);}
   const f=s.f,z=1+(f.held?.35:0)+Math.sin(f.b*9)*f.b*.25;g.save();g.translate(f.x,f.y);g.scale(z*1.1,z*1.1);filter(0,0,f.a);g.restore();
   strands(s.p.filter(p=>p.h));
   if(s.grab==='sprinkle')for(let i=0;i<16;i++)strand(m.x+Math.sin(i*3.3)*13,m.y-LIFT-46+Math.cos(i*5.1)*9,i,11);
