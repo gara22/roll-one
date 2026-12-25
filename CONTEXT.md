@@ -13,7 +13,7 @@ The spot belonging to a Place where the player goes to smoke when the Place does
 _Avoid_: Smoking area, exit
 
 **Character**:
-The person the player chooses to be, after choosing a Place.
+The person the player chooses to be, after choosing a Place. Each has their own look, voice and Bag, and can go to any Place.
 _Avoid_: Avatar, player, skin
 
 **Bag**:
