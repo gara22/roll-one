@@ -17,11 +17,11 @@ The person the player chooses to be, after choosing a Place. Each has their own 
 _Avoid_: Avatar, player, skin
 
 **Bag**:
-The rolling supplies a Character has with them. Contents can differ per Character.
+The rolling supplies a Character has with them, from which the player chooses before Rolling. Contents differ per Character.
 _Avoid_: Inventory, backpack
 
 **Rolling**:
-Making a cigarette by hand from what is in the Bag. The main activity of the game.
+Making a cigarette by hand from what was chosen from the Bag. The main activity of the game.
 _Avoid_: Crafting
 
 **Verdict**:
