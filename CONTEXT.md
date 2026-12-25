@@ -9,7 +9,7 @@ The setting the player chooses first. Each Place either permits smoking or does 
 _Avoid_: Level, map, location
 
 **Outside**:
-The spot belonging to a Place where the player goes to smoke when the Place does not permit it.
+The spot belonging to a Place where the player goes to smoke when the Place does not permit it. Each Place decides what its Outside looks like and whether beer may come along.
 _Avoid_: Smoking area, exit
 
 **Character**:
