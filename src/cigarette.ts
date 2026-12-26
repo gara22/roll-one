@@ -18,7 +18,7 @@ export interface Rip {
 export interface Cigarette {
   /** Strands of tobacco in each slice. About 1 to 4 is sensible. */
   tobacco: number[]
-  /** How tightly each slice is packed. 0 is loose, 1 is good, above 1.7 is a brick. */
+  /** How tightly each slice is packed. 0 is loose, 1 is good, above 1.9 is a brick. */
   packing: number[]
   /** How wet the glue got. Below `DRY` it does not stick, above `SOGGY` the paper is soaked. */
   wetness: number[]
@@ -36,7 +36,8 @@ export const SOGGY = 2
 
 /** The whole cigarette summed up in single numbers, for judging it. */
 export interface Measurements {
-  rips: number
+  /** How deep all the rips are together. One is from 0.3 to 0.85 deep, and there are at most 4. */
+  ripped: number
   hasFilter: boolean
   /** 0 is the very mouth end, 1 the lit end. 0 without a filter. */
   filterAt: number
@@ -62,7 +63,7 @@ export function measure(cigarette: Cigarette): Measurements {
   const mean = average(tobacco)
   const spread = Math.sqrt(average(tobacco.map((value) => (value - mean) ** 2)))
   return {
-    rips: cigarette.rips.length,
+    ripped: cigarette.rips.reduce((sum, rip) => sum + rip.depth, 0),
     hasFilter: filter !== null,
     filterAt: filter ? filter.at : 0,
     filterCrooked: filter ? Math.abs(Math.sin(filter.angle)) : 0,

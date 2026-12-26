@@ -20,6 +20,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
 - `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
+- `src/verdict/`: the Verdict. `verdict.ts` has the rules and `comments.ts` all its Hungarian titles and comments.
 - `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
 - `src/character.ts`, `src/supplies.ts`, `src/texts.ts`: looks and Hungarian text, as data.

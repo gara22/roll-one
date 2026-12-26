@@ -6,6 +6,8 @@ export const TEXTS = {
   startRolling: 'Mehet a sodrás',
   lightUp: 'Rágyújtok',
   rollAnother: 'Sodrok még egyet',
+  /** Small print above the title on the stamp. */
+  stamp: 'Hatósági minősítés',
 }
 
 /** The one big word next to the hand that shows a move. */

@@ -9,12 +9,15 @@ export class Overlay {
   private readonly speech = find('speech')
   private readonly word = find('word')
   private readonly bubble = find('bubble')
+  private readonly stamp = find('stamp')
+  private readonly title = find('title')
   private readonly start = find<HTMLButtonElement>('start')
   private readonly light = find<HTMLButtonElement>('light')
   private readonly again = find<HTMLButtonElement>('again')
 
   constructor(character: Character, onStart: () => void, onLight: () => void, onAgain: () => void) {
     this.speaker.textContent = character.name
+    find('authority').textContent = TEXTS.stamp
     this.start.textContent = TEXTS.startRolling
     this.light.textContent = TEXTS.lightUp
     this.again.textContent = TEXTS.rollAnother
@@ -23,9 +26,12 @@ export class Overlay {
     this.again.addEventListener('click', onAgain)
   }
 
-  /** Shows what the Character says, or no bubble at all when null. */
-  say(text: string | null) {
-    this.bubble.classList.toggle('silent', text === null)
+  /**
+   * Shows what the Character says, or no bubble at all when null. A `hushed` bubble is invisible but
+   * takes its room already, so that nothing below it moves when it appears.
+   */
+  say(text: string | null, hushed = false) {
+    this.bubble.classList.toggle('silent', text === null || hushed)
     if (text !== null && this.speech.textContent !== text) this.speech.textContent = text
   }
 
@@ -33,6 +39,13 @@ export class Overlay {
   shout(word: string | null) {
     if (word && this.word.textContent !== word) this.word.textContent = word
     this.word.classList.toggle('shown', word !== null)
+  }
+
+  /** Stamps the title of a Verdict, or takes it away when null. `hushed` hides it for a while. */
+  stampTitle(title: string | null, hushed: boolean) {
+    if (title !== null && this.title.textContent !== title) this.title.textContent = title
+    this.stamp.hidden = title === null
+    this.stamp.classList.toggle('silent', hushed)
   }
 
   /** Shows the buttons that can be used now. `nudge` makes the start button bounce for a player who waits. */

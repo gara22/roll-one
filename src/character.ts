@@ -1,4 +1,5 @@
 import type { Lesson } from './rolling/lesson'
+import { type Comments, VETERAN_COMMENTS } from './verdict/comments'
 
 /** How a Character's hands and sleeves are drawn. */
 export interface HandLook {
@@ -16,10 +17,12 @@ export interface Character {
   name: string
   hands: HandLook
   /**
-   * What they say while teaching each move, about the finished cigarette, on how to smoke and drink
-   * (by touch or with keys and mouse), and when the cigarette is gone.
+   * What they say while teaching each move, on how to smoke and drink (by touch or with keys and
+   * mouse), and when the cigarette is gone.
    */
-  lines: Record<Lesson | 'done' | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
+  lines: Record<Lesson | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
+  /** What they say about the finished cigarette. */
+  comments: Comments
 }
 
 export const VETERAN: Character = {
@@ -39,9 +42,9 @@ export const VETERAN: Character = {
     tobacco: 'Szórd bele a dohányt. Egyenletesen.',
     roll: 'Dörzsöld fel-le, aztán told fel. 1987 óta így megy.',
     lick: 'Nyald végig. Ne nézz közben rám.',
-    done: 'Láttam már rosszabbat. Egyszer.',
     smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Nyomva kell tartani.',
     smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Nyomva kell tartani.',
     over: 'Ennyi volt. Sodorhatod a következőt.',
   },
+  comments: VETERAN_COMMENTS,
 }

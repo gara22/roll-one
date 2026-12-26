@@ -20,6 +20,7 @@ import { Rolling } from './rolling/rolling'
 import { Sound } from './sound'
 import { PLAIN_SUPPLIES } from './supplies'
 import { MOVE_WORDS } from './texts'
+import { giveVerdict, type Verdict } from './verdict/verdict'
 import { MOST_SWAY, View } from './view'
 
 /** How far above a thumb held things appear. A mouse pointer hides nothing, so it needs none. */
@@ -28,6 +29,9 @@ const TOUCH_LIFT = 38
 const HELD_AT: Point = { x: -122, y: -30 }
 /** Seconds of doing nothing after which the Character explains smoking and drinking again. */
 const FORGOTTEN = 7
+/** Seconds to look at the finished cigarette before the title is stamped, and before the comment on it. */
+const STAMP_AFTER = 0.7
+const COMMENT_AFTER = 1.5
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const ink = new Ink(canvas.getContext('2d')!)
@@ -62,6 +66,10 @@ let time = 0
 let sinceStepOne = 0
 let held: Point = { ...HELD_AT }
 let waving = false
+/** The judgement on the finished cigarette, from the moment it is finished until the next one is begun. */
+let verdict: Verdict | null = null
+/** How long it has been on show, in seconds. */
+let judging = 0
 /** How hard the finished cigarette swings. */
 let swing = 0
 
@@ -70,11 +78,14 @@ rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
 const overlay = new Overlay(character, () => rolling.startRolling(), lightUp, rollAnother)
 
-/** What the player is doing. The Verdict (#17) belongs to `finished`, before anything is lit. */
+/** What the player is doing. The Verdict is given while `finished`, before anything can be lit. */
 function phase(): 'rolling' | 'finished' | 'smoking' | 'over' {
   if (mouth.smoking) return mouth.smoking.over === null ? 'smoking' : 'over'
   return rolling.cigarette ? 'finished' : 'rolling'
 }
+
+/** Whether the whole Verdict has been given. Only then can the player light up or go on. */
+const hasVerdict = () => judging > COMMENT_AFTER
 
 /**
  * The one spot where a cigarette gets lit. TODO (#23): smoking is not permitted in every Place, so
@@ -82,7 +93,7 @@ function phase(): 'rolling' | 'finished' | 'smoking' | 'over' {
  * move Outside. Until there is an Outside, the player may smoke anywhere.
  */
 function lightUp() {
-  if (phase() !== 'finished') return
+  if (phase() !== 'finished' || !hasVerdict()) return
   waving = false
   sinceHold = 0
   mouth.lightUp(rolling.cigarette!)
@@ -96,6 +107,8 @@ function rollAnother() {
   holds.releaseAll()
   teacher = new Teacher(false)
   sinceStepOne = 0
+  verdict = null
+  judging = 0
   held = { ...HELD_AT }
   swing = 3
 }
@@ -160,21 +173,36 @@ function drawHoldIcons(smokes: boolean, drinks: boolean) {
   if (now !== 'rolling' && (!drinks || drinking.mustLetGo)) drawHoldIcon(ink, view, 'drink', drinks)
 }
 
+/** Nobody talks or offers anything while there is a glass or a cigarette in front of your face. */
+const isBusy = () => mouth.drinking.raised > 0.3 || (mouth.smoking?.raised ?? 0) > 0.3
+
+/** Looks at the finished cigarette for a moment, then stamps it. Waits while the player drinks. */
+function tickVerdict(dt: number) {
+  if (phase() !== 'finished' || isBusy()) return
+  verdict ??= giveVerdict(rolling.cigarette!, character, supplies)
+  const before = judging
+  judging += dt
+  if (before >= STAMP_AFTER || judging < STAMP_AFTER) return
+  sound.stamp()
+  swing = Math.max(swing, 2)
+}
+
 function updateOverlay() {
   const now = phase()
-  // Nobody talks or offers anything while there is a glass or a cigarette in front of your face.
-  const busy = mouth.drinking.raised > 0.3 || (mouth.smoking?.raised ?? 0) > 0.3
+  const busy = isBusy()
   const { lines } = character
-  if (now === 'rolling') overlay.say(lines[currentLesson(rolling) ?? 'done'])
+  const lesson = currentLesson(rolling)
+  if (lesson) overlay.say(lines[lesson])
+  else if (now === 'finished') overlay.say(verdict && verdict.comment, busy || !hasVerdict())
   else if (busy) overlay.say(null)
-  else if (now === 'finished') overlay.say(lines.done)
   else if (now === 'over') overlay.say(lines.over)
   else overlay.say(tried.size < 2 || sinceHold > FORGOTTEN ? lines[wantsTouch ? 'smokeByTouch' : 'smokeByKeys'] : null)
+  overlay.stampTitle(now === 'finished' && judging >= STAMP_AFTER ? verdict!.title : null, busy)
   overlay.buttons({
     start: rolling.canRoll,
     nudge: teacher.idle > 3,
-    light: now === 'finished' && !busy,
-    again: !busy && (now === 'finished' || (now === 'over' && mouth.smoking!.over! > 1)),
+    light: now === 'finished' && !busy && hasVerdict(),
+    again: !busy && ((now === 'finished' && hasVerdict()) || (now === 'over' && mouth.smoking!.over! > 1)),
   })
 }
 
@@ -219,6 +247,7 @@ function frame(now: number) {
 
   if (stepBefore !== 'done' && rolling.step === 'done') swing = 3
   swing *= Math.exp(-dt * 1.9)
+  tickVerdict(dt)
   if (rolling.step !== 'paper') sinceStepOne += dt
   if (!rolling.grip) view.follow(rolling.step, dt)
 

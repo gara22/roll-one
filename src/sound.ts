@@ -105,6 +105,15 @@ export class Sound {
       else this.hiss(audio, noise)
   }
 
+  /** An official stamp comes down on the desk. */
+  stamp() {
+    navigator.vibrate?.(35)
+    const audio = this.audio
+    if (audio?.state !== 'running') return
+    this.tone(audio, { from: 150, to: 45, length: 0.16, volume: 0.6 })
+    this.hiss(audio, { pitch: 500, length: 0.1, volume: 0.6 })
+  }
+
   /** The air through the cigarette. `inhaling` and `lungs` run from 0 to 1. */
   breathe(inhaling: number, lungs: number) {
     if (!this.audio || !this.air || !this.airVolume) return

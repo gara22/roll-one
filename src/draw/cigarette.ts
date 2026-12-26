@@ -46,7 +46,9 @@ export function traceCigarette(cigarette: Cigarette, placement: CigarettePlaceme
   const { tobacco, packing, wetness, filter, cone } = cigarette
   const { scale, swing = 0, stretch = scale, taper = [1, 1], sag = 1 } = placement
   const mean = average(tobacco)
-  const usual = 7 + Math.sqrt(mean) * 4 + clamp(mean - 4, 0, 8) * 2.4 * EXAGGERATION
+  const usual = 7 + Math.sqrt(mean) * 4
+  // Too much tobacco fattens all of it.
+  const fat = clamp(mean - 4, 0, 8) * 2.4 * EXAGGERATION
   const spine: SpinePoint[] = []
   let { x, y } = placement.at
   let angle = placement.angle
@@ -56,7 +58,7 @@ export function traceCigarette(cigarette: Cigarette, placement: CigarettePlaceme
     const thin = clamp(1.3 - tobacco[i]!, 0, 1.3)
     const soaked = clamp(wetness[i]! - 1.8, 0, 2.5)
     const full = 5 + Math.sqrt(tobacco[i]!) * 4.6 * (1 + loose * 0.35)
-    let radius = clamp(usual + (full - usual) * EXAGGERATION, 2.5, 60)
+    let radius = clamp(usual + (full - usual) * EXAGGERATION + fat, 2.5, 60)
     radius *= clamp(1 + cone * (u - 0.5) * 1.5 * EXAGGERATION, 0.25, 2.4)
     if (filter) {
       if (filter.at < FILTER_END) {
