@@ -105,6 +105,19 @@ export class Sound {
       else this.hiss(audio, noise)
   }
 
+  /** Something was chosen. This may be the very first tap, so it waits until sound is allowed. */
+  choose() {
+    this.unlock()
+    const audio = this.audio
+    void audio?.resume().then(() => this.tone(audio, { from: 400, to: 700, length: 0.12, volume: 0.25 }), () => {})
+  }
+
+  /** Stops the sounds that go on for as long as something is done. */
+  hush() {
+    this.breathe(0, 0)
+    this.rustle('done', 0)
+  }
+
   /** An official stamp comes down on the desk. */
   stamp() {
     navigator.vibrate?.(35)

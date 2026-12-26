@@ -1,5 +1,6 @@
 import type { Pictures, Place } from '../places/place'
 import type { View } from '../view'
+import { INK } from './ink'
 
 /**
  * Every picture of a Place shows this part of the world, in units. The middle of the table is at
@@ -28,23 +29,26 @@ interface Layer {
   sharpness: number
 }
 
-/** The pictures of a Place, one behind the other. They include the table. */
+/** The pictures of the Place the player is in, one behind the other. They include the table. */
 export class Backdrop {
-  private readonly colour: string
-  private readonly layers: Layer[]
+  private place: Place | null = null
+  private layers: Layer[] = []
   private ratio = 1
   /** The layers put together for the current view, which stands still most of the time. */
   private readonly still = document.createElement('canvas')
   private stillView = ''
   private lastView = ''
 
-  constructor({ colour, pictures }: Place) {
-    this.colour = colour
-    this.layers = LAYERS.map(([name, depth]) => {
+  show(place: Place) {
+    if (place === this.place) return
+    this.place = place
+    this.layers = LAYERS.map(([name, depth], i) => {
       const image = new Image()
-      image.src = pictures[name]
-      return { image, depth, sheet: document.createElement('canvas'), left: 0, top: 0, sharpness: 0 }
+      image.src = place.pictures[name]
+      // The sheets are used again, because phones allow only so much canvas.
+      return { image, depth, sheet: this.layers[i]?.sheet ?? document.createElement('canvas'), left: 0, top: 0, sharpness: 0 }
     })
+    this.stillView = ''
   }
 
   /** Call when the screen changes. `ratio` is the number of screen pixels per CSS pixel. */
@@ -57,7 +61,7 @@ export class Backdrop {
   draw(ctx: CanvasRenderingContext2D, view: View) {
     // All at once, so the Place does not appear in pieces.
     if (!this.layers.every(({ image }) => image.complete)) {
-      ctx.fillStyle = this.colour
+      ctx.fillStyle = this.place?.colour ?? INK
       ctx.fillRect(0, 0, view.width, view.height)
       return
     }
@@ -81,7 +85,7 @@ export class Backdrop {
   }
 
   private compose(ctx: CanvasRenderingContext2D, view: View) {
-    ctx.fillStyle = this.colour
+    ctx.fillStyle = this.place?.colour ?? INK
     ctx.fillRect(0, 0, view.width, view.height)
     for (const layer of this.layers) {
       // A picture that failed to load is left out; the game works without it.

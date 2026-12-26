@@ -2,6 +2,7 @@ import type { HandLook } from '../character'
 import { clamp, mix, noise, type Point } from '../maths'
 import type { Drinking } from '../mouth/drinking'
 import type { Spot, View } from '../view'
+import { drawCuff } from './hands'
 import { INK, type Ink } from './ink'
 
 const FOAM = '#fff8ea'
@@ -136,7 +137,6 @@ export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, 
   // The hand, with its fingers around the front.
   const wrist = at(44, -40)
   wrist.x += away
-  ink.limb([wrist, { x: Math.max(middle + 215 * u, wrist.x + 30 * u), y: height + 130 * u }], 53 * finger, look.sleeve)
   const thick = mix(17, 24, q) * finger
   const fingers = [0, 1, 2, 3].map((i) => {
     const y = -68 + i * 17
@@ -149,6 +149,19 @@ export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, 
   ink.shape(() => ctx.ellipse(palm.x + away, palm.y, mix(17, 32, q) * finger, tall, 0, 0, 7), look.skin, 4)
   // Without the outline in between, so the fingers belong to the palm.
   for (const [root] of fingers) ink.line([root!, { x: root!.x - 6 * finger, y: root!.y }], thick, look.skin)
+
+  // The sleeve comes over the palm, on the side where the arm is.
+  const elbow = { x: Math.max(middle + 215 * u, wrist.x + 30 * u), y: height + 130 * u }
+  const heel = { x: palm.x + away, y: palm.y }
+  const long = Math.hypot(elbow.x - heel.x, elbow.y - heel.y)
+  const along = { x: (elbow.x - heel.x) / long, y: (elbow.y - heel.y) / long }
+  const size = 53 * finger
+  const down = 0.62 / Math.hypot(along.x / (mix(17, 32, q) * finger), along.y / tall)
+  const end = { x: heel.x + along.x * down, y: heel.y + along.y * down }
+  const start = { x: end.x + along.x * size * 0.5, y: end.y + along.y * size * 0.5 }
+  ink.limb([start, elbow], size, look.sleeve)
+  const across = { x: -along.y * size * 0.55, y: along.x * size * 0.55 }
+  drawCuff(ink, look, { x: end.x + across.x, y: end.y + across.y }, { x: end.x - across.x, y: end.y - across.y }, heel, size * 1.2)
 
   // Foam that has had enough climbs over the rim.
   if (foam > 0.25 && level > 0 && q < 0.5)

@@ -1,5 +1,5 @@
 import type { Lesson } from './rolling/lesson'
-import { type Comments, VETERAN_COMMENTS } from './verdict/comments'
+import { BORROWER_COMMENTS, type Comments, VETERAN_COMMENTS } from './verdict/comments'
 
 /** How a Character's hands and sleeves are drawn. */
 export interface HandLook {
@@ -10,11 +10,18 @@ export interface HandLook {
   sleeve: string
   sleeveFold: string
   cuff: string
+  /** A chewed cuff has a ragged edge and hangs over the hand. */
+  cuffStyle: 'neat' | 'chewed'
+  zip: string | null
   ring: string | null
 }
 
 export interface Character {
   name: string
+  /** One line about them, for whoever is choosing. */
+  about: string
+  /** Stripes behind their hands on the choosing screen. */
+  colours: [string, string]
   hands: HandLook
   /**
    * What they say while teaching each move, on how to smoke and drink (by touch or with keys and
@@ -27,6 +34,8 @@ export interface Character {
 
 export const VETERAN: Character = {
   name: 'A Veterán',
+  about: '1987 óta sodor. Semmi sem hatja meg.',
+  colours: ['#c47a45', '#b5673a'],
   hands: {
     skin: '#d98f62',
     nail: '#ffe3cd',
@@ -34,6 +43,8 @@ export const VETERAN: Character = {
     sleeve: '#4b2d22',
     sleeveFold: '#2e1a13',
     cuff: '#5d3a2c',
+    cuffStyle: 'neat',
+    zip: '#cfd3d6',
     ring: '#ffcf4a',
   },
   lines: {
@@ -48,3 +59,34 @@ export const VETERAN: Character = {
   },
   comments: VETERAN_COMMENTS,
 }
+
+export const BORROWER: Character = {
+  name: 'A Lejmoló',
+  about: 'Sosincs saját cigije. Majd megadja.',
+  colours: ['#4f8f86', '#447f77'],
+  hands: {
+    skin: '#f7bd98',
+    nail: '#ffe3cd',
+    stain: '#e79f78',
+    sleeve: '#8e9bc9',
+    sleeveFold: '#6f7bab',
+    cuff: '#9dabd8',
+    cuffStyle: 'chewed',
+    zip: null,
+    ring: null,
+  },
+  lines: {
+    paper: 'Húzz ki egyet lefelé. Majd megadom.',
+    filter: 'Tedd be a filtert a bal végére. A földön volt, de jó az.',
+    tobacco: 'Szórj rá dohányt. Lehet a tiédből?',
+    roll: 'Dörzsöld fel-le, aztán told fel. Asszem.',
+    lick: 'Nyald végig a szélét. Bocsi.',
+    smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Tartsd nyomva. Én csak egy slukkot kérek.',
+    smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Tartsd nyomva, mintha a tiéd lenne.',
+    over: 'Máris vége? Sodorj még egyet, ezt alig éreztem.',
+  },
+  comments: BORROWER_COMMENTS,
+}
+
+/** Everyone the player can choose to be, in the order they are offered. */
+export const CHARACTERS: Record<string, Character> = { veteran: VETERAN, borrower: BORROWER }

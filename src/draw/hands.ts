@@ -1,5 +1,5 @@
-import type { HandLook } from '../character'
-import type { Point } from '../maths'
+import type { Character, HandLook } from '../character'
+import { mix, noise, type Point } from '../maths'
 import type { Ink } from './ink'
 
 /** -1 for the left hand, 1 for the right one. */
@@ -26,6 +26,23 @@ function nail(ink: Ink, at: Point, angle: number, size: number, colour: string) 
   ink.inside(at, angle, () =>
     ink.shape(() => ink.ctx.roundRect(-0.075 * size, -0.1 * size, 0.15 * size, 0.18 * size, 0.07 * size), colour, 2.2),
   )
+}
+
+/** The end of a sleeve, across the wrist from `a` to `b`. `hand` is any point on the hand's side of it. */
+export function drawCuff(ink: Ink, look: HandLook, a: Point, b: Point, hand: Point, size: number) {
+  if (look.cuffStyle === 'neat') return ink.limb([a, b], 0.2 * size, look.cuff)
+  const long = Math.hypot(b.x - a.x, b.y - a.y)
+  let out = { x: (b.y - a.y) / long, y: (a.x - b.x) / long }
+  if (out.x * (hand.x - a.x) + out.y * (hand.y - a.y) < 0) out = { x: -out.x, y: -out.y }
+  /** `along` runs from 0 at `a` to 1 at `b`, and `over` how far it hangs over the hand. */
+  const at = (along: number, over: number): Point => ({
+    x: mix(a.x, b.x, along) + out.x * over * size,
+    y: mix(a.y, b.y, along) + out.y * over * size,
+  })
+  const teeth = 9
+  const edge = Array.from({ length: teeth + 1 }, (_, i) => at(mix(-0.14, 1.14, i / teeth), (i % 2 ? 0.34 : 0.17) + noise(i + 7) * 0.1))
+  ink.polygon([at(-0.16, -0.12), ...edge, at(1.16, -0.12)], look.cuff)
+  for (const along of [0.15, 0.4, 0.65, 0.9]) ink.line([at(along, -0.04), at(along + 0.02, 0.12)], 0.03 * size, look.sleeveFold)
 }
 
 /** The fingers behind what is held. Draw these first, then the thing, then `drawThumb`. */
@@ -71,7 +88,7 @@ export function drawThumb(ink: Ink, look: HandLook, pose: Pose) {
     const p = at(0.84, 0.82)
     ink.ctx.ellipse(p.x, p.y, 0.4 * size, 0.46 * size, -side * 0.5, 0, 7)
   }, look.skin)
-  ink.limb([at(0.62, 1.32), at(1.32, 1.12)], 0.2 * size, look.cuff)
+  drawCuff(ink, look, at(0.62, 1.32), at(1.32, 1.12), at(0.84, 0.82), size)
   const knuckle = at(0.72, 0.8)
   ink.limb([knuckle, at(0.32, 0.5), at(0, 0.12)], 0.27 * size, look.skin)
   ink.line([at(0.8, 0.86), at(0.5, 0.65)], 0.27 * size - 1, look.skin)
@@ -88,7 +105,7 @@ export function drawPointing(ink: Ink, look: HandLook, tip: Point, size: number)
     const p = at(0.72, 1.2)
     ink.ctx.ellipse(p.x, p.y, 0.46 * size, 0.52 * size, -0.45, 0, 7)
   }, look.skin)
-  ink.limb([at(0.7, 1.86), at(1.3, 1.56)], 0.2 * size, look.cuff)
+  drawCuff(ink, look, at(0.7, 1.86), at(1.3, 1.56), at(0.72, 1.2), size)
   for (const [x, y] of [
     [1.02, 0.78],
     [0.8, 0.68],
@@ -100,4 +117,56 @@ export function drawPointing(ink: Ink, look: HandLook, tip: Point, size: number)
   ink.limb([at(0.4, 1.4), at(0.18, 1.08), at(0.22, 0.86)], 0.24 * size, look.skin)
   ink.line([at(0.6, 1.4), at(0.36, 1.32)], 0.24 * size - 1, look.skin)
   nail(ink, at(0.02, 0.1), -0.45, size, look.nail)
+}
+
+/** Both hands held up, for choosing a Character. They fill a picture of `width` by `height`. */
+export function drawOpenHands(ink: Ink, { hands, colours }: Character, width: number, height: number, time: number) {
+  const { ctx } = ink
+  const size = Math.min(height / 3.1, width / 5.2)
+  ink.begin(size / 72, time)
+  const stripe = 0.62 * size
+  ctx.fillStyle = colours[0]
+  ctx.fillRect(0, 0, width, height)
+  ctx.fillStyle = colours[1]
+  for (let x = (width / 2) % (2 * stripe) - 2 * stripe; x < width; x += 2 * stripe) ctx.fillRect(x, 0, stripe, height)
+  // High enough to keep the sleeves above the name.
+  const y = Math.max(0.85 * size, height * 0.38 - 40) + Math.sin(time * 2) * 0.04 * size
+  for (const side of [-1, 1] as const) drawOpenHand(ink, hands, { x: width / 2 + side * 1.2 * size, y }, size, side, height)
+}
+
+/** The back of an open hand, with the fingers up. */
+function drawOpenHand(ink: Ink, look: HandLook, middle: Point, size: number, side: Side, floor: number) {
+  const at = (x: number, y: number): Point => ({ x: middle.x + side * x * size, y: middle.y + y * size })
+  const drop = Math.max(4, (floor - middle.y) / size + 1)
+  /** The middle of the arm, `down` hand sizes below the hand. */
+  const arm = (down: number) => 0.2 + (down - 1.25) * 0.22
+  ink.limb([at(arm(1.4), 1.4), at(arm(drop), drop)], 1.08 * size, look.sleeve)
+  for (let down = 1.9; down < drop; down += 0.45)
+    ink.line([at(arm(down) - 0.44, down + 0.02), at(arm(down) + 0.02, down - 0.12)], 0.04 * size, look.sleeveFold)
+  if (look.zip) ink.line([at(arm(1.7) + 0.3, 1.7), at(arm(drop) + 0.3, drop)], 0.08 * size, look.zip)
+
+  const fingers = [
+    [-0.5, 0.42],
+    [-0.17, 0.62],
+    [0.16, 0.6],
+    [0.49, 0.4],
+  ] as const
+  fingers.forEach(([x, length], i) => {
+    const tip = at(x * 1.12, -0.05 - length)
+    ink.limb([at(x, 0.5), tip], 0.27 * size, look.skin)
+    // The two fingers that hold the cigarette.
+    if (i < 2) ink.line([tip, { x: tip.x, y: tip.y + 0.12 * size }], 0.24 * size, look.stain)
+    nail(ink, tip, 0, size, look.nail)
+    if (i === 2 && look.ring) ink.limb([at(x * 1.05 - 0.09, 0.12), at(x * 1.05 + 0.09, 0.12)], 0.08 * size, look.ring)
+  })
+  const palm = at(0, 0.7)
+  ink.shape(() => ink.ctx.ellipse(palm.x, palm.y, 0.68 * size, 0.52 * size, 0, 0, 7), look.skin)
+  // Without the outline in between, so the fingers belong to the hand.
+  const roots = at(0, 0.52)
+  ink.shape(() => ink.ctx.ellipse(roots.x, roots.y, 0.58 * size, 0.35 * size, 0, 0, 7), look.skin, 0)
+  // The thumb is on the inside.
+  ink.limb([at(-0.45, 0.85), at(-0.95, 0.4)], 0.28 * size, look.skin)
+  ink.line([at(-0.3, 0.88), at(-0.6, 0.71)], 0.27 * size - 1, look.skin)
+  nail(ink, at(-0.95, 0.4), -side * 0.85, size, look.nail)
+  drawCuff(ink, look, at(-0.46, 1.36), at(0.72, 1.22), palm, size * 1.25)
 }

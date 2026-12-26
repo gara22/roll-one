@@ -1,7 +1,8 @@
 import '@fontsource/titan-one/400.css'
 import '@fontsource/nunito/700.css'
 import './style.css'
-import { VETERAN } from './character'
+import { type Character, VETERAN } from './character'
+import { Choice } from './choice'
 import { Backdrop } from './draw/backdrop'
 import { Effects } from './draw/effects'
 import { drawHoldIcon } from './draw/holdIcons'
@@ -14,6 +15,7 @@ import { clamp, type Point } from './maths'
 import { Mouth } from './mouth/mouth'
 import { Overlay } from './overlay'
 import { PLACES } from './places'
+import type { Place } from './places/place'
 import { Pointer } from './pointer'
 import { currentLesson, Teacher } from './rolling/lesson'
 import { Rolling } from './rolling/rolling'
@@ -39,29 +41,35 @@ const ink = new Ink(canvas.getContext('2d')!)
 const ghostCanvas = document.createElement('canvas')
 const ghostInk = new Ink(ghostCanvas.getContext('2d')!)
 
-const character = VETERAN
 const supplies = PLAIN_SUPPLIES
 const view = new View()
-// Until there is a screen to choose on, a developer can: ?place=balcony, and ?tip=1 to look up.
-const chosen = new URLSearchParams(location.search)
-const place = PLACES[chosen.get('place') ?? ''] ?? PLACES.pub!
-const lookUp = clamp(Number(chosen.get('tip')), 0, 1) || 0
-view.sway = clamp(Number(chosen.get('sway')), -MOST_SWAY, MOST_SWAY) || 0
-const backdrop = new Backdrop(place)
+// For whoever draws a Place: ?tip=1 looks up, ?sway=40 leans aside.
+const look = new URLSearchParams(location.search)
+const lookUp = clamp(Number(look.get('tip')), 0, 1) || 0
+view.sway = clamp(Number(look.get('sway')), -MOST_SWAY, MOST_SWAY) || 0
+const backdrop = new Backdrop()
 const sound = new Sound()
-const scene = new RollingScene(ink, view, character, supplies)
-const mouthScene = new MouthScene(ink, view, character, supplies)
-const effects = new Effects(ink, view, mouthScene)
 
+/** Sits the Character down in the Place with a full beer. All of this is made anew for each choice. */
+function sitDown(place: Place, character: Character) {
+  const scene = new RollingScene(ink, view, character, supplies)
+  const mouthScene = new MouthScene(ink, view, character, supplies)
+  const effects = new Effects(ink, view, mouthScene)
+  const mouth: Mouth = new Mouth((event) => {
+    sound.playMouth(event)
+    effects.play(event, mouth)
+  })
+  return { place, character, scene, mouthScene, effects, mouth }
+}
+
+// Out of sight behind the choices until the player has made them.
+let table = sitDown(PLACES.pub!, VETERAN)
 let rolling = new Rolling((event) => sound.play(event))
 let teacher = new Teacher(true)
-const mouth: Mouth = new Mouth((event) => {
-  sound.playMouth(event)
-  effects.play(event, mouth)
-})
 /** The holds the player has found out about. */
 const tried = new Set<Hold>()
 let sinceHold = 0
+let hasRolled = false
 let time = 0
 let sinceStepOne = 0
 let held: Point = { ...HELD_AT }
@@ -76,10 +84,13 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay(character, () => rolling.startRolling(), lightUp, rollAnother)
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, again: rollAnother, leave: chooseAgain })
+const choice = new Choice(() => sound.choose(), begin)
 
 /** What the player is doing. The Verdict is given while `finished`, before anything can be lit. */
-function phase(): 'rolling' | 'finished' | 'smoking' | 'over' {
+function phase(): 'choosing' | 'rolling' | 'finished' | 'smoking' | 'over' {
+  if (choice.open) return 'choosing'
+  const { mouth } = table
   if (mouth.smoking) return mouth.smoking.over === null ? 'smoking' : 'over'
   return rolling.cigarette ? 'finished' : 'rolling'
 }
@@ -96,16 +107,33 @@ function lightUp() {
   if (phase() !== 'finished' || !hasVerdict()) return
   waving = false
   sinceHold = 0
-  mouth.lightUp(rolling.cigarette!)
+  table.mouth.lightUp(rolling.cigarette!)
+}
+
+/** Back to the first choice. */
+function chooseAgain() {
+  holds.releaseAll()
+  sound.hush()
+  overlay.speakAs(null)
+  choice.start()
+}
+
+/** The choices are made, and the first cigarette there begins. */
+function begin(place: Place, character: Character) {
+  table = sitDown(place, character)
+  backdrop.show(place)
+  overlay.speakAs(character.name)
+  rollAnother()
 }
 
 function rollAnother() {
   const { lift } = rolling
+  // The first cigarette ever is the one to learn on.
+  teacher = new Teacher(!hasRolled)
   rolling = new Rolling((event) => sound.play(event))
   rolling.lift = lift
-  mouth.putOut()
+  table.mouth.putOut()
   holds.releaseAll()
-  teacher = new Teacher(false)
   sinceStepOne = 0
   verdict = null
   judging = 0
@@ -139,7 +167,7 @@ const holds = new Holds(canvas, (hold, by) => {
   sound.unlock()
   const now = phase()
   // Beer goes with everything but Rolling, when touching the screen means handling paper.
-  if (hold === 'drink') return now !== 'rolling'
+  if (hold === 'drink') return now !== 'rolling' && now !== 'choosing'
   // Before it is lit, a finger or the mouse waves the cigarette about.
   if (now === 'finished' && by === 'key') lightUp()
   return phase() === 'smoking'
@@ -168,18 +196,18 @@ function followFinger(dt: number, elapsed: number) {
 /** The faint signs on the halves of the screen that can be held now. */
 function drawHoldIcons(smokes: boolean, drinks: boolean) {
   const now = phase()
-  const { smoking, drinking } = mouth
+  const { smoking, drinking } = table.mouth
   if (now === 'smoking' && (!smokes || smoking!.mustLetGo)) drawHoldIcon(ink, view, 'smoke', smokes)
   if (now !== 'rolling' && (!drinks || drinking.mustLetGo)) drawHoldIcon(ink, view, 'drink', drinks)
 }
 
 /** Nobody talks or offers anything while there is a glass or a cigarette in front of your face. */
-const isBusy = () => mouth.drinking.raised > 0.3 || (mouth.smoking?.raised ?? 0) > 0.3
+const isBusy = () => table.mouth.drinking.raised > 0.3 || (table.mouth.smoking?.raised ?? 0) > 0.3
 
 /** Looks at the finished cigarette for a moment, then stamps it. Waits while the player drinks. */
 function tickVerdict(dt: number) {
   if (phase() !== 'finished' || isBusy()) return
-  verdict ??= giveVerdict(rolling.cigarette!, character, supplies)
+  verdict ??= giveVerdict(rolling.cigarette!, table.character, supplies)
   const before = judging
   judging += dt
   if (before >= STAMP_AFTER || judging < STAMP_AFTER) return
@@ -190,7 +218,8 @@ function tickVerdict(dt: number) {
 function updateOverlay() {
   const now = phase()
   const busy = isBusy()
-  const { lines } = character
+  const { mouth } = table
+  const { lines } = table.character
   const lesson = currentLesson(rolling)
   if (lesson) overlay.say(lines[lesson])
   else if (now === 'finished') overlay.say(verdict && verdict.comment, busy || !hasVerdict())
@@ -216,7 +245,7 @@ function drawGhost() {
   ghostInk.ctx.clearRect(0, 0, width, height)
   ghostInk.ctx.restore()
   ghostInk.begin(view.unit, time)
-  ink.ctx.globalAlpha = scene.drawGhost(ghostInk, rolling, lesson, teacher.idle)
+  ink.ctx.globalAlpha = table.scene.drawGhost(ghostInk, rolling, lesson, teacher.idle)
   ink.ctx.drawImage(ghostCanvas, 0, 0, view.width, view.height)
   ink.ctx.globalAlpha = 1
 }
@@ -228,6 +257,9 @@ function frame(now: number) {
   const dt = Math.min(0.05, elapsed)
   before = now
   time += dt
+  requestAnimationFrame(frame)
+  if (choice.open) return choice.draw(time)
+  const { place, scene, mouthScene, effects, mouth } = table
 
   const stepBefore = rolling.step
   const travelled = followFinger(dt, elapsed)
@@ -245,7 +277,10 @@ function frame(now: number) {
   if (mouth.drinking.raised === 1) tried.add('drink')
   sinceHold = smokes || drinks ? 0 : sinceHold + dt
 
-  if (stepBefore !== 'done' && rolling.step === 'done') swing = 3
+  if (stepBefore !== 'done' && rolling.step === 'done') {
+    hasRolled = true
+    swing = 3
+  }
   swing *= Math.exp(-dt * 1.9)
   tickVerdict(dt)
   if (rolling.step !== 'paper') sinceStepOne += dt
@@ -266,7 +301,6 @@ function frame(now: number) {
   mouthScene.drawFace(mouth)
   drawHoldIcons(smokes, drinks)
   effects.drawWords()
-  requestAnimationFrame(frame)
 }
 
 /** Matches the canvas to its size on screen and the screen's sharpness. */
@@ -288,4 +322,5 @@ function fit() {
 
 window.addEventListener('resize', fit)
 fit()
+chooseAgain()
 requestAnimationFrame(frame)

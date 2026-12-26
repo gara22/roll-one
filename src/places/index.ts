@@ -13,10 +13,12 @@ function picturesIn(folder: string): Pictures {
   return { far: find('far'), middle: find('middle'), near: find('near') }
 }
 
-/** All Places by the name of their folder. */
+/** All Places by the name of their folder, in the order they are offered. */
 export const PLACES: Record<string, Place> = Object.fromEntries(
-  Object.entries(settings).map(([path, place]) => {
-    const folder = path.slice(0, path.lastIndexOf('/'))
-    return [folder.slice(2), { ...place, pictures: picturesIn(folder) }]
-  }),
+  Object.entries(settings)
+    .sort(([, a], [, b]) => a.order - b.order)
+    .map(([path, place]) => {
+      const folder = path.slice(0, path.lastIndexOf('/'))
+      return [folder.slice(2), { ...place, pictures: picturesIn(folder) }]
+    }),
 )

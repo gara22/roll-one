@@ -6,6 +6,11 @@ export const TEXTS = {
   startRolling: 'Mehet a sodrás',
   lightUp: 'Rágyújtok',
   rollAnother: 'Sodrok még egyet',
+  chooseAgain: 'Más hely, más ember',
+  choosePlace: 'Hol ülünk le?',
+  chooseCharacter: 'Ki sodor?',
+  /** On the Place and the Character of last time. */
+  chosenLast: 'Múltkor ez volt',
   /** Small print above the title on the stamp. */
   stamp: 'Hatósági minősítés',
 }

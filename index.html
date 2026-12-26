@@ -17,7 +17,17 @@
     <div id="bottom">
       <button id="start" type="button" hidden></button>
       <button id="light" type="button" hidden></button>
-      <button id="again" type="button" hidden></button>
+      <div id="after">
+        <button id="again" type="button" hidden></button>
+        <button id="leave" class="second" type="button" hidden></button>
+      </div>
+    </div>
+    <div id="choice">
+      <header>
+        <p id="name"></p>
+        <h1 id="question" tabindex="-1"></h1>
+      </header>
+      <div id="cards"></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

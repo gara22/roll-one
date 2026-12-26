@@ -2,6 +2,11 @@ import type { Point } from '../maths'
 
 /** The settings of a Place, in the `place.ts` of its folder. Positions are in table units. */
 export interface PlaceSettings {
+  name: string
+  /** One line for whoever is choosing, such as whether you can smoke there. */
+  about: string
+  /** Its position among the choices, lowest first. */
+  order: number
   permitsSmoking: boolean
   /** Where the player goes to smoke, or null when they need not go anywhere. */
   outside: Outside | null

@@ -1,4 +1,3 @@
-import type { Character } from './character'
 import { TEXTS } from './texts'
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -14,16 +13,24 @@ export class Overlay {
   private readonly start = find<HTMLButtonElement>('start')
   private readonly light = find<HTMLButtonElement>('light')
   private readonly again = find<HTMLButtonElement>('again')
+  private readonly leave = find<HTMLButtonElement>('leave')
 
-  constructor(character: Character, onStart: () => void, onLight: () => void, onAgain: () => void) {
-    this.speaker.textContent = character.name
+  constructor(on: { start(): void; light(): void; again(): void; leave(): void }) {
     find('authority').textContent = TEXTS.stamp
     this.start.textContent = TEXTS.startRolling
     this.light.textContent = TEXTS.lightUp
     this.again.textContent = TEXTS.rollAnother
-    this.start.addEventListener('click', onStart)
-    this.light.addEventListener('click', onLight)
-    this.again.addEventListener('click', onAgain)
+    this.leave.textContent = TEXTS.chooseAgain
+    this.start.addEventListener('click', on.start)
+    this.light.addEventListener('click', on.light)
+    this.again.addEventListener('click', on.again)
+    this.leave.addEventListener('click', on.leave)
+  }
+
+  /** Shows the words and buttons of a Character, or hides everything when null. */
+  speakAs(name: string | null) {
+    find('top').hidden = find('bottom').hidden = name === null
+    if (name !== null) this.speaker.textContent = name
   }
 
   /**
@@ -48,12 +55,12 @@ export class Overlay {
     this.stamp.classList.toggle('silent', hushed)
   }
 
-  /** Shows the buttons that can be used now. `nudge` makes the start button bounce for a player who waits. */
+  /** Shows the buttons that can be used now. Leaving goes with `again`. `nudge` makes the start button bounce for a player who waits. */
   buttons(shown: { start?: boolean; nudge?: boolean; light?: boolean; again?: boolean }) {
     this.start.hidden = !shown.start
     this.start.classList.toggle('nudge', shown.nudge ?? false)
     this.light.hidden = !shown.light
-    this.again.hidden = !shown.again
+    this.again.hidden = this.leave.hidden = !shown.again
     this.again.classList.toggle('second', shown.light ?? false)
   }
 }

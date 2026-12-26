@@ -18,18 +18,20 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
 - `src/rolling/`: the rules of Rolling, in table units, without drawing or input.
 - `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
+- `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones.
 - `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
 - `src/verdict/`: the Verdict. `verdict.ts` has the rules and `comments.ts` all its Hungarian titles and comments.
 - `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
-- `src/character.ts`, `src/supplies.ts`, `src/texts.ts`: looks and Hungarian text, as data.
+- `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code.
+- `src/supplies.ts`, `src/texts.ts`: looks and Hungarian text, as data.
 
 ## Places
 
 A folder in `src/places/` is a Place. Adding one needs no other code. It holds:
 
-- `place.ts`: its settings, described in `src/places/place.ts`.
+- `place.ts`: its name, its line on the choosing screen and its settings, described in `src/places/place.ts`.
 - `far`, `middle` and `near`: three pictures (`.svg`, `.webp`, `.png` or `.jpg`) that lie behind each other. The near one is the table, seen from the player's seat. Everything but the far one needs a see-through background.
 - `outside/`, only if smoking is not permitted: the same three pictures for its Outside. The game does not show these yet.
 
@@ -39,4 +41,6 @@ All pictures have the same frame, 2900 × 2150 units, with the middle of the tab
 - Looking at the table, a phone held upright shows only what is below about 1015 from the top, and a wide screen what is below about 1155. The rest above is the ceiling or the sky, which comes into sight when the view tips back.
 - Pictures must reach the edges, and the far and middle ones must go on behind the table, because the layers shift.
 
-To try one: `?place=balcony` picks the Place, `?tip=1` tips the view all the way back (0 to 1) and `?sway=40` leans aside (-40 to 40).
+The choosing screen shows the same pictures, from about 1030 to 1460 from the top, with the name over the lower left of the table.
+
+To look around in one, `?tip=1` tips the view all the way back (0 to 1) and `?sway=40` leans aside (-40 to 40).

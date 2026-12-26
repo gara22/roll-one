@@ -1,6 +1,9 @@
 import type { PlaceSettings } from '../place'
 
 export default {
+  name: 'Kocsma',
+  about: 'Bent tilos rágyújtani.',
+  order: 1,
   permitsSmoking: false,
   outside: { beer: 'plastic cup' },
   beer: { x: 352, y: 12 },
