@@ -2,20 +2,22 @@ import '@fontsource/titan-one/400.css'
 import '@fontsource/nunito/700.css'
 import './style.css'
 import { VETERAN } from './character'
+import { Backdrop } from './draw/backdrop'
 import { drawCigarette } from './draw/cigarette'
 import { drawFingers, drawThumb } from './draw/hands'
 import { Ink } from './draw/ink'
+import { drawAshtray, drawBeer } from './draw/props'
 import { RollingScene } from './draw/rollingScene'
-import { drawTable } from './draw/table'
 import { clamp, type Point } from './maths'
 import { Overlay } from './overlay'
+import { PLACES } from './places'
 import { Pointer } from './pointer'
 import { currentLesson, Teacher } from './rolling/lesson'
 import { Rolling } from './rolling/rolling'
 import { Sound } from './sound'
 import { PLAIN_SUPPLIES } from './supplies'
 import { MOVE_WORDS } from './texts'
-import { View } from './view'
+import { MOST_SWAY, View } from './view'
 
 /** How far above a thumb held things appear. A mouse pointer hides nothing, so it needs none. */
 const TOUCH_LIFT = 38
@@ -31,6 +33,12 @@ const ghostInk = new Ink(ghostCanvas.getContext('2d')!)
 const character = VETERAN
 const supplies = PLAIN_SUPPLIES
 const view = new View()
+// Until there is a screen to choose on, a developer can: ?place=balcony, and ?tip=1 to look up.
+const chosen = new URLSearchParams(location.search)
+const place = PLACES[chosen.get('place') ?? ''] ?? PLACES.pub!
+view.tip = clamp(Number(chosen.get('tip')), 0, 1) || 0
+view.sway = clamp(Number(chosen.get('sway')), -MOST_SWAY, MOST_SWAY) || 0
+const backdrop = new Backdrop(place)
 const sound = new Sound()
 const scene = new RollingScene(ink, view, character, supplies)
 
@@ -144,7 +152,9 @@ function frame(now: number) {
   overlay.buttons(rolling.canRoll, teacher.idle > 3, rolling.step === 'done')
 
   ink.begin(view.unit, time)
-  drawTable(ink, view)
+  backdrop.draw(ink.ctx, view)
+  drawAshtray(ink, view, place.ashtray)
+  drawBeer(ink, view, place.beer)
   scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
   drawFinished()
   drawGhost()
@@ -162,6 +172,7 @@ function fit() {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
   }
   view.resize(width, height)
+  backdrop.refit(ratio)
   // The table just moved under the finger, which must not count as a movement.
   waving = false
   rolling.release()

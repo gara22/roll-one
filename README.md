@@ -18,5 +18,22 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
 - `src/rolling/`: the rules of Rolling, in table units, without drawing or input.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
+- `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
 - `src/character.ts`, `src/supplies.ts`, `src/texts.ts`: looks and Hungarian text, as data.
+
+## Places
+
+A folder in `src/places/` is a Place. Adding one needs no other code. It holds:
+
+- `place.ts`: its settings, described in `src/places/place.ts`.
+- `far`, `middle` and `near`: three pictures (`.svg`, `.webp`, `.png` or `.jpg`) that lie behind each other. The near one is the table, seen from the player's seat. Everything but the far one needs a see-through background.
+- `outside/`, only if smoking is not permitted: the same three pictures for its Outside. The game does not show these yet.
+
+All pictures have the same frame, 2900 × 2150 units, with the middle of the table 1450 from the left and 1500 from the top. The back edge of the table is at 1306 from the top.
+
+- A phone held upright shows only the middle 400 or so units, so whatever makes the Place recognisable belongs there.
+- Looking at the table, a phone held upright shows only what is below about 1015 from the top, and a wide screen what is below about 1155. The rest above is the ceiling or the sky, which comes into sight when the view tips back.
+- Pictures must reach the edges, and the far and middle ones must go on behind the table, because the layers shift.
+
+To try one: `?place=balcony` picks the Place, `?tip=1` tips the view all the way back (0 to 1) and `?sway=40` leans aside (-40 to 40).

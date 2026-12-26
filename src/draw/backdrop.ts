@@ -1,0 +1,111 @@
+import type { Pictures, Place } from '../places/place'
+import type { View } from '../view'
+
+/**
+ * Every picture of a Place shows this part of the world, in units. The middle of the table is at
+ * 0, 0, so the size of the file itself does not matter, only its proportions.
+ */
+const FRAME = { left: -1450, top: -1500, width: 2900, height: 2150 }
+
+/** From back to front, with how much of the view's movement each one follows. */
+const LAYERS: [keyof Pictures, number][] = [
+  ['far', 0.75],
+  ['middle', 0.88],
+  ['near', 1],
+]
+
+/** Phones refuse to draw on canvases with more pixels than this. */
+const MOST_PIXELS = 16_000_000
+
+interface Layer {
+  image: HTMLImageElement
+  depth: number
+  /** The picture at the size of this screen, because drawing an SVG file every frame is slow. */
+  sheet: HTMLCanvasElement
+  left: number
+  top: number
+  /** Pixels on the sheet per unit, or 0 while it still has to be drawn. */
+  sharpness: number
+}
+
+/** The pictures of a Place, one behind the other. They include the table. */
+export class Backdrop {
+  private readonly colour: string
+  private readonly layers: Layer[]
+  private ratio = 1
+  /** The layers put together for the current view, which stands still most of the time. */
+  private readonly still = document.createElement('canvas')
+  private stillView = ''
+
+  constructor({ colour, pictures }: Place) {
+    this.colour = colour
+    this.layers = LAYERS.map(([name, depth]) => {
+      const image = new Image()
+      image.src = pictures[name]
+      return { image, depth, sheet: document.createElement('canvas'), left: 0, top: 0, sharpness: 0 }
+    })
+  }
+
+  /** Call when the screen changes. `ratio` is the number of screen pixels per CSS pixel. */
+  refit(ratio: number) {
+    this.ratio = ratio
+    for (const layer of this.layers) layer.sharpness = 0
+    this.stillView = ''
+  }
+
+  draw(ctx: CanvasRenderingContext2D, view: View) {
+    // All at once, so the Place does not appear in pieces.
+    if (!this.layers.every(({ image }) => image.complete)) {
+      ctx.fillStyle = this.colour
+      ctx.fillRect(0, 0, view.width, view.height)
+      return
+    }
+    const { x, y, scale } = view.layer(1)
+    // To a twentieth of a pixel, because the view never quite stops easing.
+    const looking = [x * 20, y * 20, scale * 20_000].map(Math.round).join()
+    if (looking !== this.stillView) this.compose(view)
+    this.stillView = looking
+    ctx.drawImage(this.still, 0, 0, view.width, view.height)
+  }
+
+  private compose(view: View) {
+    const { still, ratio } = this
+    if (!this.stillView) {
+      still.width = Math.round(view.width * ratio)
+      still.height = Math.round(view.height * ratio)
+    }
+    const ctx = still.getContext('2d')!
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ctx.fillStyle = this.colour
+    ctx.fillRect(0, 0, view.width, view.height)
+    for (const layer of this.layers) {
+      // A picture that failed to load is left out; the game works without it.
+      if (!layer.image.naturalWidth) continue
+      if (!layer.sharpness) this.prepare(layer, view)
+      const { x, y, scale } = view.layer(layer.depth)
+      const { sheet, left, top, sharpness } = layer
+      ctx.drawImage(sheet, x + left * scale, y + top * scale, (sheet.width / sharpness) * scale, (sheet.height / sharpness) * scale)
+    }
+  }
+
+  private prepare(layer: Layer, view: View) {
+    const reach = view.reach(layer.depth)
+    const width = reach.right - reach.left
+    const height = reach.bottom - reach.top
+    const sharpness = Math.min(reach.scale * this.ratio, Math.sqrt(MOST_PIXELS / (width * height)))
+    layer.left = reach.left
+    layer.top = reach.top
+    layer.sharpness = sharpness
+    layer.sheet.width = Math.floor(width * sharpness)
+    layer.sheet.height = Math.floor(height * sharpness)
+    layer.sheet
+      .getContext('2d')!
+      .drawImage(
+        layer.image,
+        (FRAME.left - reach.left) * sharpness,
+        (FRAME.top - reach.top) * sharpness,
+        FRAME.width * sharpness,
+        FRAME.height * sharpness,
+      )
+  }
+}

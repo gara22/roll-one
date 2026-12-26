@@ -1,4 +1,4 @@
-import { clamp, ease, type Point } from './maths'
+import { clamp, ease, mix, type Point } from './maths'
 import type { Step } from './rolling/rolling'
 
 /** A point on screen, with how many pixels one table unit takes there. */
@@ -13,6 +13,18 @@ const SIN = Math.sin(TILT)
 const COS = Math.cos(TILT)
 const MIDDLE: Point = { x: 200, y: 260 }
 
+/** How far the table drops out of sight when the head is all the way back, in screen heights. */
+const TIP = 0.95
+/** The widest and highest view the pictures of a Place can fill, in units. */
+const WIDEST = 2600
+const HIGHEST = 970
+export const MOST_SWAY = 40
+
+/** How a flat picture lies on the screen: where its middle goes and how many pixels a unit takes. */
+export interface Placement extends Point {
+  scale: number
+}
+
 interface Camera extends Point {
   zoom: number
 }
@@ -25,18 +37,25 @@ const LOOK: Record<Step, Camera> = {
   lick: { x: 200, y: 240, zoom: 0.96 },
   done: { x: 200, y: 240, zoom: 1.04 },
 }
+const ZOOMS = Object.values(LOOK).map((look) => look.zoom)
+/** Pictures of a Place are drawn to line up with the table when the player looks here. */
+const HOME = project(200, 240, 0)
 
 /** Turns places on the table into places on the screen and back. All screen sizes are CSS pixels. */
 export class View {
   width = 1
   height = 1
+  /** How far the head is tipped back, from 0 (looking at the table) to 1 (at the ceiling or the sky). */
+  tip = 0
+  /** How far the head sways aside, in units. The pictures reach up to `MOST_SWAY` either way. */
+  sway = 0
   private base = 1
   private camera: Camera = { ...LOOK.paper }
 
   resize(width: number, height: number) {
     this.width = width
     this.height = height
-    this.base = Math.min(width / 385, height / 530, 2)
+    this.base = Math.max(Math.min(width / 385, height / 530, 2), width / WIDEST, height / HIGHEST)
   }
 
   /** Leans towards what the step needs. Not called while a finger is down, so nothing slides away. */
@@ -58,22 +77,48 @@ export class View {
     return { x: this.width / 2, y: this.height * (this.width > this.height ? 0.6 : 0.54) }
   }
 
+  /**
+   * Where a picture of the Place goes. Things further away move less: `depth` is 1 for the table and
+   * smaller behind it.
+   */
+  layer(depth: number): Placement {
+    const eye = project(this.camera.x, this.camera.y, 0)
+    const scale = this.base * mix(1, this.camera.zoom, depth)
+    return {
+      x: this.centre.x - (HOME.x + (eye.x - HOME.x + this.sway) * depth) * scale,
+      y: this.centre.y - (HOME.y + (eye.y - HOME.y) * depth) * scale + this.tip * TIP * depth * this.height,
+      scale,
+    }
+  }
+
+  /** The part of a picture that can come into sight, however the player looks, and its largest scale. */
+  reach(depth: number) {
+    const scales = [Math.min(...ZOOMS), Math.max(...ZOOMS)].map((zoom) => this.base * mix(1, zoom, depth))
+    const smallest = scales[0]!
+    const { x, y } = this.centre
+    // The camera itself moves up to about 40 units between the steps.
+    const side = x / smallest + MOST_SWAY * depth + 10
+    return {
+      left: -side,
+      right: side,
+      top: HOME.y - (y + TIP * depth * this.height) / smallest - 40,
+      bottom: HOME.y + (this.height - y) / smallest + 40,
+      scale: scales[1]!,
+    }
+  }
+
   at(x: number, y: number, up = 0): Spot {
     const flat = project(x, y, up)
-    const eye = project(this.camera.x, this.camera.y, 0)
-    return {
-      x: this.centre.x + (flat.x - eye.x) * this.unit,
-      y: this.centre.y + (flat.y - eye.y) * this.unit,
-      scale: flat.scale * this.unit,
-    }
+    const table = this.layer(1)
+    return { x: table.x + flat.x * table.scale, y: table.y + flat.y * table.scale, scale: flat.scale * table.scale }
   }
 
   /** The place on the table under a place on the screen. */
   toTable(px: number, py: number): Point {
-    const eye = project(this.camera.x, this.camera.y, 0)
-    const x = (px - this.centre.x) / this.unit + eye.x
+    const table = this.layer(1)
+    const x = (px - table.x) / table.scale
     // Beyond the back of the table there is no table to touch.
-    const y = clamp((py - this.centre.y) / this.unit + eye.y, -0.6 * DISTANCE, DISTANCE)
+    const y = clamp((py - table.y) / table.scale, -0.6 * DISTANCE, DISTANCE)
     const near = (y * DISTANCE) / (SIN * DISTANCE + y * COS)
     return { x: MIDDLE.x + (x * (DISTANCE - near * COS)) / DISTANCE, y: MIDDLE.y + near }
   }
