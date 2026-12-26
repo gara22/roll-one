@@ -1,3 +1,9 @@
+:root {
+  --ink: #2b0f0a;
+  --paper: #fff8ea;
+  --yellow: #ffcf4a;
+}
+
 html,
 body {
   height: 100%;
@@ -5,6 +11,11 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
   background: #5a1d14;
+  color: var(--ink);
+  font: 700 18px/1.3 Nunito, system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Touches belong to the game: no scrolling, zooming, selecting or long-press menus. */
@@ -14,7 +25,140 @@ body {
   width: 100%;
   height: 100%;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
+}
+
+/* Everything on top of the picture lets touches through, except the buttons. */
+#top,
+#bottom {
+  position: fixed;
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+#top {
+  top: calc(env(safe-area-inset-top) + 14px);
+}
+
+#bottom {
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+}
+
+#bubble {
+  position: relative;
+  box-sizing: border-box;
+  width: min(380px, calc(100% - 24px));
+  margin: 0;
+  padding: 8px 16px 10px;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+}
+
+#bubble::after {
+  content: '';
+  position: absolute;
+  left: 44px;
+  bottom: -14px;
+  width: 18px;
+  height: 18px;
+  border: solid var(--ink);
+  border-width: 0 3.5px 3.5px 0;
+  background: inherit;
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+
+#speaker {
+  display: block;
+  color: #a63a22;
+  font-size: 14px;
+}
+
+#word {
+  margin-top: 14px;
+  color: var(--yellow);
+  font: 400 44px/1.1 'Titan One', system-ui, sans-serif;
+  -webkit-text-stroke: 9px var(--ink);
+  paint-order: stroke fill;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: 0.15s;
+}
+
+#word.shown {
+  opacity: 1;
+  transform: rotate(-3deg);
+}
+
+button {
+  min-height: 54px;
+  padding: 0 26px;
+  border: 3.5px solid var(--ink);
+  border-radius: 27px;
+  background: var(--yellow);
+  color: inherit;
+  font: inherit;
+  font-size: 19px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+button:focus-visible {
+  outline: 4px solid var(--paper);
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+button.nudge {
+  animation: nudge 0.9s infinite;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@keyframes nudge {
+  50% {
+    transform: scale(1.09) rotate(-1.5deg);
+  }
+}
+
+/* A wide screen has room beside the table, so the words do not cover it. */
+@media (orientation: landscape) {
+  #top {
+    align-items: flex-start;
+    left: calc(env(safe-area-inset-left) + 12px);
+  }
+
+  #bubble {
+    width: min(340px, 27vw);
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  #bubble {
+    width: 210px;
+    font-size: 16px;
+  }
+
+  #word {
+    font-size: 34px;
+  }
+
+  #bottom {
+    align-items: flex-end;
+    right: calc(env(safe-area-inset-right) + 14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.nudge {
+    animation: none;
+  }
 }

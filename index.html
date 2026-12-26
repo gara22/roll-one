@@ -6,10 +6,17 @@
     <meta name="theme-color" content="#5a1d14" />
     <link rel="icon" href="data:," />
     <title>%VITE_GAME_NAME%</title>
-    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas id="game" role="img" aria-label="%VITE_GAME_NAME%"></canvas>
+    <div id="top">
+      <p id="bubble" aria-live="polite"><b id="speaker"></b><span id="speech"></span></p>
+      <div id="word" aria-hidden="true"></div>
+    </div>
+    <div id="bottom">
+      <button id="start" type="button" hidden></button>
+      <button id="again" type="button" hidden></button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

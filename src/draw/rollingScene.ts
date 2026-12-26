@@ -1,0 +1,293 @@
+import type { Character } from '../character'
+import { DRY, SLICES, SOGGY } from '../cigarette'
+import { clamp, mix, type Point } from '../maths'
+import { FILTER, FILTER_HOME_X, PACKET, PAPER, SHEET_START } from '../rolling/layout'
+import type { Lesson } from '../rolling/lesson'
+import type { Rolling, Strand } from '../rolling/rolling'
+import type { Supplies } from '../supplies'
+import type { Spot, View } from '../view'
+import { drawFilterShape } from './cigarette'
+import { drawFingers, drawPointing, drawThumb, type Side } from './hands'
+import { INK, type Ink } from './ink'
+
+const RIGHT = PAPER.x + PAPER.width
+const SLICE = PAPER.width / SLICES
+const sliceX = (slice: number) => PAPER.x + (slice + 0.5) * SLICE
+
+/** Draws everything on the table that has to do with Rolling, up to the finished cigarette. */
+export class RollingScene {
+  private readonly ink: Ink
+  private readonly view: View
+  private readonly character: Character
+  private readonly supplies: Supplies
+  private tongueX: number | null = null
+
+  constructor(ink: Ink, view: View, character: Character, supplies: Supplies) {
+    this.ink = ink
+    this.view = view
+    this.character = character
+    this.supplies = supplies
+  }
+
+  /** `packetGone` runs from 0 to 1 while the packet slides off the table after the first step. */
+  draw(rolling: Rolling, time: number, packetGone: number) {
+    if (rolling.step === 'paper') this.drawPulling(rolling)
+    else {
+      if (packetGone < 1) this.drawPacket(packetGone * 520)
+      if (rolling.step === 'fill') this.drawFilling(rolling)
+      if (rolling.step === 'roll' || rolling.step === 'lick') this.drawRolling(rolling, time)
+    }
+    for (const flying of rolling.flying) {
+      const at = this.view.at(flying.x, flying.y)
+      this.strand(at, flying.angle, 12)
+    }
+  }
+
+  /** The see-through hand that shows a move, `idle` seconds after the player stopped. */
+  drawGhost(ink: Ink, rolling: Rolling, lesson: Lesson, idle: number) {
+    const cycle = (idle * 0.5) % 1
+    const t = Math.min(1, cycle / 0.75)
+    const go = t * t * (3 - 2 * t)
+    const { lift } = rolling
+    let tip: Point
+    if (lesson === 'paper') tip = { x: 200, y: mix(225, 225 + 125, go) }
+    else if (lesson === 'filter') tip = { x: mix(rolling.filter.x, FILTER_HOME_X, go), y: mix(rolling.filter.y, PAPER.y + 105, go) + lift }
+    else if (lesson === 'tobacco') tip = { x: 200 + Math.sin(idle * 2.6) * 115, y: PAPER.y + 95 + lift }
+    else if (lesson === 'roll') tip = { x: 200, y: cycle < 0.5 ? 338 + Math.sin(cycle * 50) * 22 : mix(350, 210, (cycle - 0.5) * 2) }
+    else tip = { x: mix(PAPER.x + 8, RIGHT - 8, go), y: PAPER.y + 12 }
+    const at = this.view.at(tip.x, tip.y)
+    const held = this.view.at(tip.x, tip.y - lift)
+    if (lesson === 'filter') ink.inside(held, 0, () => drawFilterShape(ink, this.supplies, held.scale * 1.2))
+    if (lesson === 'tobacco')
+      for (let i = 0; i < 14; i++) {
+        const fall = ((idle * 1.6 + i / 14) % 1) * 46 * held.scale
+        ink.strand(held.x + Math.sin(i * 3.3) * 14 * held.scale, held.y - 46 * held.scale + fall, i, 11 * held.scale, this.supplies.tobacco.strand)
+      }
+    drawPointing(ink, this.character.hands, at, 88 * at.scale)
+    // Fades in, and between repeats.
+    const repeats = lesson !== 'tobacco'
+    return 0.66 * clamp(Math.min(repeats ? (1 - cycle) * 6 : 1, repeats && idle > 2 ? cycle * 8 : 1, (idle - 0.5) * 4), 0, 1)
+  }
+
+  private strand(at: Spot, angle: number, length: number) {
+    this.ink.strand(at.x, at.y, angle, length * at.scale, this.supplies.tobacco.strand, 2.4 * at.scale)
+  }
+
+  /** Loose strands, drawn as one path because there can be hundreds. */
+  private strands(list: Strand[]) {
+    const { ctx } = this.ink
+    ctx.beginPath()
+    for (const strand of list) {
+      const { x, y, scale } = this.view.at(strand.x, strand.y, strand.height)
+      const dx = (Math.cos(strand.angle) * strand.length * scale) / 2
+      const dy = (Math.sin(strand.angle) * strand.length * scale) / 2
+      ctx.moveTo(x - dx, y - dy)
+      ctx.quadraticCurveTo(x + dy * 0.5, y - dx * 0.5, x + dx, y + dy)
+    }
+    ctx.lineWidth = 2.4 * this.ink.unit
+    ctx.strokeStyle = this.supplies.tobacco.strand
+    ctx.stroke()
+  }
+
+  private hand(side: Side, tip: Point, scale: number) {
+    return { side, tip, size: 100 * scale, floor: this.view.height }
+  }
+
+  private drawPulling(rolling: Rolling) {
+    const { ink, view } = this
+    const { hands } = this.character
+    const tip = view.at(PACKET.x + 16, PACKET.y + PACKET.depth * 0.55, 8)
+    const hand = this.hand(-1, tip, tip.scale)
+    drawFingers(ink, hands, hand)
+    this.drawSheet(rolling, SHEET_START + rolling.pull, () => SHEET_START + rolling.pull + PAPER.depth)
+    this.drawPacket(0)
+    drawThumb(ink, hands, hand)
+  }
+
+  private drawPacket(away: number) {
+    const { ink, view } = this
+    const { ctx } = ink
+    const top = PACKET.y - away
+    const near = top + PACKET.depth
+    const right = PACKET.x + PACKET.width
+    const thick = 14
+    ink.polygon([view.at(PACKET.x, near), view.at(right, near), view.at(right, near, thick), view.at(PACKET.x, near, thick)], '#16397a')
+    ink.polygon(
+      [view.at(PACKET.x, top, thick), view.at(right, top, thick), view.at(right, near, thick), view.at(PACKET.x, near, thick)],
+      this.supplies.paper.packet,
+    )
+    const middle = view.at(PACKET.x + PACKET.width / 2, top + PACKET.depth / 2, thick)
+    ctx.save()
+    ctx.translate(middle.x, middle.y)
+    ctx.scale(middle.scale, middle.scale * 0.8)
+    ctx.font = '46px "Titan One", system-ui, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = this.supplies.paper.sheet
+    ctx.fillText(this.supplies.paper.name, 0, 3)
+    ctx.restore()
+  }
+
+  /** The sheet from its far edge to a near edge that may follow the roll. Rips start at the far edge. */
+  private drawSheet(rolling: Rolling, top: number, nearEdge: (slice: number) => number) {
+    const { ink, view, supplies } = this
+    const { ctx } = ink
+    // The sheet curls up a little at the sides.
+    const curl = (x: number) => 9 * ((x - 200) / 150) ** 2
+    const at = (x: number, y: number) => view.at(x, y, curl(x) * clamp((nearEdge(SLICES / 2) - top) / 60, 0, 1))
+    const far: Point[] = [at(PAPER.x, top)]
+    for (const rip of [...rolling.rips].sort((a, b) => a.at - b.at)) {
+      const x = PAPER.x + rip.at * PAPER.width
+      const deep = Math.min(rip.depth * 48, Math.max(0, nearEdge(rip.at * SLICES) - top))
+      far.push(at(x - 9, top), at(x - 3, top + deep * 0.7), at(x + 2, top + deep), at(x + 5, top + deep * 0.5), at(x + 10, top))
+    }
+    far.push(at(RIGHT, top))
+    ink.polygon([...far, at(RIGHT, nearEdge(SLICES - 1)), at(200, nearEdge(SLICES / 2)), at(PAPER.x, nearEdge(0))], supplies.paper.sheet)
+
+    // The glue strip, slice by slice, so it can show where it is wet.
+    const deep = Math.min(9, nearEdge(0) - top - 4, nearEdge(SLICES - 1) - top - 4)
+    if (deep < 2) return
+    for (let i = 0; i < SLICES; i++) {
+      const x = PAPER.x + i * SLICE
+      if (rolling.rips.some((rip) => Math.abs(sliceX(i) - PAPER.x - rip.at * PAPER.width) < 10)) continue
+      const wet = rolling.wetness[i]!
+      const corners = [at(x, top + 4), at(x + SLICE, top + 4), at(x + SLICE, top + 4 + deep), at(x, top + 4 + deep)]
+      ctx.beginPath()
+      for (const point of corners) ctx.lineTo(point.x, point.y)
+      ctx.fillStyle = wet > SOGGY ? '#5b9bd0' : wet > DRY ? '#a9d3ea' : supplies.paper.glue
+      ctx.fill()
+    }
+  }
+
+  private drawFilling(rolling: Rolling) {
+    const { ink, view } = this
+    const { ctx } = ink
+    const top = PAPER.y + rolling.sheetOffset
+    this.drawSheet(rolling, top, () => top + PAPER.depth)
+    this.strands(rolling.strands.filter((strand) => !strand.height))
+    const { filter } = rolling
+    const held = rolling.grip === 'filter'
+    if (held) {
+      const left = PAPER.x + 3
+      const right = left + FILTER.length - 2
+      ctx.setLineDash([5 * ink.unit, 5 * ink.unit])
+      ink.polygon(
+        [view.at(left, PAPER.y + 20, 5), view.at(right, PAPER.y + 20, 4), view.at(right, PAPER.y + PAPER.depth - 6, 4), view.at(left, PAPER.y + PAPER.depth - 6, 5)],
+        'rgba(240, 178, 84, 0.3)',
+        2,
+      )
+      ctx.setLineDash([])
+    }
+    this.drawFilter(rolling, 1.1 * (1 + (held ? 0.3 : 0) + Math.sin(filter.bounce * 9) * filter.bounce * 0.25))
+    this.strands(rolling.strands.filter((strand) => strand.height))
+    if (rolling.grip === 'sprinkle') {
+      const pinch = view.at(rolling.finger.x, rolling.finger.y - rolling.lift, 52)
+      for (let i = 0; i < 18; i++)
+        this.strand({ ...pinch, x: pinch.x + Math.sin(i * 3.3) * 14 * pinch.scale, y: pinch.y + Math.cos(i * 5.1) * 9 * pinch.scale }, i, 12)
+    }
+  }
+
+  private drawFilter({ filter }: Rolling, size: number) {
+    const at = this.view.at(filter.x, filter.y, FILTER.radius)
+    this.ink.inside(at, filter.angle, () => drawFilterShape(this.ink, this.supplies, at.scale * size))
+  }
+
+  private drawRolling(rolling: Rolling, time: number) {
+    const { ink, view } = this
+    const { ctx } = ink
+    const { hands } = this.character
+    const licking = rolling.step === 'lick'
+    const closing = clamp(rolling.seal, 0, 1)
+    const near = (slice: number) => rolling.rollY(slice)
+    const top = mix(PAPER.y, Math.min(near(0), near(SLICES - 1)), closing)
+
+    // The roll itself: a tube as thick as its tobacco.
+    const tube = Array.from({ length: SLICES }, (_, i) => {
+      const radius = this.radius(rolling, i) * (1 - rolling.squash * 0.13)
+      const spot = view.at(sliceX(i), near(i), radius)
+      return { ...spot, radius: radius * spot.scale }
+    })
+    const lean = rolling.grip === 'roll' ? clamp((rolling.finger.x - 200) * 0.1, -14, 14) * ink.unit : 0
+    const rest = rolling.grip === 'roll' ? 0 : 8 * ink.unit
+    const hold = (slice: number, side: Side) => {
+      const at = tube[slice]!
+      return this.hand(side, { x: at.x + lean, y: at.y + at.radius * 0.1 + rest }, at.scale * 0.95)
+    }
+    const left = hold(licking ? 1 : 4, -1)
+    const right = hold(licking ? SLICES - 2 : SLICES - 5, 1)
+
+    this.strands(rolling.strands.filter((s) => s.x < PAPER.x || s.x > RIGHT || s.y < PAPER.y || s.y > PAPER.y + PAPER.depth))
+    drawFingers(ink, hands, left)
+    drawFingers(ink, hands, right)
+    this.drawSheet(rolling, top, near)
+
+    // Tobacco that is not rolled in yet still lies on the paper.
+    ctx.save()
+    ctx.beginPath()
+    for (const point of [view.at(PAPER.x, top), view.at(RIGHT, top), view.at(RIGHT, near(SLICES - 1)), view.at(PAPER.x, near(0))])
+      ctx.lineTo(point.x, point.y)
+    ctx.clip()
+    if (!closing) {
+      this.strands(rolling.strands)
+      if (rolling.filterIsIn) this.drawFilter(rolling, 1.1)
+    }
+    ctx.restore()
+
+    for (const [i, turn] of [[0, 0], [SLICES - 1, 40]] as const) {
+      const end = tube[i]!
+      if (i === 0 && rolling.filterIsIn && rolling.filter.x < PAPER.x + 45) continue
+      for (let j = 0; j < 7; j++)
+        this.strand({ ...end, x: end.x + (i ? 4 : -4) * end.scale, y: end.y + Math.sin(j * 2.4 + turn) * end.radius * 0.7 }, Math.sin(j * 4 + turn) * 0.6, 14)
+    }
+    const upper = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y - slice.radius }, i, 0.4))
+    const lower = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y + slice.radius }, i + 100, 0.4))
+    ink.polygon([...upper, ...lower.reverse()], '#fffdf6', 3.8)
+    for (let i = 1; i < SLICES - 1; i++) {
+      const slice = tube[i]!
+      const before = tube[i - 1]!
+      ink.line([{ x: slice.x, y: slice.y + slice.radius * 0.45 }, { x: before.x, y: before.y + before.radius * 0.88 }], 1.5 * ink.unit, '#cdb999')
+    }
+    // Creases turn with the roll, so you see it roll.
+    for (let crease = 0; crease < 3; crease++) {
+      let run: Point[] = []
+      const flush = () => {
+        if (run.length > 1) ink.line(run, 1.8 * ink.unit, '#b9a384')
+        run = []
+      }
+      for (let i = 1; i < SLICES - 1; i++) {
+        const u = i / SLICES
+        const turn = ((u * rolling.rolledRight + (1 - u) * rolling.rolledLeft) * 9 + crease * 2.1) % (Math.PI * 2)
+        if (turn > Math.PI) flush()
+        else run.push({ x: tube[i]!.x, y: tube[i]!.y + Math.cos(turn) * tube[i]!.radius * 0.85 })
+      }
+      flush()
+    }
+    drawThumb(ink, hands, left)
+    drawThumb(ink, hands, right)
+    if (licking && !rolling.seal) this.drawTongue(rolling, time)
+    if (!licking) this.tongueX = null
+  }
+
+  private radius(rolling: Rolling, slice: number) {
+    const loose = 1.35 - 0.35 * clamp(rolling.packing[slice]!, 0, 1.5)
+    const radius = 5 + Math.sqrt(rolling.tobacco[slice]!) * 6.3 * loose
+    if (!rolling.filterIsIn) return radius
+    const distance = (sliceX(slice) - rolling.filter.x) / 15
+    return Math.max(radius, FILTER.radius + 1) + (rolling.filter.x > PAPER.x + 45 ? 7 * Math.exp(-(distance ** 2)) : 0)
+  }
+
+  private drawTongue(rolling: Rolling, time: number) {
+    const { ink, view } = this
+    const licking = rolling.grip === 'lick'
+    const target = clamp(licking ? rolling.finger.x : PAPER.x + 20, PAPER.x - 8, RIGHT + 8)
+    // Straight to the finger while licking, so it never lags behind.
+    this.tongueX = this.tongueX === null || licking ? target : mix(this.tongueX, target, 0.2)
+    const tip = view.at(this.tongueX, PAPER.y + (licking ? Math.sin(time * 22) * 2 : 30))
+    const u = tip.scale
+    const root = { x: view.width / 2 + (tip.x - view.width / 2) * 0.4, y: view.height + 60 * u }
+    const start = { x: tip.x, y: tip.y + 30 * u }
+    ink.line([root, start], 66 * u, INK)
+    ink.line([root, start], 59 * u, '#ff7f93')
+    ink.line([{ x: mix(root.x, start.x, 0.2), y: mix(root.y, start.y, 0.2) }, { x: start.x, y: start.y + 18 * u }], 4 * u, '#cf4c66')
+  }
+}
