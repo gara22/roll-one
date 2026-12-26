@@ -1,5 +1,5 @@
 import { type Cigarette, average, DRY, FILTER_END, SLICES } from '../cigarette'
-import { clamp, noise, type Point } from '../maths'
+import { clamp, mix, noise, type Point } from '../maths'
 import type { Supplies } from '../supplies'
 import { Ink } from './ink'
 
@@ -23,12 +23,28 @@ export interface CigarettePlacement {
   angle: number
   /** Bend from being waved about, 0 when still. */
   swing?: number
+  /** Pixels per unit along its length, when it points away from the eye. */
+  stretch?: number
+  /** How many times fatter it looks at the mouth end and at the lit end, for the same reason. */
+  taper?: [mouth: number, lit: number]
+  /** How far and which way it sags: 1 is clockwise and as much as when held flat, -1 the other way. */
+  sag?: number
+}
+
+/** What smoking has done to a cigarette. */
+export interface Burning {
+  /** Slices left, from the mouth end. */
+  left: number
+  /** Slices of ash behind them. */
+  ash: number
+  /** From 0 to 1. */
+  glow: number
 }
 
 /** Follows the cigarette from the mouth end to the lit end, sagging where it was rolled badly. */
 export function traceCigarette(cigarette: Cigarette, placement: CigarettePlacement): SpinePoint[] {
   const { tobacco, packing, wetness, filter, cone } = cigarette
-  const { scale, swing = 0 } = placement
+  const { scale, swing = 0, stretch = scale, taper = [1, 1], sag = 1 } = placement
   const mean = average(tobacco)
   const usual = 7 + Math.sqrt(mean) * 4 + clamp(mean - 4, 0, 8) * 2.4 * EXAGGERATION
   const spine: SpinePoint[] = []
@@ -48,12 +64,12 @@ export function traceCigarette(cigarette: Cigarette, placement: CigarettePlaceme
         if (Math.abs(u - filter.at) < 0.055) radius = Math.max(radius, 10)
       } else radius += 13 * Math.exp(-(((u - filter.at) / 0.05) ** 2))
     }
-    angle += (0.001 + loose * 0.012 + thin * 0.022 + soaked * 0.02) * EXAGGERATION * (0.35 + u)
+    angle += (0.001 + loose * 0.012 + thin * 0.022 + soaked * 0.02) * EXAGGERATION * (0.35 + u) * sag
     angle += swing * 0.004 * (1 + thin * 2)
-    angle = Math.min(angle, 1.75)
-    spine.push({ x, y, angle, radius: radius * scale, open: wetness[i]! < DRY, soaked })
-    x += Math.cos(angle) * SLICE_LENGTH * scale
-    y += Math.sin(angle) * SLICE_LENGTH * scale
+    angle = clamp(angle, -Math.PI - 1.75, 1.75)
+    spine.push({ x, y, angle, radius: radius * scale * mix(taper[0], taper[1], u), open: wetness[i]! < DRY, soaked })
+    x += Math.cos(angle) * SLICE_LENGTH * stretch
+    y += Math.sin(angle) * SLICE_LENGTH * stretch
   }
   return spine
 }
@@ -66,20 +82,40 @@ const beside = (slice: SpinePoint, across: number): Point => ({
 
 const SEAM = -0.35
 
-/** Draws a finished cigarette with all its flaws. `time` in seconds moves drips and crumbs. */
-export function drawCigarette(ink: Ink, cigarette: Cigarette, placement: CigarettePlacement, supplies: Supplies, time: number) {
+/** The point `at` slices from the mouth end, which may lie between two slices. */
+export function alongSpine(spine: SpinePoint[], at: number): SpinePoint {
+  const i = clamp(Math.floor(at), 0, spine.length - 1)
+  const from = spine[i]!
+  const to = spine[Math.min(i + 1, spine.length - 1)]!
+  const t = clamp(at - i, 0, 1)
+  return { ...from, x: mix(from.x, to.x, t), y: mix(from.y, to.y, t), radius: mix(from.radius, to.radius, t) }
+}
+
+/**
+ * Draws a finished cigarette with all its flaws, or what is left of it when it is `burning`. `time` in
+ * seconds moves drips and crumbs.
+ */
+export function drawCigarette(
+  ink: Ink,
+  cigarette: Cigarette,
+  placement: CigarettePlacement,
+  supplies: Supplies,
+  time: number,
+  burning?: Burning,
+) {
   const { scale } = placement
   const { filter } = cigarette
   const { strand: brown, dark } = supplies.tobacco
-  const spine = traceCigarette(cigarette, placement)
+  const whole = traceCigarette(cigarette, placement)
+  const spine = burning ? [...whole.slice(0, Math.floor(burning.left)), alongSpine(whole, burning.left)] : whole
   const mouth = spine[0]!
-  const lit = spine[SLICES - 1]!
+  const lit = spine[spine.length - 1]!
   const strand = (at: Point, angle: number, length: number) =>
     ink.strand(at.x, at.y, angle, length * scale, brown, 2.4 * scale)
 
   // Tobacco sticking out of the lit end, more of it when packed too hard.
   const squeezed = clamp(average(cigarette.packing) - 1.5, 0, 2)
-  if (average(cigarette.tobacco) > 0.2)
+  if (!burning && average(cigarette.tobacco) > 0.2)
     for (let i = 0; i < 10 + squeezed * 14; i++) {
       const across = noise(i) * 2 - 1
       const from = beside(lit, across * 0.8)
@@ -100,6 +136,8 @@ export function drawCigarette(ink: Ink, cigarette: Cigarette, placement: Cigaret
     )
   }
 
+  if (burning) drawAsh(ink, whole, burning)
+
   // The paper, with an outline that follows every lump.
   const upper = spine.map((slice, i) => ink.wobble(beside(slice, -1), i, 0.4))
   const lower = spine.map((slice, i) => ink.wobble(beside(slice, 1), i + 100, 0.4))
@@ -110,7 +148,7 @@ export function drawCigarette(ink: Ink, cigarette: Cigarette, placement: Cigaret
   for (const point of outline) ink.ctx.lineTo(point.x, point.y)
   ink.ctx.clip()
   // Pencil hatching bends around the lumps.
-  for (let i = 1; i < SLICES; i++) {
+  for (let i = 1; i < spine.length; i++) {
     const top = beside(spine[i]!, 0.1 + noise(i) * 0.3)
     ink.line([top, beside(spine[Math.max(0, i - 1)]!, 0.95)], 1.5 * scale, '#cdb999')
   }
@@ -120,18 +158,18 @@ export function drawCigarette(ink: Ink, cigarette: Cigarette, placement: Cigaret
     ink.line([beside(slice, -0.9), beside(slice, 0.95)], 7 * scale, '#9fc6d6')
     ink.ctx.globalAlpha = 1
   })
-  if (filter && filter.at >= FILTER_END) {
+  if (filter && filter.at >= FILTER_END && filter.at * SLICES < spine.length) {
     // Swallowed: it shows through the paper.
-    const slice = spine[clamp(Math.round(filter.at * SLICES), 0, SLICES - 1)]!
+    const slice = spine[clamp(Math.round(filter.at * SLICES), 0, spine.length - 1)]!
     ink.ctx.globalAlpha = 0.45
     ink.inside(slice, slice.angle + Math.sin(filter.angle) * 1.2, () => drawFilterShape(ink, supplies, scale, 9))
     ink.ctx.globalAlpha = 1
   }
   ink.ctx.restore()
 
-  for (let i = 1; i < SLICES - 1; i++)
+  for (let i = 1; i < spine.length - 1; i++)
     if (!spine[i]!.open) ink.line([beside(spine[i]!, SEAM), beside(spine[i + 1]!, SEAM)], 1.8 * scale, '#b9a384')
-  for (let i = 3; i < SLICES; i += 6) {
+  for (let i = 3; i < spine.length; i += 6) {
     const slice = spine[i]!
     if (slice.soaked < 0.15) continue
     const from = beside(slice, 1)
@@ -142,7 +180,8 @@ export function drawCigarette(ink: Ink, cigarette: Cigarette, placement: Cigaret
   for (const [from, to] of openStretches(spine)) drawBurst(ink, cigarette, spine, from, to, scale, supplies)
 
   cigarette.rips.forEach((rip, index) => {
-    const slice = spine[clamp(Math.floor(rip.at * SLICES), 1, SLICES - 2)]!
+    const slice = spine[clamp(Math.floor(rip.at * SLICES), 1, SLICES - 2)]
+    if (!slice) return
     const at = beside(slice, index % 2 ? 0.25 : -0.1)
     const size = (5 + rip.depth * 9) * Math.sqrt(EXAGGERATION) * scale
     ink.inside(at, slice.angle, () => {
@@ -152,6 +191,35 @@ export function drawCigarette(ink: Ink, cigarette: Cigarette, placement: Cigaret
     strand({ x: at.x, y: at.y - 4 * scale }, 1, 14)
     strand({ x: at.x + 3 * scale, y: at.y + 3 * scale }, 2.4, 11)
   })
+  if (burning) drawEmber(ink, lit, burning.glow)
+}
+
+/** The grey end, still in the shape of what burnt. */
+function drawAsh(ink: Ink, whole: SpinePoint[], { left, ash }: Burning) {
+  if (ash < 0.3) return
+  const from = Math.floor(left)
+  // Ash is a little shorter than what it was.
+  const run = whole.slice(from, from + 1 + Math.max(1, Math.round(ash * 0.8)))
+  if (run.length < 2) return
+  const upper = run.map((slice, i) => ink.wobble(beside(slice, -0.86), i + 200, 0.4))
+  const lower = run.map((slice, i) => ink.wobble(beside(slice, 0.86), i + 230, 0.4))
+  ink.polygon([...upper, ...lower.reverse()], '#a7a2a8', 3)
+  run.forEach((slice, i) => {
+    if (i % 2) ink.line([beside(slice, 0.7), beside(slice, -0.6)], 2 * ink.unit, '#6d6870')
+  })
+}
+
+function drawEmber(ink: Ink, end: SpinePoint, glow: number) {
+  const { ctx } = ink
+  if (glow > 0.25) {
+    ctx.globalAlpha = Math.min(1, glow) * 0.28
+    ink.shape(() => ctx.arc(end.x, end.y, end.radius * (2.4 + glow * 1.6), 0, 7), '#ff8a2a', 0)
+    ctx.globalAlpha = 1
+  }
+  const width = Math.max(3 * ink.unit, end.radius * (0.32 + glow * 0.3))
+  const across = [beside(end, 0.98), beside(end, -0.98)]
+  ink.limb(across, width, glow > 0.5 ? '#ffb52e' : glow > 0.2 ? '#f0642a' : '#a8381c')
+  if (glow > 0.55) ink.line([beside(end, 0.6), beside(end, -0.6)], width * 0.45, '#fff0a0')
 }
 
 /** Runs of slices whose seam did not stick. */

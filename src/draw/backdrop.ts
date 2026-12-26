@@ -36,6 +36,7 @@ export class Backdrop {
   /** The layers put together for the current view, which stands still most of the time. */
   private readonly still = document.createElement('canvas')
   private stillView = ''
+  private lastView = ''
 
   constructor({ colour, pictures }: Place) {
     this.colour = colour
@@ -63,19 +64,23 @@ export class Backdrop {
     const { x, y, scale } = view.layer(1)
     // To a twentieth of a pixel, because the view never quite stops easing.
     const looking = [x * 20, y * 20, scale * 20_000].map(Math.round).join()
-    if (looking !== this.stillView) this.compose(view)
-    this.stillView = looking
+    const moving = looking !== this.lastView
+    this.lastView = looking
+    // While the view moves, keeping the result would only cost an extra copy.
+    if (moving) return this.compose(ctx, view)
+    if (looking !== this.stillView) {
+      const { still, ratio } = this
+      still.width = Math.round(view.width * ratio)
+      still.height = Math.round(view.height * ratio)
+      const sheet = still.getContext('2d')!
+      sheet.setTransform(ratio, 0, 0, ratio, 0, 0)
+      this.compose(sheet, view)
+      this.stillView = looking
+    }
     ctx.drawImage(this.still, 0, 0, view.width, view.height)
   }
 
-  private compose(view: View) {
-    const { still, ratio } = this
-    if (!this.stillView) {
-      still.width = Math.round(view.width * ratio)
-      still.height = Math.round(view.height * ratio)
-    }
-    const ctx = still.getContext('2d')!
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  private compose(ctx: CanvasRenderingContext2D, view: View) {
     ctx.fillStyle = this.colour
     ctx.fillRect(0, 0, view.width, view.height)
     for (const layer of this.layers) {
@@ -84,7 +89,15 @@ export class Backdrop {
       if (!layer.sharpness) this.prepare(layer, view)
       const { x, y, scale } = view.layer(layer.depth)
       const { sheet, left, top, sharpness } = layer
-      ctx.drawImage(sheet, x + left * scale, y + top * scale, (sheet.width / sharpness) * scale, (sheet.height / sharpness) * scale)
+      // Only the part in sight, on whole pixels: a straight copy is much faster than a blended one.
+      const zoom = scale / sharpness
+      const whole = (value: number) => Math.round(value * this.ratio) / this.ratio
+      const from = { x: whole(x + left * scale), y: whole(y + top * scale) }
+      const cut = { x: Math.max(0, Math.floor(-from.x / zoom)), y: Math.max(0, Math.floor(-from.y / zoom)) }
+      const width = Math.min(sheet.width - cut.x, Math.ceil(view.width / zoom) + 2)
+      const height = Math.min(sheet.height - cut.y, Math.ceil(view.height / zoom) + 2)
+      if (width <= 0 || height <= 0 || from.y >= view.height) continue
+      ctx.drawImage(sheet, cut.x, cut.y, width, height, from.x + cut.x * zoom, from.y + cut.y * zoom, width * zoom, height * zoom)
     }
   }
 

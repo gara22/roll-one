@@ -15,8 +15,11 @@ export interface HandLook {
 export interface Character {
   name: string
   hands: HandLook
-  /** What they say while teaching each move, and about the finished cigarette. */
-  lines: Record<Lesson | 'done', string>
+  /**
+   * What they say while teaching each move, about the finished cigarette, on how to smoke and drink
+   * (by touch or with keys and mouse), and when the cigarette is gone.
+   */
+  lines: Record<Lesson | 'done' | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
 }
 
 export const VETERAN: Character = {
@@ -37,5 +40,8 @@ export const VETERAN: Character = {
     roll: 'Dörzsöld fel-le, aztán told fel. 1987 óta így megy.',
     lick: 'Nyald végig. Ne nézz közben rám.',
     done: 'Láttam már rosszabbat. Egyszer.',
+    smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Nyomva kell tartani.',
+    smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Nyomva kell tartani.',
+    over: 'Ennyi volt. Sodorhatod a következőt.',
   },
 }

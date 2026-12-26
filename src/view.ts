@@ -49,6 +49,8 @@ export class View {
   tip = 0
   /** How far the head sways aside, in units. The pictures reach up to `MOST_SWAY` either way. */
   sway = 0
+  /** A shake of the head, in units, up to 9 each way. It uses the same spare room as `sway`. */
+  jolt: Point = { x: 0, y: 0 }
   private base = 1
   private camera: Camera = { ...LOOK.paper }
 
@@ -72,6 +74,11 @@ export class View {
     return this.base * this.camera.zoom
   }
 
+  /** Pixels per unit for what is right in front of the face, whatever the camera does. */
+  get closeUp() {
+    return Math.min(this.width / 390, this.height / 720)
+  }
+
   get centre(): Point {
     // A wide screen has less height, so the table moves down to leave the Place in sight.
     return { x: this.width / 2, y: this.height * (this.width > this.height ? 0.6 : 0.54) }
@@ -85,8 +92,8 @@ export class View {
     const eye = project(this.camera.x, this.camera.y, 0)
     const scale = this.base * mix(1, this.camera.zoom, depth)
     return {
-      x: this.centre.x - (HOME.x + (eye.x - HOME.x + this.sway) * depth) * scale,
-      y: this.centre.y - (HOME.y + (eye.y - HOME.y) * depth) * scale + this.tip * TIP * depth * this.height,
+      x: this.centre.x - (HOME.x + (eye.x - HOME.x + this.sway) * depth - this.jolt.x) * scale,
+      y: this.centre.y - (HOME.y + (eye.y - HOME.y) * depth - this.jolt.y) * scale + this.tip * TIP * depth * this.height,
       scale,
     }
   }

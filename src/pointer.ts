@@ -1,7 +1,8 @@
 import type { Point } from './maths'
 
 interface PointerHandlers {
-  press(at: Point, touch: boolean): void
+  /** Returns whether the finger has something to do. If not, another one may come instead. */
+  press(at: Point, touch: boolean): boolean
   release(): void
 }
 
@@ -16,10 +17,9 @@ export class Pointer {
     }
     element.addEventListener('pointerdown', (event) => {
       if (this.id !== null || event.button !== 0) return
-      this.id = event.pointerId
       element.setPointerCapture(event.pointerId)
       move(event)
-      handlers.press(this.at, event.pointerType !== 'mouse')
+      if (handlers.press(this.at, event.pointerType !== 'mouse')) this.id = event.pointerId
     })
     element.addEventListener('pointermove', (event) => {
       if (event.pointerId === this.id) move(event)

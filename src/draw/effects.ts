@@ -1,0 +1,226 @@
+import { between, clamp, noise, type Point } from '../maths'
+import type { Mouth, MouthEvent } from '../mouth/mouth'
+import { SOUND_WORDS } from '../texts'
+import type { View } from '../view'
+import { INK, type Ink } from './ink'
+import type { MouthScene } from './mouthScene'
+
+interface Moving extends Point {
+  vx: number
+  vy: number
+  /** Seconds since it appeared. */
+  age: number
+}
+
+interface Puff extends Moving {
+  size: number
+  life: number
+  seed: number
+}
+
+interface Bit extends Moving {
+  ash: boolean
+  angle: number
+}
+
+interface Drop extends Moving {
+  size: number
+}
+
+interface Word extends Point {
+  text: string
+  size: number
+  angle: number
+  age: number
+}
+
+const MOST_PUFFS = 150
+const STRAND = '#7a4419'
+
+/** The loud part: smoke, ash, splashes, big words and shaking. All in screen pixels. */
+export class Effects {
+  /** How hard the view shakes, from 0 to 1. */
+  private shake = 0
+  private puffs: Puff[] = []
+  private bits: Bit[] = []
+  private drops: Drop[] = []
+  private words: Word[] = []
+
+  private readonly ink: Ink
+  private readonly view: View
+  private readonly scene: MouthScene
+  private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+  constructor(ink: Ink, view: View, scene: MouthScene) {
+    this.ink = ink
+    this.view = view
+    this.scene = scene
+  }
+
+  play(event: MouthEvent, mouth: Mouth) {
+    const { width, height, closeUp: u } = this.view
+    const word = SOUND_WORDS[event]
+    if (word) {
+      const { text, size, aside, at } = word
+      this.words.push({ text, size, x: width / 2 + aside * u, y: height * at, angle: between(-0.25, 0.25), age: 0 })
+    }
+    if (event === 'cough') {
+      this.shake = 1
+      this.blow(16, 1.3)
+    }
+    if (event === 'puff') this.blow(mouth.drinking.mustLetGo ? 12 : 5, 0.8)
+    if (event === 'burp') this.shake = Math.max(this.shake, 0.6)
+    if (event === 'burntFingers') this.shake = 0.7
+    if (event === 'splash')
+      for (let i = 0; i < 22; i++)
+        this.drops.push({ x: between(0, width), y: between(0, height * 0.8), vx: 0, vy: between(8, 40) * u, size: between(6, 20) * u, age: 0 })
+    if (event === 'spit')
+      for (let i = 0; i < 14; i++)
+        this.bits.push({ ...this.crumb(i), vx: between(-260, 260) * u, vy: between(-620, -300) * u, ash: false, age: 0 })
+    const { tip } = this.scene
+    if (event === 'ashFalls' && tip)
+      for (let i = 0; i < 9; i++)
+        this.bits.push({ x: tip.x + between(-8, 8) * u, y: tip.y, vx: between(-40, 40) * u, vy: between(-60, 60) * u, angle: 0, ash: true, age: 0 })
+  }
+
+  update(mouth: Mouth, time: number, dt: number) {
+    const { closeUp: u, height } = this.view
+    const { smoking, drinking } = mouth
+    const { tip, leaks } = this.scene
+    const chance = (perSecond: number) => Math.random() < dt * perSecond
+    if (smoking) {
+      if (tip && chance(3 + smoking.glow * 5))
+        this.puff({ x: tip.x, y: tip.y }, between(-10, 10), between(-75, -45), between(3.5, 7), 1.8)
+      const leak = leaks[Math.floor(Math.random() * leaks.length)]
+      if (leak && chance(16 * smoking.leaking)) this.puff(leak, between(-60, 60), between(-90, -40), between(8, 15), 1.3)
+      if (smoking.breath > 0 && !drinking.atMouth) {
+        // The fuller the lungs were, the bigger the cloud.
+        let due = dt * (26 + smoking.lungs * 50)
+        for (; due > 0; due--) if (Math.random() < due) this.blow(1, 0.7 + smoking.lungs * 0.6)
+      }
+    }
+
+    if (mouth.strain > 0.7) this.shake = Math.max(this.shake, (mouth.strain - 0.7) * 0.6)
+    this.shake = Math.max(0, this.shake - dt * 1.6)
+    const far = this.calm.matches ? 0 : this.shake * 9
+    this.view.jolt = { x: between(-far, far), y: between(-far, far) }
+
+    for (const list of [this.puffs, this.bits, this.drops])
+      for (const thing of list) {
+        thing.age += dt
+        thing.x += thing.vx * dt
+        thing.y += thing.vy * dt
+      }
+    for (const puff of this.puffs) {
+      puff.x += Math.sin(time * 2 + puff.seed) * 14 * u * dt
+      puff.vx *= Math.exp(-dt * 0.7)
+      puff.vy = puff.vy * Math.exp(-dt * 1.1) - 9 * u * dt
+    }
+    for (const bit of this.bits) {
+      bit.vy += 900 * u * dt * (bit.ash ? 0.4 : 1)
+      bit.angle += dt * 5
+    }
+    for (const word of this.words) word.age += dt
+    this.puffs = this.puffs.filter((puff) => puff.age < puff.life)
+    this.bits = this.bits.filter((bit) => bit.age < 1.6 && bit.y < height + 40)
+    this.drops = this.drops.filter((drop) => drop.age < 4)
+    this.words = this.words.filter((word) => word.age < 1.3)
+  }
+
+  /** Thin smoke that hangs behind the hands. */
+  drawBehind() {
+    this.clouds(false)
+  }
+
+  /** Everything right in front of the eyes. */
+  drawFront(mouth: Mouth) {
+    const { ink, view } = this
+    const { ctx } = ink
+    const u = view.closeUp
+    for (let i = 0; i < (mouth.smoking?.crumbs ?? 0); i++) {
+      const { x, y, angle } = this.crumb(i)
+      ink.strand(x, y, angle, 20 * u, STRAND, 4 * u)
+    }
+    for (const { x, y, ash, angle } of this.bits)
+      if (ash) ink.shape(() => ctx.arc(x, y, 3.5 * u, 0, 7), '#b5b0b8', 1.5)
+      else ink.strand(x, y, angle, 20 * u, STRAND, 4 * u)
+    this.clouds(true)
+    for (const { x, y, size, age } of this.drops) {
+      ctx.globalAlpha = clamp((4 - age) * 0.8, 0, 1)
+      ink.shape(() => ctx.ellipse(x, y, size, size * 1.25, 0, 0, 7), '#f0a92b', 3)
+      ink.shape(() => ctx.arc(x - size * 0.3, y - size * 0.4, size * 0.22, 0, 7), '#fff3c9', 0)
+    }
+    ctx.globalAlpha = 1
+  }
+
+  drawWords() {
+    const { ink, view } = this
+    const { ctx } = ink
+    const u = view.closeUp
+    for (const { text, size, x, y, angle, age } of this.words) {
+      const grow = Math.min(1, age * 9) * (1 + 0.12 * Math.sin(age * 20) * Math.exp(-age * 4))
+      ink.inside({ x: clamp(x, view.width * 0.3, view.width * 0.7), y: y - age * 26 * u }, angle, () => {
+        ctx.scale(grow, grow)
+        ctx.globalAlpha = Math.min(1, (1.3 - age) * 4)
+        ctx.font = `${size * u}px "Titan One", system-ui, sans-serif`
+        ctx.textAlign = 'center'
+        ctx.lineWidth = 10 * u
+        ctx.strokeStyle = INK
+        ctx.strokeText(text, 0, 0)
+        ctx.fillStyle = '#ffcf4a'
+        ctx.fillText(text, 0, 0)
+      })
+    }
+  }
+
+  private puff(at: Point, vx: number, vy: number, size: number, life: number) {
+    if (this.puffs.length >= MOST_PUFFS) return
+    const u = this.view.closeUp
+    this.puffs.push({ x: at.x, y: at.y, vx: vx * u, vy: vy * u, size: size * u, life, seed: between(0, 9), age: 0 })
+  }
+
+  /** Smoke out of the mouth, which is just below the screen. */
+  private blow(count: number, speed: number) {
+    const { width, height, closeUp: u } = this.view
+    for (let i = 0; i < count; i++)
+      this.puff(
+        { x: width / 2 + between(-20, 20) * u, y: height - 10 * u },
+        between(-75, 75) * speed,
+        between(-420, -240) * speed,
+        between(33, 69),
+        between(1.6, 2.8),
+      )
+  }
+
+  /** Where a strand of tobacco sticks around the mouth. */
+  private crumb(index: number) {
+    const { width, height, closeUp: u } = this.view
+    return {
+      x: width / 2 + (noise(index + 7) - 0.5) * 240 * u,
+      y: height - (20 + noise(index + 40) * 130) * u,
+      angle: noise(index + 80) * 6,
+    }
+  }
+
+  private clouds(big: boolean) {
+    const { ctx } = this.ink
+    const limit = 18 * this.view.closeUp
+    const puffs = this.puffs.filter((puff) => puff.size > limit === big)
+    if (!puffs.length) return
+    // One path per colour, so many puffs melt into one cloud with one outline.
+    const layer = (colour: string, grow: number, shift: number, edge: number) => {
+      ctx.fillStyle = colour
+      ctx.beginPath()
+      for (const { x, y, size, age, life } of puffs) {
+        const radius = size * Math.min(1, 0.35 + age * 2.2) * (1 + age * 0.5) * Math.min(1, (life - age) * 1.7)
+        const r = radius * grow + edge
+        ctx.moveTo(x - radius * shift + r, y - radius * shift)
+        ctx.arc(x - radius * shift, y - radius * shift, r, 0, 7)
+      }
+      ctx.fill()
+    }
+    layer(INK, 1, 0, 2.6)
+    layer(big ? '#dcd8ea' : '#cfcbe0', 1, 0, 0)
+    layer('#f7f4fb', 0.62, 0.2, 0)
+  }
+}

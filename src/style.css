@@ -39,6 +39,10 @@ body {
   pointer-events: none;
 }
 
+#bottom {
+  gap: 10px;
+}
+
 #top {
   top: calc(env(safe-area-inset-top) + 14px);
 }
@@ -56,6 +60,10 @@ body {
   border: 3.5px solid var(--ink);
   border-radius: 20px;
   background: var(--paper);
+}
+
+#bubble.silent {
+  visibility: hidden;
 }
 
 #bubble::after {
@@ -105,6 +113,12 @@ button {
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
+}
+
+button.second {
+  min-height: 46px;
+  background: var(--paper);
+  font-size: 17px;
 }
 
 button:focus-visible {

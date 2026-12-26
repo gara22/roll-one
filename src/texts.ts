@@ -1,8 +1,10 @@
+import type { MouthEvent } from './mouth/mouth'
 import type { Lesson } from './rolling/lesson'
 
 /** Everything the player reads that does not come from a Character. */
 export const TEXTS = {
   startRolling: 'Mehet a sodrás',
+  lightUp: 'Rágyújtok',
   rollAnother: 'Sodrok még egyet',
 }
 
@@ -13,4 +15,25 @@ export const MOVE_WORDS: Record<Lesson, string> = {
   tobacco: 'Szórd!',
   roll: 'Sodord!',
   lick: 'Nyald!',
+}
+
+export interface SoundWord {
+  text: string
+  size: number
+  /** Where it appears: units right of the middle, and part of the screen height from the top. */
+  aside: number
+  at: number
+}
+
+/** The loud words that go with smoking and drinking. */
+export const SOUND_WORDS: Partial<Record<MouthEvent, SoundWord>> = {
+  cough: { text: 'KÖHÖHÖ!', size: 54, aside: 0, at: 0.42 },
+  splash: { text: 'PLACCS!', size: 44, aside: 40, at: 0.55 },
+  spit: { text: 'ptü', size: 28, aside: 0, at: 0.68 },
+  bubbles: { text: 'blblblbl', size: 36, aside: 50, at: 0.5 },
+  burp: { text: 'BÖÖÖFF', size: 54, aside: 0, at: 0.4 },
+  hiccup: { text: 'hukk', size: 32, aside: 60, at: 0.5 },
+  empty: { text: 'üres', size: 34, aside: 60, at: 0.5 },
+  smoked: { text: 'elfogyott', size: 30, aside: -60, at: 0.55 },
+  burntFingers: { text: 'AÚ!', size: 54, aside: -60, at: 0.55 },
 }

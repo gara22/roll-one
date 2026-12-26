@@ -1,6 +1,6 @@
 # Roll One
 
-A cartoony first-person browser game about rolling cigarettes, made as a joke for friends.
+A cartoony first-person browser game about rolling cigarettes, smoking them and drinking beer, made as a joke for friends.
 
 ## Working on it
 
@@ -17,6 +17,8 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 ## Where things are
 
 - `src/rolling/`: the rules of Rolling, in table units, without drawing or input.
+- `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
+- `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
 - `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.

@@ -3,12 +3,15 @@ import '@fontsource/nunito/700.css'
 import './style.css'
 import { VETERAN } from './character'
 import { Backdrop } from './draw/backdrop'
-import { drawCigarette } from './draw/cigarette'
-import { drawFingers, drawThumb } from './draw/hands'
+import { Effects } from './draw/effects'
+import { drawHoldIcon } from './draw/holdIcons'
 import { Ink } from './draw/ink'
-import { drawAshtray, drawBeer } from './draw/props'
+import { MouthScene } from './draw/mouthScene'
+import { drawAshtray } from './draw/props'
 import { RollingScene } from './draw/rollingScene'
+import { type Hold, Holds } from './holds'
 import { clamp, type Point } from './maths'
+import { Mouth } from './mouth/mouth'
 import { Overlay } from './overlay'
 import { PLACES } from './places'
 import { Pointer } from './pointer'
@@ -23,6 +26,8 @@ import { MOST_SWAY, View } from './view'
 const TOUCH_LIFT = 38
 /** Where the finished cigarette is held, in units from the middle of the picture. */
 const HELD_AT: Point = { x: -122, y: -30 }
+/** Seconds of doing nothing after which the Character explains smoking and drinking again. */
+const FORGOTTEN = 7
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const ink = new Ink(canvas.getContext('2d')!)
@@ -36,14 +41,23 @@ const view = new View()
 // Until there is a screen to choose on, a developer can: ?place=balcony, and ?tip=1 to look up.
 const chosen = new URLSearchParams(location.search)
 const place = PLACES[chosen.get('place') ?? ''] ?? PLACES.pub!
-view.tip = clamp(Number(chosen.get('tip')), 0, 1) || 0
+const lookUp = clamp(Number(chosen.get('tip')), 0, 1) || 0
 view.sway = clamp(Number(chosen.get('sway')), -MOST_SWAY, MOST_SWAY) || 0
 const backdrop = new Backdrop(place)
 const sound = new Sound()
 const scene = new RollingScene(ink, view, character, supplies)
+const mouthScene = new MouthScene(ink, view, character, supplies)
+const effects = new Effects(ink, view, mouthScene)
 
 let rolling = new Rolling((event) => sound.play(event))
 let teacher = new Teacher(true)
+const mouth: Mouth = new Mouth((event) => {
+  sound.playMouth(event)
+  effects.play(event, mouth)
+})
+/** The holds the player has found out about. */
+const tried = new Set<Hold>()
+let sinceHold = 0
 let time = 0
 let sinceStepOne = 0
 let held: Point = { ...HELD_AT }
@@ -54,12 +68,32 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay(character, () => rolling.startRolling(), rollAnother)
+const overlay = new Overlay(character, () => rolling.startRolling(), lightUp, rollAnother)
+
+/** What the player is doing. The Verdict (#17) belongs to `finished`, before anything is lit. */
+function phase(): 'rolling' | 'finished' | 'smoking' | 'over' {
+  if (mouth.smoking) return mouth.smoking.over === null ? 'smoking' : 'over'
+  return rolling.cigarette ? 'finished' : 'rolling'
+}
+
+/**
+ * The one spot where a cigarette gets lit. TODO (#23): smoking is not permitted in every Place, so
+ * where `place.permitsSmoking` is false this must become the barman's warning, and lighting up must
+ * move Outside. Until there is an Outside, the player may smoke anywhere.
+ */
+function lightUp() {
+  if (phase() !== 'finished') return
+  waving = false
+  sinceHold = 0
+  mouth.lightUp(rolling.cigarette!)
+}
 
 function rollAnother() {
   const { lift } = rolling
   rolling = new Rolling((event) => sound.play(event))
   rolling.lift = lift
+  mouth.putOut()
+  holds.releaseAll()
   teacher = new Teacher(false)
   sinceStepOne = 0
   held = { ...HELD_AT }
@@ -70,10 +104,15 @@ let last: Point = { x: 0, y: 0 }
 const pointer = new Pointer(canvas, {
   press(at, touch) {
     sound.unlock()
+    const now = phase()
+    // From here on fingers hold: see `holds`.
+    if (now === 'smoking' || now === 'over') return false
+    if (now === 'finished' && touch && at.x >= view.width / 2) return false
     last = { ...at }
     rolling.lift = touch ? TOUCH_LIFT : 0
-    if (rolling.step === 'done') waving = true
+    if (now === 'finished') waving = true
     else rolling.press(view.toTable(at.x, at.y))
+    return true
   },
   release() {
     sound.unlock()
@@ -82,6 +121,17 @@ const pointer = new Pointer(canvas, {
     rolling.release()
   },
 })
+
+const holds = new Holds(canvas, (hold, by) => {
+  sound.unlock()
+  const now = phase()
+  // Beer goes with everything but Rolling, when touching the screen means handling paper.
+  if (hold === 'drink') return now !== 'rolling'
+  // Before it is lit, a finger or the mouse waves the cigarette about.
+  if (now === 'finished' && by === 'key') lightUp()
+  return phase() === 'smoking'
+})
+window.addEventListener('pointerup', () => sound.unlock())
 
 /** Applies what the finger did since the last call. Returns how far it went, in table units. */
 function followFinger(dt: number, elapsed: number) {
@@ -102,16 +152,30 @@ function followFinger(dt: number, elapsed: number) {
   return travelled
 }
 
-function drawFinished() {
-  const { cigarette } = rolling
-  if (!cigarette) return
-  const scale = view.unit
-  const at = { x: view.centre.x + held.x * scale, y: view.centre.y + held.y * scale }
-  const tip = { x: at.x + 14 * scale, y: at.y + 4 * scale }
-  const hand = { side: -1 as const, tip, size: 105 * scale, floor: view.height }
-  drawFingers(ink, character.hands, hand, 'grip')
-  drawCigarette(ink, cigarette, { at, scale, angle: -0.14, swing: Math.sin(time * 13) * swing }, supplies, time)
-  drawThumb(ink, character.hands, hand)
+/** The faint signs on the halves of the screen that can be held now. */
+function drawHoldIcons(smokes: boolean, drinks: boolean) {
+  const now = phase()
+  const { smoking, drinking } = mouth
+  if (now === 'smoking' && (!smokes || smoking!.mustLetGo)) drawHoldIcon(ink, view, 'smoke', smokes)
+  if (now !== 'rolling' && (!drinks || drinking.mustLetGo)) drawHoldIcon(ink, view, 'drink', drinks)
+}
+
+function updateOverlay() {
+  const now = phase()
+  // Nobody talks or offers anything while there is a glass or a cigarette in front of your face.
+  const busy = mouth.drinking.raised > 0.3 || (mouth.smoking?.raised ?? 0) > 0.3
+  const { lines } = character
+  if (now === 'rolling') overlay.say(lines[currentLesson(rolling) ?? 'done'])
+  else if (busy) overlay.say(null)
+  else if (now === 'finished') overlay.say(lines.done)
+  else if (now === 'over') overlay.say(lines.over)
+  else overlay.say(tried.size < 2 || sinceHold > FORGOTTEN ? lines[wantsTouch ? 'smokeByTouch' : 'smokeByKeys'] : null)
+  overlay.buttons({
+    start: rolling.canRoll,
+    nudge: teacher.idle > 3,
+    light: now === 'finished' && !busy,
+    again: !busy && (now === 'finished' || (now === 'over' && mouth.smoking!.over! > 1)),
+  })
 }
 
 function drawGhost() {
@@ -142,22 +206,37 @@ function frame(now: number) {
   sound.rustle(stepBefore, travelled / elapsed)
   rolling.tick(dt)
   teacher.update(rolling, travelled, dt)
+
+  const smokes = holds.has('smoke')
+  const drinks = holds.has('drink')
+  mouth.tick(dt, smokes, drinks)
+  sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
+  effects.update(mouth, time, dt)
+  view.tip = Math.max(lookUp, mouth.tip)
+  if ((mouth.smoking?.raised ?? 0) === 1) tried.add('smoke')
+  if (mouth.drinking.raised === 1) tried.add('drink')
+  sinceHold = smokes || drinks ? 0 : sinceHold + dt
+
   if (stepBefore !== 'done' && rolling.step === 'done') swing = 3
   swing *= Math.exp(-dt * 1.9)
   if (rolling.step !== 'paper') sinceStepOne += dt
   if (!rolling.grip) view.follow(rolling.step, dt)
 
-  const lesson = currentLesson(rolling)
-  overlay.say(character.lines[lesson ?? 'done'])
-  overlay.buttons(rolling.canRoll, teacher.idle > 3, rolling.step === 'done')
+  updateOverlay()
 
   ink.begin(view.unit, time)
   backdrop.draw(ink.ctx, view)
   drawAshtray(ink, view, place.ashtray)
-  drawBeer(ink, view, place.beer)
+  mouthScene.drawTableGlass(mouth, place.beer)
   scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
-  drawFinished()
+  effects.drawBehind()
+  mouthScene.drawGlass(mouth, place.beer, time)
+  if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, held, Math.sin(time * 13) * swing, time, dt)
   drawGhost()
+  effects.drawFront(mouth)
+  mouthScene.drawFace(mouth)
+  drawHoldIcons(smokes, drinks)
+  effects.drawWords()
   requestAnimationFrame(frame)
 }
 
