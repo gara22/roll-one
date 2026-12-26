@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<!--
+PROTOTYPE, throwaway. Question: what does the shareable picture look like? (issue #11)
+Three pictures of the same finished cigarettes, switched with the top bar or the URL hash:
+  #report  A: Police report   an official record with the cigarette as evidence and the title stamped on
+  #photo   B: Snapshot        an instant photo taken at the table, with the title written on it
+  #poster  C: Poster          one colour, a huge cigarette and a huge title
+Each is a real 1080 x 1350 PNG. "In the chat" shows it at the size friends will first see it.
+Direct sharing is not possible inside a claude.ai page, so the send button explains what the game would do.
+-->
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Shareable picture prototype</title>
+<meta name="claude:search" content="A throwaway prototype comparing three designs for the picture a player sends to friends after rolling a cartoon cigarette: a police report, an instant photo and a poster. Shows each full size or small in a group chat, for five different cigarettes. Hungarian game text, flat ink-outlined drawing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Lilita+One&family=Nunito:wght@600;800&family=Special+Elite&display=swap">
+<style>
+:root{--ink:#2b0f0a;--paper:#fff8ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#3f7f76;color:var(--paper);font:600 16px/1.35 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px;overflow:hidden}
+button{border:0;font:800 16px Nunito,system-ui,sans-serif;cursor:pointer;color:inherit}
+button:focus-visible{outline:4px solid #ffcf4a;outline-offset:2px}
+#top,#opt{width:min(420px,100%);display:flex;align-items:center;flex:none}
+#top{background:var(--ink);border-radius:24px}#top button{background:none;height:44px;width:56px;font-size:22px}#lab{flex:1;text-align:center;font-weight:800}
+#opt{gap:8px}#opt button{flex:1;height:44px;border-radius:20px;background:var(--paper);color:var(--ink);font-size:14px;padding:0 8px}
+#view{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
+#view>img{max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 8px 0 rgba(43,15,10,.35)}
+#chat{width:min(420px,100%);height:100%;background:#f3e6d2;color:var(--ink);border:4px solid var(--ink);border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
+#chat header{background:var(--ink);color:var(--paper);padding:10px 18px;font-weight:800}
+#msgs{flex:1;min-height:0;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+#msgs div{align-self:flex-start;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:7px 13px;max-width:80%}
+#msgs .me{align-self:flex-end;background:#ffcf4a}#msgs .pic{padding:4px;width:210px}#msgs .pic img{display:block;width:100%;border-radius:11px}
+#msgs small{display:block;font-weight:800;font-size:13px;color:#a63a22}
+#act{display:flex;gap:10px;flex:none;width:min(420px,100%)}
+#act button{flex:1;min-height:50px;border-radius:25px;background:var(--ink);border:3px solid var(--ink)}#act #send{background:#ffcf4a;color:var(--ink)}
+#note{flex:none;margin:0;min-height:22px;text-align:center;font-size:14px}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="top"><button id="prev" aria-label="Previous version">←</button><span id="lab"></span><button id="nxt" aria-label="Next version">→</button></div>
+<div id="opt"><button id="kind"></button><button id="size"></button></div>
+<div id="view"><img id="big" alt=""><div id="chat" hidden><header>A banda</header><div id="msgs"><div><small>Zsófi</small>Na, kész van már?</div><div class="me pic"><img id="small" alt=""></div><div class="me">Te jössz.</div><div><small>Peti</small>ezt te komolyan elszívod?</div></div></div></div>
+<div id="act"><button id="send">Elküldöm</button><button id="light">Rágyújtok</button></div><p id="note"></p>
+<script>
+{
+const $=i=>document.getElementById(i),W=400,H=600,N=50,INK='#2b0f0a',BROWN='#7a4419',PAPER='#fff8ea',BW=1080,BH=1350;
+const cv=document.createElement('canvas');cv.width=BW;cv.height=BH;let g=cv.getContext('2d'),s,jig=0,clock=1.1;
+const V={report:'A: Police report',photo:'B: Snapshot',poster:'C: Poster'},K=Object.keys(V);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,PI=Math.PI;
+const rn=Array.from({length:400},(_,i)=>{const q=Math.sin(i*127.1+3.7)*43758.5;return q-Math.floor(q);});
+const arr=f=>Array.from({length:N},(_,i)=>f(i));
+const CH={vet:'A Veterán',lej:'A Lejmoló'},PL={pub:'Kocsma',balcony:'Erkély'};
+// p = tobacco along the cigarette, q = how tightly packed, w = how wet the seam is
+const CIGS=[
+ {title:'A Nyitott Slicc',say:'Huzat van.',who:'vet',place:'pub',beer:1,paper:'OCB',filt:'Mascotte',col:'#2f7a6d',p:i=>2.8+Math.sin(i*.5)*.5,q:.8,w:i=>i>15&&i<34?0:1},
+ {title:'A Csabai Kolbász',say:'Ez az egész zacskód volt. Majd megadom.',who:'lej',place:'balcony',beer:3,paper:'Blokk',filt:'BKV-jegy',col:'#c9402a',p:i=>10+Math.sin(i*.4)*2,q:.7,w:i=>1},
+ {title:'A Lógó Zokni',say:'Szerintem ez direkt ilyen.',who:'lej',place:'pub',beer:4,paper:'OCB, gyűrött',filt:'BKV-jegy',col:'#4a55a0',p:i=>1.6-.7*Math.exp(-(((i-24)/9)**2)),q:.05,w:i=>1.9},
+ {title:'Az Ementáli',say:'Így legalább szellőzik.',who:'lej',place:'balcony',beer:2,paper:'Blokk',filt:'',col:'#d99a1c',p:i=>3+Math.sin(i*.7)*.9,q:.7,w:i=>1,tears:[.25,.45,.62,.8]},
+ {title:'Állítólag Nem Bolti',say:'Mutasd a zsebed.',who:'vet',place:'pub',beer:0,paper:'Rizla, 1994',filt:'Mascotte',col:'#7a3f8c',p:i=>3,q:1,w:i=>1}];
+const make=c=>({c,tears:(c.tears||[]).map((x,i)=>({x,d:.55+rn[i]*.3})),prof:arr(c.p),tight:arr(()=>c.q),wet:arr(c.w),skew:0,T:c.q,f:{on:!!c.filt,a:0},fu:.03,rnd:rn,hand:{x:0,y:0}});
+function shape(f,fill,lw=3.5){g.beginPath();f();g.fillStyle=fill;g.fill();if(lw){g.lineWidth=lw;g.strokeStyle=INK;g.stroke();}}
+function line(pts,w,col){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.lineWidth=w;g.strokeStyle=col;g.stroke();}
+function strand(x,y,a,l,c1=BROWN){const dx=Math.cos(a)*l/2,dy=Math.sin(a)*l/2;g.beginPath();g.moveTo(x-dx,y-dy);g.quadraticCurveTo(x+dy*.5,y-dx*.5,x+dx,y+dy);g.lineWidth=2.6;g.strokeStyle=c1;g.stroke();}
+function filter(x,y,a){g.save();g.translate(x,y);g.rotate(a);const b=s.c.filt==='BKV-jegy';shape(()=>g.roundRect(-16,-8,32,16,b?1:4),b?'#f4f0ff':'#f0b254',3);if(b){g.fillStyle='#6a2c91';g.fillRect(-15,-7,30,4);g.font='800 9px Nunito,sans-serif';g.textAlign='center';g.fillText('BKV',0,6);}else{g.fillStyle='#fff3d6';g.fillRect(12,-6,3,12);}g.restore();}
+// the till receipt's print follows the paper
+function receipt(st,at){const L=['2 DB ZSEMLE   98 FT  1 SÖR   ','ÖSSZESEN  1488 FT   KÖSZÖNJÜK ',' 1 SÖR  690  1 SÖR  690   AFA '];L.forEach((l,k)=>{st.forEach((q,i)=>{if(i<4||i>N-2)return;const [x,y]=at(q,-.55+k*.5);g.save();g.translate(x,y);g.rotate(q.a);g.font=`800 ${clamp(q.r*.5,5,11)}px "Courier New",monospace`;g.textAlign='center';g.fillStyle='#5d6470';g.fillText(l[(i-4)%l.length],0,3);g.restore();});});}
+function result(time,dry){
+ const ex=1.6,h=s.hand,st=[],n=N,step=5.7;let x=h.x,y=h.y,a=-.12;
+ const MEAN=s.prof.reduce((q,v)=>q+v,0)/n;
+ const wob=Math.sin(time*13)*jig;
+ for(let i=0;i<n;i++){
+  const u=i/n,p=s.prof[i],loose=1-clamp(s.tight[i],0,1),thin=clamp(1.3-p,0,1.3);
+  let r=5+Math.sqrt(p)*4.6*(1+loose*.35);const avg=8+Math.sqrt(MEAN)*3.5+clamp(MEAN-4,0,8)*2.4*ex;
+  {const base=5+Math.sqrt(MEAN)*4.6;r=clamp(base+(r-base)*ex+clamp(MEAN-4,0,8)*1.6,2.5,60);}r*=clamp(1+(s.skew*(u-.5))*1.5*ex,.25,2.4);
+  if(s.f.on&&Math.abs(u-s.fu)<.055)r=Math.max(r,10);
+  const sog=clamp(s.wet[i]-1.8,0,2.5);
+  a+=(.004+loose*.012+thin*.022+sog*.02)*ex*(.35+u)+wob*.004*(1+thin*2);
+  a=Math.min(a,1.75);
+  st.push({x,y,a,r,open:s.wet[i]<.3,sog});x+=Math.cos(a)*step;y+=Math.sin(a)*step;
+ }
+ if(dry)return st;
+ const at=(q,o)=>[q.x-Math.sin(q.a)*o*q.r,q.y+Math.cos(q.a)*o*q.r];
+ const E=st[n-1],rn=s.rnd,over=clamp(s.T-1.5,0,2);
+ g.lineCap='round';
+ // stray strands out of the lit end, and out of the mouth end without a filter
+ for(let i=0;i<8+over*14;i++){const o=rn[i%200]*2-1,q=at(E,o*.8);strand(q[0]+Math.cos(E.a)*(3+over*8*rn[i+20]),q[1]+Math.sin(E.a)*5,E.a+o*.7,12+over*8);}
+ if(!s.f.on)for(let i=0;i<16;i++){const q=at(st[0],rn[i]*1.6-.8);strand(q[0]-rn[i+30]*14,q[1]+((time*50*rn[i+9]+rn[i+50]*90)%90)*(i%2),rn[i+60]*3,11);}
+ shape(()=>{st.forEach(q=>g.lineTo(...at(q,-1)));[...st].reverse().forEach(q=>g.lineTo(...at(q,1)));g.closePath();},s.c.paper.startsWith('Rizla')?'#e3c58b':'#fffaf0',4);if(s.c.paper==='Blokk')receipt(st,at);
+ // shade
+ g.lineCap='butt';g.globalAlpha=.5;for(let i=0;i<n-1;i++)line([at(st[i],.55),at(st[i+1],.55)],st[i].r*.45,'#e8d9bd');g.globalAlpha=1;g.lineCap='round';
+ // seam, wet patches and dry gaps
+ for(let i=1;i<n-1;i++){const q=st[i];
+  if(q.sog>.15){g.globalAlpha=.55;line([at(q,-.8),at(q,.8)],6,'#b9cfd6');g.globalAlpha=1;
+   if(i%6===0){const d=(time*40+rn[i]*60)%70,b=at(q,1);shape(()=>g.ellipse(b[0],b[1]+d,3.5,5,0,0,7),'#7cc0ea',2);}}}
+ for(let i=1;i<n-1;i++){const q=st[i],g1=st[i].open;
+  if(!g1){const so=-.35+s.skew*(i/n-.5);line([at(q,so),at(st[i+1],so)],1.8,'#c9b48e');}}
+ let i=0;while(i<n){if(!st[i].open){i++;continue}let j=i;while(j<n&&st[j].open)j++;
+  if(j-i>1){const seg=st.slice(i,j),bul=k=>Math.sin((k+.5)/seg.length*Math.PI);
+   shape(()=>{seg.forEach((q,k)=>g.lineTo(...at(q,-.35-.5*bul(k))));[...seg].reverse().forEach((q,k)=>g.lineTo(...at(q,-.35+.5*bul(seg.length-1-k))));g.closePath();},'#4f2a0e',2.5);
+   seg.forEach((q,k)=>{for(let z=0;z<2;z++){const b=at(q,-.35-ex*.5*bul(k)*rn[(k*2+z)%200]);if(s.prof[i+k]>.3)strand(b[0],b[1],q.a+rn[(k*3+z)%200]*3,11);}});
+   shape(()=>{const A=seg[0],Z=seg[seg.length-1];g.moveTo(...at(A,-.4));g.quadraticCurveTo(...at(seg[seg.length>>1],-1.5-ex*.7),...at(Z,-.4));seg.slice().reverse().forEach((q,k)=>g.lineTo(...at(q,-.35-.5*bul(seg.length-1-k))));g.closePath();},PAPER,2.5);}
+  i=j;}
+ s.tears.forEach(t=>{const q=st[clamp(Math.floor(t.x*n),1,n-2)],b=at(q,-.2),z=(5+t.d*9)*Math.sqrt(ex);
+  g.save();g.translate(...b);g.rotate(q.a);shape(()=>{g.moveTo(-z,0);g.lineTo(-z*.3,-z*.7);g.lineTo(z*.2,-z*.4);g.lineTo(z,0);g.lineTo(z*.3,z*.7);g.lineTo(-z*.2,z*.4);g.closePath();},BROWN,2.5);g.restore();strand(b[0],b[1]-4,1,14);});
+ if(s.f.on){const q=st[clamp(Math.round(s.fu*n),0,n-1)],end=s.fu<.15;filter(q.x-(end?Math.cos(q.a)*8:0),q.y+(end?0:-q.r*.5),q.a+Math.sin(s.f.a)*ex*.8);}
+ // holding hand
+ if(s.nohand)return st;const sk=s.c.who==='vet'?'#d98f62':'#f7bd98',sl=s.c.who==='vet'?'#4b2d22':'#8e9bc9';
+ for(const [w,cl] of [[1,INK],[0,sl]])line([[h.x-150,h.y+260],[h.x-78,h.y+130]],92+w*7,cl);
+ for(const [w,cl] of [[1,INK],[0,sk]]){line([[h.x-120,h.y+190],[h.x-20,h.y+26]],40+w*7,cl);line([[h.x-140,h.y+60],[h.x-22,h.y-20]],34+w*7,cl);}
+}
+function drawPlace(kind,w,h,u,title){const cx=w/2,ty=h*.64,t=clock;
+ if(kind==='pub'){
+  g.fillStyle='#6b2f28';g.fillRect(0,0,w,h);g.fillStyle='#7c3a2e';for(let x=cx%(70*u)-70*u;x<w;x+=70*u)g.fillRect(x,0,34*u,h);
+  const sy=ty-120*u,n=Math.ceil(w/(42*u/2))|1;
+  for(let i=0;i<n;i++){const x=cx+(i-(n>>1))*42*u,b=(46+rn[i]*34)*u,k=['#d9552f','#7fae6b','#e8b13d','#8bb8c9'][i%4];shape(()=>g.rect(x-5*u,sy-b-18*u,10*u,22*u),k,3);shape(()=>g.roundRect(x-13*u,sy-b,26*u,b,5*u),k,3);shape(()=>g.rect(x-8*u,sy-b*.65,16*u,b*.32),PAPER,0);}
+  shape(()=>g.rect(-9,sy,w+18,13*u),'#a65c33',3);shape(()=>g.rect(-9,ty-62*u,w+18,120*u),'#4a2418',4);shape(()=>g.rect(-9,ty-70*u,w+18,15*u),'#c47a45',3.5);
+  for(let i=0;i<3;i++){const x=cx+(i-1)*30*u;shape(()=>g.roundRect(x-6*u,ty-128*u,12*u,40*u,5*u),['#c22a1c','#2f7a6d','#e8b13d'][i],3);}shape(()=>g.roundRect(cx-52*u,ty-94*u,104*u,15*u,7*u),'#e9d6a0',3);
+  const lx=cx+100*u;line([[lx,0],[lx,ty-330*u]],4,INK);g.globalAlpha=.16;poly([[lx-40*u,ty-290*u],[lx+40*u,ty-290*u],[lx+230*u,h],[lx-230*u,h]],'#ffe08a');g.globalAlpha=1;shape(()=>{g.moveTo(lx-20*u,ty-335*u);g.lineTo(lx+20*u,ty-335*u);g.lineTo(lx+52*u,ty-290*u);g.lineTo(lx-52*u,ty-290*u);g.closePath();},'#ffcf4a',3.5);
+  const zx=cx-118*u,zy=ty-262*u;shape(()=>g.roundRect(zx-46*u,zy-38*u,92*u,76*u,6*u),PAPER,3.5);line([[zx-22*u,zy+7*u],[zx+22*u,zy-5*u]],8*u,INK);g.lineWidth=7*u;g.strokeStyle='#c22a1c';g.beginPath();g.arc(zx,zy,28*u,0,7);g.stroke();line([[zx-19*u,zy-19*u],[zx+19*u,zy+19*u]],7*u,'#c22a1c');
+ }else{
+  g.fillStyle='#1c2350';g.fillRect(0,0,w,h);g.fillStyle='#2c3270';g.fillRect(0,ty-330*u,w,h);g.fillStyle='#4a3a80';g.fillRect(0,ty-215*u,w,h);
+  for(let i=0;i<50;i++){g.fillStyle='#fff3c9';g.beginPath();g.arc(rn[i]*w,rn[i+60]*(ty-240*u),1+rn[i+120]*1.8,0,7);g.fill();}
+  shape(()=>g.arc(cx-110*u,ty-300*u,30*u,0,7),'#ffe9a8',4);
+  const n=Math.ceil(w/(58*u))+1;for(let i=0;i<n;i++){const x=i*58*u-20*u,b=(60+rn[i+9]*120)*u,y=ty-75*u-b;shape(()=>g.rect(x,y,58*u,h),i%2?'#232056':'#2d2766',3);for(let a=0;a<3;a++)for(let d=0;d<Math.floor(b/(24*u));d++)if(rn[(i*31+a*7+d*13)%400]>.55){g.fillStyle='#ffcf5a';g.fillRect(x+(10+a*15)*u,y+(12+d*24)*u,8*u,11*u);}}
+  const dx=w-Math.min(74*u,w*.2);shape(()=>g.rect(dx,ty-300*u,w,h),'#ffb347',4);g.fillStyle=['#ff7d5c','#ffd25c','#e87bd0'][Math.floor(t*1.6)%3];g.fillRect(dx+8*u,ty-290*u,w,h);
+  for(let i=0;i<3;i++){const x=dx+(28+i*46)*u,y=ty-(150-Math.abs(Math.sin(t*5+i))*10)*u;shape(()=>g.arc(x,y,15*u,0,7),'#3c1a3e',0);shape(()=>g.roundRect(x-20*u,y+14*u,40*u,190*u,16*u),'#3c1a3e',0);}
+  const ry=ty-88*u;for(const [W2,k] of [[7,INK],[3,'#8b8fc4']])for(let x=-10;x<dx-8*u;x+=32*u)line([[x,ry],[x,ty+20*u]],W2*u,k);line([[-20,ry],[dx,ry]],15*u,INK);line([[-20,ry],[dx,ry]],9*u,'#a9aee0');
+ }
+ const pub=kind==='pub';shape(()=>{g.moveTo(cx-240*u-(w>500*u?w*.2:0),ty);g.lineTo(cx+240*u+(w>500*u?w*.2:0),ty);g.lineTo(w+300*u,h+60);g.lineTo(-300*u,h+60);g.closePath();},pub?'#b5673a':'#e9efe6',4);
+ for(let i=-4;i<=4;i++)line([[cx+i*58*u,ty+(pub?3:16*u)],[cx+i*105*u,h+40]],pub?3:7*u,pub?'#8a4b2a':'#c5d1c4');
+ if(title){const y=pub?ty-405*u:ty-385*u;g.font=`400 ${64*u}px "Lilita One",Nunito,sans-serif`;g.textAlign='center';const on=Math.sin(t*9)>-.96;g.lineJoin='round';g.lineWidth=22*u;g.strokeStyle=INK;g.strokeText('Roll One',cx,Math.max(y,130*u+50));g.lineWidth=9*u;g.strokeStyle=on?'#ff5a7a':'#7a2f45';g.strokeText('Roll One',cx,Math.max(y,130*u+50));g.fillStyle=on?'#ffe9f0':'#b98a98';g.fillText('Roll One',cx,Math.max(y,130*u+50));}
+}
+const poly=(p,f)=>{g.beginPath();p.forEach(q=>g.lineTo(...q));g.closePath();g.fillStyle=f;g.fill();};
+// draw the cigarette so that it fills a box, however much it sags
+function cig(x,y,w,h,rot=0,hand=0){const st=result(0,1);s.nohand=!hand;let a=1e9,b=-1e9,c=1e9,d=-1e9;const C=Math.cos(rot),S=Math.sin(rot);for(const q of st){const X=q.x*C-q.y*S,Y=q.x*S+q.y*C;a=Math.min(a,X-q.r);b=Math.max(b,X+q.r);c=Math.min(c,Y-q.r);d=Math.max(d,Y+q.r);}
+ a-=14;b+=10;const k=Math.min(w/(b-a),h/(d-c));g.save();g.translate(x+w/2,y+h/2);g.scale(k,k);g.translate(-(a+b)/2,-(c+d)/2);g.rotate(rot);result(0);g.restore();}
+const txt=(t,x,y,f,col,al='left')=>{g.font=f;g.textAlign=al;g.fillStyle=col;g.fillText(t,x,y);};
+function wrap(t,x,y,w,lh,f,col,al='left'){g.font=f;const L=[];let l='';for(const q of t.split(' ')){if(l&&g.measureText(l+' '+q).width>w){L.push(l);l=q;}else l=l?l+' '+q:q;}L.push(l);L.forEach((q,i)=>txt(q,x,y+i*lh,f,col,al));return L.length;}
+const size=(t,font,max,w)=>{let z=max;do{g.font=`${font.replace('$',z)}`;z-=4;}while(g.measureText(t).width>w&&z>20);return z+4;};
+function pint(x,y,z,full){shape(()=>{g.moveTo(x-z*.42,y-z*1.2);g.lineTo(x+z*.42,y-z*1.2);g.lineTo(x+z*.35,y);g.lineTo(x-z*.35,y);g.closePath();},full?'#f0a92b':'rgba(215,232,236,.8)',5);if(full)shape(()=>g.roundRect(x-z*.48,y-z*1.36,z*.96,z*.3,z*.14),PAPER,5);else shape(()=>g.ellipse(x,y-z*.12,z*.3,z*.07,0,0,7),PAPER,0);}
+const D={
+ report(c){const F=z=>`400 ${z}px "Special Elite","Courier New",monospace`,I='#33241f';
+  g.fillStyle='#efe5cb';g.fillRect(0,0,BW,BH);g.strokeStyle=I;g.lineWidth=5;g.strokeRect(36,36,BW-72,BH-72);g.lineWidth=2;g.strokeRect(48,48,BW-96,BH-96);
+  txt('Roll One Sodrásügyi Hatóság',BW/2,118,F(34),I,'center');txt('JEGYZŐKÖNYV',BW/2,206,F(84),I,'center');
+  // evidence photo with a ruler
+  shape(()=>g.rect(90,250,900,490),'#c5d3cf',5);g.fillStyle='#b7c7c2';for(let i=0;i<9;i++)g.fillRect(90+i*100,250,50,490);
+  cig(140,290,800,350);
+  shape(()=>g.rect(120,664,840,56),'#ffcf4a',4);for(let i=0;i<=42;i++)line([[120+i*20,664],[120+i*20,664+(i%5?14:26)]],3,INK);for(let i=1;i<9;i++)txt(i+'',120+i*100,714,F(26),INK,'center');
+  shape(()=>g.rect(788,272,180,58),PAPER,4);txt('1. SZ.',878,313,F(34),INK,'center');
+  const rows=[['Elkövető',CH[c.who]],['Helyszín',PL[c.place]],['Papír',c.paper],['Filter',c.filt||'nem volt'],['Elfogyasztott sör',c.beer+' db']];
+  rows.forEach(([a,b],i)=>{const y=806+i*58;txt(a+':',96,y,F(34),'#7a6a5c');txt(b,470,y,F(38),I);g.setLineDash([3,7]);line([[460,y+12],[984,y+12]],2.5,'#a8977f');g.setLineDash([]);});
+  txt('Megjegyzés:',96,1104,F(34),'#7a6a5c');wrap('„'+c.say+'”',96,1160,470,46,F(38),I);
+  g.save();g.translate(770,1165);g.rotate(-.13);g.globalAlpha=.9;const L=c.title.split(' '),l2=L.length>2?[L.slice(0,2).join(' '),L.slice(2).join(' ')]:[L[0],L[1]];const z=Math.min(...l2.map(t=>size(t,'400 $px "Lilita One",Nunito,sans-serif',100,430)));g.strokeStyle='#c22a1c';g.lineWidth=11;g.beginPath();g.roundRect(-245,-120,490,240,22);g.stroke();g.lineWidth=4;g.beginPath();g.roundRect(-228,-103,456,206,14);g.stroke();l2.forEach((t,i)=>txt(t,0,-14+i*z*.98,`400 ${z}px "Lilita One",Nunito,sans-serif`,'#c22a1c','center'));g.restore();},
+ photo(c){const k=c.place==='pub';g.fillStyle=k?'#a65c33':'#dfe8dc';g.fillRect(0,0,BW,BH);for(let i=0;i<7;i++){g.fillStyle=k?'#b5673a':'#eef4ea';g.fillRect(i*180-40,0,90,BH);}
+  g.save();g.translate(BW/2,BH/2);g.rotate(-.035);g.fillStyle='rgba(43,15,10,.35)';g.fillRect(-470,-600,970,1240);shape(()=>g.rect(-485,-620,970,1240),'#fffdf4',6);
+  g.save();g.beginPath();g.rect(-435,-570,870,870);g.clip();g.save();g.translate(-435,-570);drawPlace(c.place,870,870,1.28);
+  for(let i=0;i<c.beer;i++)pint(540+i*96-(i>2?240:0),i>2?840:770,92,i===0);
+  cig(110,c.q<.2?250:280,750,340,-.12,1);g.restore();
+  // the flash went off
+  const v=g.createRadialGradient(0,-140,150,0,-140,640);v.addColorStop(0,'rgba(255,250,225,.2)');v.addColorStop(1,'rgba(43,15,30,.5)');g.fillStyle=v;g.fillRect(-435,-570,870,870);g.restore();
+  g.strokeStyle=INK;g.lineWidth=5;g.strokeRect(-435,-570,870,870);
+  const F='700 $px Caveat,"Comic Sans MS",cursive',z=size(c.title,F,136,850);txt(c.title,0,440,F.replace('$',z),'#23305c','center');const q='„'+c.say+'” – '+CH[c.who],y=size(q,F,60,850);txt(q,0,540,F.replace('$',y),'#23305c','center');g.restore();},
+ poster(c){g.fillStyle=c.col;g.fillRect(0,0,BW,BH);g.fillStyle='rgba(255,248,234,.13)';for(let i=0;i<18;i+=1){const a=i/18*2*PI;g.beginPath();g.moveTo(BW/2,690);g.arc(BW/2,690,1500,a,a+PI/18);g.fill();}
+  const L=c.title.split(' '),top=L.length>2?L.slice(0,-1).join(' '):L[0],bot=L[L.length-1],F='400 $px "Lilita One",Nunito,sans-serif',small=L.length<3&&top.length<3;
+  const big=(t,x,y,z,al)=>{g.font=F.replace('$',z);g.textAlign=al;g.lineJoin='round';g.lineWidth=z*.17;g.strokeStyle=INK;g.strokeText(t,x,y);g.fillStyle='#ffcf4a';g.fillText(t,x,y);};
+  const z1=small?150:size(top,F,220,940),z2=size(bot,F,330,960);big(top,60,40+z1*.85,z1,'left');big(bot,BW/2,60+z1*.95+z2*.78,z2,'center');
+  const t0=90+z1*.95+z2*.85;cig(20,t0+10,1040,1060-t0,c.q<.2?-.25:-.3);
+  const b=1120;g.fillStyle=INK;g.fillRect(0,b,BW,BH-b);const n=wrap('„'+c.say+'”',56,b+76,c.beer?640:960,58,'800 50px Nunito,sans-serif',PAPER);txt(CH[c.who]+', '+PL[c.place].toLowerCase(),56,b+76+n*58,'600 36px Nunito,sans-serif','#ffcf4a');
+  for(let i=0;i<c.beer;i++)pint(BW-80-i*84,b+132,66,true);txt('Roll One. Te jössz.',BW-40,BH-26,'400 40px "Lilita One",Nunito,sans-serif',PAPER,'right');}
+};
+let mode,ki=0,chat=false;
+function render(){const c=CIGS[ki];s=make(c);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,BW,BH);g.lineCap=g.lineJoin='round';D[mode](c);
+ // toBlob can take a second to answer, so show a data URL at once and keep the file for sharing
+ const u=cv.toDataURL('image/png');for(const i of ['big','small']){$(i).src=u;$(i).alt=c.title+', '+V[mode];}const n=++render.n;render.blob=null;cv.toBlob(q=>{if(n===render.n)render.blob=q;},'image/png');
+ $('lab').textContent=V[mode];$('kind').textContent='Cigarette '+(ki+1)+' of '+CIGS.length;$('size').textContent=chat?'View: in the chat':'View: full size';$('big').hidden=chat;$('chat').hidden=!chat;$('note').textContent='';}
+function setMode(k){mode=V[k]?k:'report';if(location.hash.slice(1)!==mode)history.replaceState(null,'','#'+mode);render();}
+render.n=0;$('kind').onclick=()=>{ki=(ki+1)%CIGS.length;render();};$('size').onclick=()=>{chat=!chat;render();};
+$('send').onclick=async()=>{const f=render.blob&&new File([render.blob],'roll-one.png',{type:'image/png'});try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Te jössz.'});return;}}catch(e){if(e.name==='AbortError')return;}
+ $('note').textContent='In the game this opens your phone’s share menu. Here, hold the picture to save it.';};
+$('light').onclick=()=>{$('note').textContent='In the game you would light it now.';};
+const cyc=d=>setMode(K[(K.indexOf(mode)+d+K.length)%K.length]);$('prev').onclick=()=>cyc(-1);$('nxt').onclick=()=>cyc(1);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')cyc(-1);if(e.key==='ArrowRight')cyc(1);});addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
+setMode(location.hash.slice(1));
+// canvas text needs the fonts loaded first
+Promise.all(['400 40px "Lilita One"','700 40px Caveat','400 40px "Special Elite"','600 40px Nunito','800 40px Nunito'].map(f=>document.fonts.load(f,'AÁőűŐ„”'))).then(render).catch(()=>{});
+}
+</script></body></html>
