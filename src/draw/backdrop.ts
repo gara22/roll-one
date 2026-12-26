@@ -12,7 +12,7 @@ const FRAME = { left: -1450, top: -1500, width: 2900, height: 2150 }
 
 /** From back to front, with how much of the view's movement each one follows. */
 const DEPTHS: Record<Layer, number> = { far: 0.75, middle: 0.88, near: 1 }
-const LAYERS = Object.keys(DEPTHS) as Layer[]
+export const LAYERS = Object.keys(DEPTHS) as Layer[]
 export const MIDDLE_DEPTH = DEPTHS.middle
 
 /** Phones refuse to draw on canvases with more pixels than this. */
@@ -24,9 +24,12 @@ interface Piece {
   sheet: HTMLCanvasElement
 }
 
+/** The three large pictures of a Scenery. */
+export type Layers = Record<Layer, HTMLImageElement>
+
 /** The picture files of a Scenery. */
 interface Loaded {
-  layers: Record<Layer, HTMLImageElement>
+  layers: Layers
   mirages: Record<string, Piece>
   figures: Record<string, Piece>
 }
@@ -41,6 +44,12 @@ interface Sheet {
   /** The first row with anything on it, and the first from which on nothing shows through. */
   begins: number
   covers: number
+}
+
+/** Draws one of the large pictures straight from its file. This is slow. One that failed to load is left out. */
+export function drawPicture(ctx: CanvasRenderingContext2D, image: HTMLImageElement, { x, y, scale }: Placement) {
+  if (!image.naturalWidth) return
+  ctx.drawImage(image, x + FRAME.left * scale, y + FRAME.top * scale, FRAME.width * scale, FRAME.height * scale)
 }
 
 /** Where on the screen a spot in one of the pictures is. */
@@ -224,16 +233,7 @@ export class Backdrop {
     sheet.canvas.width = Math.floor(width * sharpness)
     sheet.canvas.height = Math.floor(height * sharpness)
     const image = this.loaded!.layers[layer]
-    if (image.naturalWidth)
-      sheet.canvas
-        .getContext('2d')!
-        .drawImage(
-          image,
-          (FRAME.left - reach.left) * sharpness,
-          (FRAME.top - reach.top) * sharpness,
-          FRAME.width * sharpness,
-          FRAME.height * sharpness,
-        )
+    drawPicture(sheet.canvas.getContext('2d')!, image, { x: -reach.left * sharpness, y: -reach.top * sharpness, scale: sharpness })
     Object.assign(sheet, measure(sheet.canvas))
   }
 }

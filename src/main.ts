@@ -1,7 +1,9 @@
+import '@fontsource/caveat/700.css'
 import '@fontsource/titan-one/400.css'
 import '@fontsource/nunito/700.css'
 import './style.css'
 import { BagScreen } from './bag'
+import { Camera } from './camera'
 import { type Character, VETERAN } from './character'
 import { Choice } from './choice'
 import { Daze } from './daze'
@@ -27,6 +29,7 @@ import type { Place, Sight, Surprise } from './places/place'
 import { Pointer } from './pointer'
 import { currentLesson, Teacher } from './rolling/lesson'
 import { Rolling } from './rolling/rolling'
+import { Sender } from './sender'
 import { slur } from './slur'
 import { Sound } from './sound'
 import type { Supplies } from './supplies'
@@ -73,6 +76,7 @@ const lean = clamp(Number(look.get('sway')), -MOST_SWAY, MOST_SWAY) || 0
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const backdrop = new Backdrop()
 const sound = new Sound()
+const camera = new Camera()
 
 /** Sits the Character down in the Place, sober and with a full beer. All of this is made anew for each choice. */
 function sitDown(place: Place, character: Character) {
@@ -136,7 +140,8 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, out: goThroughDoor, back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer })
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, send: sendPicture, out: goThroughDoor, back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer })
+const sender = new Sender(wantsTouch)
 const choice = new Choice(() => sound.choose(), begin)
 const bag = new BagScreen(() => sound.choose())
 
@@ -166,6 +171,17 @@ function lightUp() {
   waving = false
   sinceHold = 0
   table.mouth.lightUp(rolling.cigarette!)
+}
+
+/** "Elküldöm" */
+async function sendPicture() {
+  const { file } = camera
+  // Straight from the tap, as browsers want it.
+  if (file) return sender.send(file)
+  const judged = verdict
+  const late = await camera.ready
+  // Whoever has gone on in the meantime does not want it any more.
+  if (late && judged === verdict && phase() === 'finished') return sender.send(late, true)
 }
 
 /** Trying to light up at a table where that is not allowed. Nothing comes of it. */
@@ -266,6 +282,7 @@ function begin(place: Place, character: Character) {
   sinceWarning = sinceBack = Infinity
   begging = 0
   backdrop.show(place)
+  camera.aimAt(place, backdrop)
   if (place.outside) backdrop.load(place.outside)
   openBag()
 }
@@ -292,6 +309,7 @@ function rollFrom(picked: Supplies) {
   holds.releaseAll()
   sinceStepOne = 0
   verdict = null
+  camera.forget()
   judging = 0
   held = { ...HELD_AT }
   swing = 3
@@ -379,8 +397,13 @@ const isBusy = () => table.mouth.drinking.raised > 0.3 || (table.mouth.smoking?.
 
 /** Looks at the finished cigarette for a moment, then stamps it. Waits while the player drinks. */
 function tickVerdict(dt: number) {
-  if (phase() !== 'finished' || isBusy()) return
-  verdict ??= giveVerdict(rolling.cigarette!, table.character, supplies, table.mouth.body.step)
+  if (phase() !== 'finished') return
+  const { character, mouth } = table
+  const cigarette = rolling.cigarette!
+  // Already now, so that the picture is ready to be sent by the time that is offered. A beer drunk since then belongs on it.
+  if (verdict) camera.take({ cigarette, supplies, character, verdict, beers: mouth.drinking.beers })
+  if (isBusy()) return
+  verdict ??= giveVerdict(cigarette, character, supplies, mouth.body.step)
   const before = judging
   judging += dt
   if (before >= STAMP_AFTER || judging < STAMP_AFTER) return
@@ -455,6 +478,7 @@ function updateOverlay() {
   overlay.buttons({
     start: rolling.canRoll,
     light: now === 'finished' && !busy && hasVerdict(),
+    send: now === 'finished' && !busy && hasVerdict() && !camera.failed,
     out: !maySmoke() && !busy && (isDone || isStuck),
     back: outdoors !== null && !busy,
     again: !outdoors && !busy && (isDone || isStuck),

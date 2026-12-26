@@ -25,6 +25,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
 - `src/verdict/`: the Verdict. `verdict.ts` has the rules and `comments.ts` all its Hungarian titles and comments.
+- `src/camera.ts`: takes the snapshot of each finished cigarette and has the file ready before the player taps "Elküldöm". `src/draw/snapshot.ts` draws it and `src/png.ts` makes the file, in a worker. `src/sender.ts` opens the share menu, or shows the picture to save or copy where there is none. Sharing needs https. The link is the address the game was opened from.
 - `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
 - `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code.

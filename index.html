@@ -21,6 +21,7 @@
       <button id="start" type="button" hidden></button>
       <div id="now">
         <button id="light" type="button" hidden></button>
+        <button id="send" type="button" hidden></button>
         <button id="out" type="button" hidden></button>
       </div>
       <button id="in" class="second" type="button" hidden></button>
@@ -29,6 +30,17 @@
         <button id="leave" class="second" type="button" hidden></button>
       </div>
     </div>
+    <dialog id="sending">
+      <div>
+        <img id="picture" />
+        <p id="hint" aria-live="polite"></p>
+        <button id="retry" type="button"></button>
+        <button id="copy" type="button"></button>
+        <button id="download" type="button"></button>
+        <p id="message"></p>
+        <button id="close" class="second" type="button"></button>
+      </div>
+    </dialog>
     <form id="bag" hidden>
       <header>
         <h2 id="contents"></h2>

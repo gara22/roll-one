@@ -206,11 +206,64 @@ button.nudge {
 /* Lighting up and going Outside. */
 #now {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 
 #now button {
-  padding: 0 20px;
+  padding: 0 14px;
+}
+
+/* The picture, where the browser cannot send it. */
+#sending {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 20px);
+  margin: auto;
+  padding: 0;
+  border: 3.5px solid var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+  color: inherit;
+  text-align: center;
+}
+
+#sending::backdrop {
+  background: rgba(43, 15, 10, 0.6);
+}
+
+#sending div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 14px;
+}
+
+/* Can be held or clicked with the right button, unlike everything else. */
+#picture {
+  max-width: 100%;
+  height: min(58vh, 520px);
+  aspect-ratio: 4 / 5;
+  -webkit-touch-callout: default;
+}
+
+#sending p {
+  width: 100%;
+  margin: 0;
+}
+
+#sending #message {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
 }
 
 /* Somebody other than the Character. Moved to their mouth in code. */
@@ -629,6 +682,18 @@ button.nudge {
   }
 }
 
+/* Room for three buttons in a row. */
+@media (max-width: 385px) {
+  #now {
+    gap: 6px;
+  }
+
+  #now button {
+    padding: 0 9px;
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 359px) {
   #go {
     padding: 0 12px;
@@ -657,6 +722,10 @@ button.nudge {
   #bag .bubble {
     min-height: 82px;
     font-size: 16px;
+  }
+
+  #picture {
+    height: 46vh;
   }
 }
 
@@ -687,6 +756,11 @@ button.nudge {
     left: calc(env(safe-area-inset-left) + 234px);
     right: calc(env(safe-area-inset-right) + 80px);
     font-size: 23px;
+  }
+
+  #now button {
+    padding: 0 10px;
+    font-size: 17px;
   }
 
   #bag {
@@ -726,6 +800,17 @@ button.nudge {
   #name,
   #question {
     font-size: 28px;
+  }
+
+  #sending div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 250px);
+    max-width: none;
+  }
+
+  #picture {
+    grid-row: 1 / 7;
+    height: calc(100vh - 60px);
   }
 
   #bottom {

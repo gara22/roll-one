@@ -12,6 +12,7 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
+    "@fontsource/caveat": "^6.0.0",
     "@fontsource/nunito": "^6.0.0",
     "@fontsource/titan-one": "^6.0.0"
   }

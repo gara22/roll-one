@@ -5,6 +5,21 @@ import type { Lesson } from './rolling/lesson'
 export const TEXTS = {
   startRolling: 'Mehet a sodrás',
   lightUp: 'Rágyújtok',
+  /** The button that sends the picture of the cigarette, and the message that goes with it. */
+  send: 'Elküldöm',
+  message: 'Te jössz.',
+  /** Where the browser cannot send it: what to do on a computer and on a phone, and the buttons. */
+  sendYourself: 'Innen nem megy el magától. Vidd át te.',
+  holdPicture: 'Tartsd rajta az ujjad a képen, és mentsd el. Aztán küldd tovább.',
+  download: 'Letöltöm',
+  copy: 'Kimásolom',
+  copied: 'Megvan. Illeszd be nekik.',
+  notCopied: 'Nem jött össze. Inkább töltsd le.',
+  /** When the first tap came too early. */
+  tapAgain: 'Most lett kész. Nyomd meg még egyszer.',
+  closePicture: 'Vissza',
+  /** What the picture shows, for people who cannot see it. */
+  picture: 'Fénykép a cigiről',
   goOut: 'Kimegyek',
   goIn: 'Visszamegyek',
   /** On the door, seen from inside and from Outside. */
