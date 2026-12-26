@@ -41,8 +41,25 @@ interface Hiss {
   after?: number
 }
 
+/** Smoking and drinking, a lighter that is not allowed to light anything, and going through the door. */
+export type Noise = MouthEvent | 'strike' | 'open' | 'bump' | 'outside' | 'inside' | 'vehicle'
+
 /** Rough stand-ins: how the game should sound is still to be decided (#25). */
-const NOISES: Partial<Record<MouthEvent, (Tone | Hiss)[]>> = {
+const NOISES: Partial<Record<Noise, (Tone | Hiss)[]>> = {
+  strike: [{ pitch: 3000, length: 0.08, volume: 0.5 }],
+  // The hinges creak.
+  open: [{ from: 210, to: 330, length: 0.32, volume: 0.05, rough: 19 }],
+  bump: [{ from: 190, to: 70, length: 0.13, volume: 0.6 }],
+  // The noise of the pub, which the door cuts off, and the wind after it.
+  outside: [
+    { pitch: 420, length: 0.3, volume: 0.35 },
+    { pitch: 1100, length: 1.6, volume: 0.09, after: 0.25 },
+  ],
+  inside: [{ pitch: 420, length: 1.3, volume: 0.3 }],
+  vehicle: [
+    { pitch: 260, length: 1.5, volume: 0.35, after: 0.3 },
+    { pitch: 600, length: 0.9, volume: 0.12, after: 0.9 },
+  ],
   lightUp: [
     { pitch: 3000, length: 0.08, volume: 0.5 },
     { pitch: 1200, length: 0.5, volume: 0.2, after: 0.1 },
@@ -62,7 +79,8 @@ const NOISES: Partial<Record<MouthEvent, (Tone | Hiss)[]>> = {
   beerCame: [{ from: 170, to: 80, length: 0.1, volume: 0.4 }],
 }
 
-const BUZZES: Partial<Record<MouthEvent, number[]>> = {
+const BUZZES: Partial<Record<Noise, number[]>> = {
+  bump: [80],
   cough: [60, 60, 60],
   burp: [200],
   burntFingers: [40],
@@ -96,7 +114,7 @@ export class Sound {
     this.tone(audio, { from, to, length, volume: 0.25 })
   }
 
-  playMouth(event: MouthEvent) {
+  playNoise(event: Noise) {
     const buzz = BUZZES[event]
     if (buzz) navigator.vibrate?.(buzz)
     const audio = this.audio

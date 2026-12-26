@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="96" viewBox="-60 -92 120 96">
+<title>Crisps nobody ordered</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<g id="crisps">
+<ellipse cx="0" cy="-6" rx="54" ry="9" fill="#2b0f0a" stroke="none" opacity=".28"/>
+<path d="M-39 -52q2 -14 15 -12q14 2 11 14q-12 9 -26 -2z" fill="#f0b63d" stroke-width="2.4" transform="rotate(-20 -26 -52)"/>
+<path d="M-9 -60q2 -14 15 -12q14 2 11 14q-12 9 -26 -2z" fill="#f0b63d" stroke-width="2.4" transform="rotate(14 4 -60)"/>
+<path d="M14 -50q2 -14 15 -12q14 2 11 14q-12 9 -26 -2z" fill="#f0b63d" stroke-width="2.4" transform="rotate(40 27 -50)"/>
+<path d="M-23 -50q2 -14 15 -12q14 2 11 14q-12 9 -26 -2z" fill="#f0b63d" stroke-width="2.4" transform="rotate(60 -10 -50)"/>
+<path d="M1 -46q2 -14 15 -12q14 2 11 14q-12 9 -26 -2z" fill="#f0b63d" stroke-width="2.4" transform="rotate(-8 14 -46)"/>
+<path d="M-47 -44q2 -14 15 -12q14 2 11 14q-12 9 -26 -2z" fill="#f0b63d" stroke-width="2.4" transform="rotate(10 -34 -44)"/>
+<path d="M23 -42q2 -14 15 -12q14 2 11 14q-12 9 -26 -2z" fill="#f0b63d" stroke-width="2.4" transform="rotate(-30 36 -42)"/>
+<path d="M-50 -42q50 16 100 0l-15 34q-35 10 -70 0z" fill="#d9552f" stroke-width="3.2"/>
+<path d="M-42 -28q42 13 84 0" fill="none" stroke-width="2.6" stroke="#fff8ea"/>
+<path d="M50 -5q10 -9 17 -2" fill="none" stroke="none"/>
+</g>
+</g>
+</svg>

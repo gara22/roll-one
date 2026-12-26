@@ -38,6 +38,8 @@ export interface Burning {
   ash: number
   /** From 0 to 1. */
   glow: number
+  /** Whether it burns at all. */
+  lit: boolean
 }
 
 /** Follows the cigarette from the mouth end to the lit end, sagging where it was rolled badly. */
@@ -191,7 +193,7 @@ export function drawCigarette(
     strand({ x: at.x, y: at.y - 4 * scale }, 1, 14, index)
     strand({ x: at.x + 3 * scale, y: at.y + 3 * scale }, 2.4, 11, index + 1)
   })
-  if (burning) drawEmber(ink, lit, burning.glow)
+  if (burning) drawEmber(ink, lit, burning)
 }
 
 /** The grey end, still in the shape of what burnt. */
@@ -209,7 +211,7 @@ function drawAsh(ink: Ink, whole: SpinePoint[], { left, ash }: Burning) {
   })
 }
 
-function drawEmber(ink: Ink, end: SpinePoint, glow: number) {
+function drawEmber(ink: Ink, end: SpinePoint, { glow, lit }: Burning) {
   const { ctx } = ink
   if (glow > 0.25) {
     ctx.globalAlpha = Math.min(1, glow) * 0.28
@@ -218,7 +220,7 @@ function drawEmber(ink: Ink, end: SpinePoint, glow: number) {
   }
   const width = Math.max(3 * ink.unit, end.radius * (0.32 + glow * 0.3))
   const across = [beside(end, 0.98), beside(end, -0.98)]
-  ink.limb(across, width, glow > 0.5 ? '#ffb52e' : glow > 0.2 ? '#f0642a' : '#a8381c')
+  ink.limb(across, width, glow > 0.5 ? '#ffb52e' : glow > 0.2 ? '#f0642a' : lit ? '#a8381c' : '#5a4a48')
   if (glow > 0.55) ink.line([beside(end, 0.6), beside(end, -0.6)], width * 0.45, '#fff0a0')
 }
 

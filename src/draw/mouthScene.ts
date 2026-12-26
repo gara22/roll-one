@@ -2,6 +2,7 @@ import type { Character } from '../character'
 import { type Cigarette, DRY, SLICES } from '../cigarette'
 import { clamp, ease, mix, type Point } from '../maths'
 import type { Mouth } from '../mouth/mouth'
+import type { Vessel } from '../places/place'
 import type { Supplies } from '../supplies'
 import type { View } from '../view'
 import { alongSpine, type CigarettePlacement, drawCigarette, traceCigarette } from './cigarette'
@@ -10,6 +11,9 @@ import { drawFingers, drawOpenHand, drawThumb } from './hands'
 import type { Ink } from './ink'
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
+
+/** Seconds that trying to light up in vain takes. */
+const TRY = 0.9
 
 /** A cigarette in the hand: where it is, the slice the fingers hold, and the size of the hand. */
 interface Pose extends Required<Omit<CigarettePlacement, 'swing'>> {
@@ -43,6 +47,8 @@ export class MouthScene {
   private lowered = 0
   /** How far the free hand has come onto the table, from 0 to 1. */
   private drumming = 0
+  /** Seconds since the player tried to light up where that is not allowed. */
+  private sinceTry = Infinity
 
   constructor(ink: Ink, view: View, character: Character) {
     this.ink = ink
@@ -50,10 +56,16 @@ export class MouthScene {
     this.character = character
   }
 
-  drawGlass(mouth: Mouth, place: Point, time: number) {
+  /** The cigarette goes up, and back down unlit. */
+  tryInVain() {
+    this.sinceTry = 0
+  }
+
+  /** `place` is where the beer stands when nobody holds it. */
+  drawGlass(mouth: Mouth, place: Point, time: number, vessel: Vessel) {
     const { drinking, smoking } = mouth
     if (drinking.raised === 0) return
-    drawHeldGlass(this.ink, this.view, this.character.hands, this.view.at(place.x, place.y), drinking, smoking?.raised ?? 0, time)
+    drawHeldGlass(this.ink, this.view, this.character.hands, this.view.at(place.x, place.y), drinking, smoking?.raised ?? 0, time, vessel)
   }
 
   /** `held` is where the player holds the finished cigarette up, in units from the middle. */
@@ -68,7 +80,9 @@ export class MouthScene {
     const gone = smoking?.over ? smoking.over * 420 * view.closeUp : 0
     if (gone > view.height) return
 
-    const pose = this.pose(mouth, held)
+    this.sinceTry += dt
+    const trying = this.sinceTry < TRY ? Math.sin((this.sinceTry / TRY) * Math.PI) * 0.6 : 0
+    const pose = this.pose(mouth, held, trying)
     pose.at.y += gone + (smoking ? Math.sin(time * 1.7) * 2 * view.closeUp : 0)
     const placement = { ...pose, swing }
     const spine = traceCigarette(cigarette, placement)
@@ -129,7 +143,8 @@ export class MouthScene {
     ctx.fillRect(0, 0, width, height)
   }
 
-  private pose(mouth: Mouth, held: Point): Pose {
+  /** `trying` is how far the cigarette is on its way to the mouth in vain, from 0 to 1. */
+  private pose(mouth: Mouth, held: Point, trying: number): Pose {
     const { view } = this
     const { width, height, closeUp: u, unit, centre } = view
     const shown: Pose = {
@@ -152,7 +167,7 @@ export class MouthScene {
       hold: 12,
       hand: 74 * u,
     }
-    const raised = smooth(mouth.smoking?.raised ?? 0)
+    const raised = smooth(Math.max(trying, mouth.smoking?.raised ?? 0))
     const beside = smooth(clamp(mouth.drinking.raised, 0, 1))
     const atMouth: Pose = {
       at: { x: width / 2 - (8 + beside * 105) * u, y: height + (16 + mouth.tip * 40) * u },

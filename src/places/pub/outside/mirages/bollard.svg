@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="104" viewBox="-24 -100 48 104">
+<title>A bollard as a cigarette</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<g id="bollard">
+<ellipse cx="0" cy="-6" rx="19" ry="6" fill="#2b2440" stroke="none" opacity=".5"/>
+<path d="M-11 -8V-74q0 -3 11 -3t11 3V-8q-11 5 -22 0z" fill="#fffdf6"/>
+<path d="M-11 -8V-34h22V-8q-11 5 -22 0z" fill="#e8a23d"/>
+<path d="M-11 -74q-1 -15 5 -18t9 -1t8 8v11z" fill="#8a8490" stroke-width="2.4"/>
+<path d="M-7 -79h14" fill="none" stroke-width="4" stroke="#f0642a"/>
+</g>
+</g>
+</svg>

@@ -1,7 +1,7 @@
 import { type Cigarette, average, DRY, FILTER_END, SLICES } from '../cigarette'
 import { between, clamp, ease } from '../maths'
 
-export type SmokingEvent = 'exhale' | 'cough' | 'spit' | 'ashFalls' | 'smoked' | 'burntFingers'
+export type SmokingEvent = 'lightUp' | 'exhale' | 'cough' | 'spit' | 'ashFalls' | 'smoked' | 'burntFingers'
 
 /** How much of the way to the mouth the hand travels per second. */
 const RAISE_SPEED = 3.4
@@ -46,6 +46,8 @@ export class Smoking {
   crumbs = 0
   /** Seconds since it was smoked to the end, or null while there is some left. */
   over: number | null = null
+  /** Whether it burns. A cigarette that was put out is lit again by the next inhale. */
+  lit = true
   /** Set after a coughing fit, until the player lets go. */
   mustLetGo = false
 
@@ -69,19 +71,29 @@ export class Smoking {
     const wants = held && !this.mustLetGo && this.over === null
     this.raised += clamp((wants ? 1 : 0) - this.raised, -dt * RAISE_SPEED, dt * RAISE_SPEED)
     this.inhaling += ((wants && this.raised > 0.86 ? 1 : 0) - this.inhaling) * ease(7, dt)
+    if (wants && !this.lit && this.raised === 1) {
+      this.lit = true
+      this.emit('lightUp')
+    }
     this.breath = 0
     this.inhaled = 0
     this.leaking = 0
 
     const damp = this.dampness()
     const flicker = damp > 0.3 ? between(0.4, 1.2) : 1
-    const bright = this.over === null ? this.inhaling * (1 - damp * 0.72) * flicker + 0.16 * (1 - damp * 0.6) : 0
+    const bright = this.over === null && this.lit ? this.inhaling * (1 - damp * 0.72) * flicker + 0.16 * (1 - damp * 0.6) : 0
     this.glow += (bright - this.glow) * ease(9, dt)
 
     if (this.over !== null) this.over += dt
     if (this.over === null && !this.mustLetGo && this.inhaling > 0.05) this.inhale(dt, damp)
     else if (this.lungs > 0 && this.raised < 0.8) this.exhale(dt)
     if (this.raised > 0.8 || this.lungs <= 0) this.exhaling = false
+  }
+
+  /** Puts it out, to be smoked on later. */
+  putOut() {
+    if (this.ash > 0) this.dropAsh()
+    this.lit = false
   }
 
   /** Lets everything out at once, for when something else forces it out. Returns how much it was. */

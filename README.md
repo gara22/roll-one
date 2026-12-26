@@ -21,6 +21,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones, and the last items from each Bag.
 - `src/bag.ts`: the open Bag, where the player picks paper, filter and tobacco before each cigarette.
 - `src/body.ts`: how drunk the Character is and how full the Craving is. `src/daze.ts` turns that into what happens to the view, and `src/draw/haze.ts` draws the double vision and the warm colours. `src/slur.ts` makes a line sound drunk.
+- `src/doorway.ts`: the moment at the door on the way Outside and back, drawn by `src/draw/door.ts`. `src/outside.ts` has what goes on there by itself: who drives past, and what the other smoker does.
 - `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
 - `src/verdict/`: the Verdict. `verdict.ts` has the rules and `comments.ts` all its Hungarian titles and comments.
@@ -37,7 +38,14 @@ A folder in `src/places/` is a Place. Adding one needs no other code. It holds:
 - `place.ts`: its name, its line on the choosing screen and its settings, described in `src/places/place.ts`.
 - `far`, `middle` and `near`: three pictures (`.svg`, `.webp`, `.png` or `.jpg`) that lie behind each other. The near one is the table, seen from the player's seat. Everything but the far one needs a see-through background.
 - `mirages/`, optional: small pictures of what a drunk or desperate Character sees there, such as a grinning moon. `mirages` in `place.ts` says where each one stands, with the middle of its foot at that spot, and when it shows. One unit is one unit of its `width` and `height`.
-- `outside/`, only if smoking is not permitted: the same three pictures for its Outside. The game does not show these yet.
+- `outside/`, only if smoking is not permitted: the same three pictures for its Outside, see below.
+- `surprises/`, optional: small pictures of what may have changed at the table while the player was Outside, named under `surprises` in the settings of the Outside.
+
+An Outside needs no other code either. Everything about it is in `outside` in `place.ts`, including what the barman says to whoever lights up inside and what the other smoker says. Its folder holds:
+
+- `far`, `middle` and `near`, as above. The near one is whatever stands right in front of you. The beer stands on it at `beerAt`, in table units, which are not the units of the pictures: try it out.
+- `figures/`: small pictures of what comes and goes: `traffic`, which has to face the way it drives, and `company`, once as usual and once inhaling. Both are optional.
+- `mirages/`, optional, as above.
 
 All pictures have the same frame, 2900 × 2150 units, with the middle of the table 1450 from the left and 1500 from the top. The back edge of the table is at 1306 from the top.
 

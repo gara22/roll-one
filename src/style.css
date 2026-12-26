@@ -203,6 +203,41 @@ button.nudge {
   animation: nudge 0.9s infinite;
 }
 
+/* Lighting up and going Outside. */
+#now {
+  display: flex;
+  gap: 8px;
+}
+
+#now button {
+  padding: 0 20px;
+}
+
+/* Somebody other than the Character. Moved to their mouth in code. */
+#other {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(190px, 46vw);
+  padding: 4px 14px 7px;
+  font-size: 17px;
+  pointer-events: none;
+}
+
+#other::after {
+  left: -11px;
+  bottom: calc(50% - 10px);
+  border-width: 0 0 3.5px 3.5px;
+  transform: rotate(45deg);
+}
+
+#other.offscreen::after {
+  left: auto;
+  right: -11px;
+  border-width: 3.5px 3.5px 0 0;
+}
+
 /* Rolling again and going somewhere else. */
 #after {
   display: flex;

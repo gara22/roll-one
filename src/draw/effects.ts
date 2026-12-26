@@ -1,6 +1,6 @@
 import { between, clamp, noise, type Point } from '../maths'
 import type { Mouth, MouthEvent } from '../mouth/mouth'
-import { SOUND_WORDS } from '../texts'
+import { DOOR_WORDS, SOUND_WORDS, type SoundWord } from '../texts'
 import type { View } from '../view'
 import { INK, type Ink } from './ink'
 import type { MouthScene } from './mouthScene'
@@ -56,13 +56,42 @@ export class Effects {
     this.scene = scene
   }
 
+  /** Smoke and ash stay behind when the player goes somewhere else. */
+  clear() {
+    this.puffs = []
+    this.bits = []
+    this.drops = []
+  }
+
+  /** A big word, for `play` or by itself. */
+  shout({ text, size, aside, at }: SoundWord) {
+    const { width, height, closeUp: u } = this.view
+    this.words.push({ text, size, x: width / 2 + aside * u, y: height * at, angle: between(-0.25, 0.25), age: 0 })
+  }
+
+  /** The player walks into something. */
+  bump() {
+    this.shake = 1
+    this.shout(DOOR_WORDS.bump)
+  }
+
+  /** Breath that shows in the cold. */
+  shiver() {
+    this.shout(DOOR_WORDS.cold)
+    const { width, height, closeUp: u } = this.view
+    const mouth = { x: width / 2, y: height - 30 * u }
+    for (let i = 0; i < 6; i++) this.puff(mouth, between(-30, 30), between(-190, -110), between(10, 20), between(1, 1.7))
+  }
+
+  /** Smoke from somebody else's mouth, at a place on the screen. */
+  puffFrom(at: Point) {
+    for (let i = 0; i < 7; i++) this.puff(at, between(8, 40), between(-50, -20), between(9, 17), between(1.2, 2.1))
+  }
+
   play(event: MouthEvent, mouth: Mouth) {
     const { width, height, closeUp: u } = this.view
     const word = SOUND_WORDS[event]
-    if (word) {
-      const { text, size, aside, at } = word
-      this.words.push({ text, size, x: width / 2 + aside * u, y: height * at, angle: between(-0.25, 0.25), age: 0 })
-    }
+    if (word) this.shout(word)
     if (event === 'cough') {
       this.shake = 1
       this.blow(16, 1.3)
@@ -90,7 +119,7 @@ export class Effects {
     const { tip, leaks } = this.scene
     const chance = (perSecond: number) => Math.random() < dt * perSecond
     if (smoking) {
-      if (tip && chance(3 + smoking.glow * 5))
+      if (tip && smoking.lit && chance(3 + smoking.glow * 5))
         this.puff({ x: tip.x, y: tip.y }, between(-10, 10), between(-75, -45), between(3.5, 7), 1.8)
       const leak = leaks[Math.floor(Math.random() * leaks.length)]
       if (leak && chance(16 * smoking.leaking)) this.puff(leak, between(-60, 60), between(-90, -40), between(8, 15), 1.3)

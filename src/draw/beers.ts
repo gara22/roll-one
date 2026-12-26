@@ -1,6 +1,6 @@
 import { clamp, mix } from '../maths'
 import { type Drinking, SERVED } from '../mouth/drinking'
-import type { PlaceSettings } from '../places/place'
+import type { OutsideSettings, PlaceSettings } from '../places/place'
 import type { Spot, View } from '../view'
 import { MIDDLE_DEPTH } from './backdrop'
 import { drawStandingGlass } from './glass'
@@ -31,8 +31,13 @@ export function drawEmpties(ink: Ink, view: View, drinking: Drinking) {
   for (const { x, y } of empties) drawStandingGlass(ink, view.at(x, y), EMPTY)
 }
 
+/** The beer to drink from Outside, while nobody holds it. */
+export function drawBeerOutside(ink: Ink, view: View, drinking: Drinking, { beer, beerAt }: OutsideSettings) {
+  if (beer && drinking.raised === 0) drawStandingGlass(ink, view.at(beerAt.x, beerAt.y), drinking, beer)
+}
+
 /** The glass to drink from while nobody holds it, on its way to the empty ones, or a new one being brought. */
-export function drawBeer(ink: Ink, view: View, drinking: Drinking, { beer, server }: PlaceSettings) {
+export function drawBeer(ink: Ink, view: View, drinking: Drinking, { beer, server }: Pick<PlaceSettings, 'beer' | 'server'>) {
   const { serving } = drinking
   if (serving !== null && serving < SERVED.cleared) {
     // The empty one goes to the others.

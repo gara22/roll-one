@@ -34,6 +34,12 @@ export interface Character {
    */
   lines: Record<'bag' | 'noFilter' | Lesson | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
   /**
+   * What they say about going Outside: about beer in a plastic cup, coming out without a cigarette,
+   * an empty cup, a cigarette that is gone there, and one that came back inside unfinished. They
+   * also go through `slur.ts`.
+   */
+  outside: Record<'plasticCup' | 'emptyHanded' | 'cupEmpty' | 'over' | 'unfinished', string>
+  /**
    * What they say when a new beer comes: about the second one, the third and so on. The
    * last two are repeated in turns. They and `begging` also go through `slur.ts`.
    */
@@ -73,6 +79,13 @@ export const VETERAN: Character = {
     smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Nyomva kell tartani.',
     smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Nyomva kell tartani.',
     over: 'Ennyi volt. Sodorhatod a következőt.',
+  },
+  outside: {
+    plasticCup: 'Műanyag pohár. Idáig jutottunk.',
+    emptyHanded: 'Cigi nélkül jöttem ki. Ez a levegőzés. Nem ajánlom.',
+    cupEmpty: 'Üres. A pult bent van.',
+    over: 'Ennyi volt. Sodorni bent szoktunk.',
+    unfinished: 'Elnyomtam. Kint folytatom, ahol abbahagytam.',
   },
   rounds: [
     'A második. Az elsőt csak kóstoltam.',
@@ -119,6 +132,13 @@ export const BORROWER: Character = {
     smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Tartsd nyomva. Én csak egy slukkot kérek.',
     smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Tartsd nyomva, mintha a tiéd lenne.',
     over: 'Máris vége? Sodorj még egyet, ezt alig éreztem.',
+  },
+  outside: {
+    plasticCup: 'Műanyag pohár. Ezt legalább hazavihetem.',
+    emptyHanded: 'Kijöttem, hátha valaki megkínál.',
+    cupEmpty: 'Kiürült. Bemész te, vagy menjek veled?',
+    over: 'Máris vége? Bent sodrunk még egyet? Mármint te.',
+    unfinished: 'Eltettem a maradékot. Az már félig az enyém.',
   },
   rounds: [
     'Ezt te állod, ugye? Egészség.',

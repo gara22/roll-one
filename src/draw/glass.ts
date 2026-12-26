@@ -1,6 +1,7 @@
 import type { HandLook } from '../character'
 import { clamp, mix, noise, type Point } from '../maths'
 import type { Drinking } from '../mouth/drinking'
+import type { Vessel } from '../places/place'
 import type { Spot, View } from '../view'
 import { drawCuff } from './hands'
 import { INK, type Ink } from './ink'
@@ -9,6 +10,13 @@ const FOAM = '#fff8ea'
 const HANDLE = '#d7e6e8'
 /** Height of the glass in table units. */
 const TALL = 96
+/** Half the width of what the beer is in, at the bottom and at the rim, and the colour of its sides. */
+const SHAPES: Record<Vessel, { bottom: number; rim: number; side: string }> = {
+  glass: { bottom: 31, rim: 35, side: '205, 228, 235' },
+  'plastic cup': { bottom: 24, rim: 37, side: '244, 248, 250' },
+}
+/** Heights of the ridges around a plastic cup. */
+const RIDGES = [-22, -34, -70]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
@@ -46,30 +54,32 @@ function drawFoam(ink: Ink, left: number, right: number, y: number, size: number
 }
 
 /** The glass standing on the table. */
-export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Drinking, 'level' | 'foam'>) {
+export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Drinking, 'level' | 'foam'>, vessel: Vessel = 'glass') {
+  const { bottom, rim, side } = SHAPES[vessel]
   const { ctx } = ink
   const { x, y, scale: u } = spot
   ink.shape(() => ctx.ellipse(x, y, 46 * u, 15 * u, 0, 0, 7), 'rgba(43, 15, 10, 0.28)', 0)
-  ink.limb(
-    [
-      { x: x + 30 * u, y: y - 72 * u },
-      { x: x + 56 * u, y: y - 66 * u },
-      { x: x + 54 * u, y: y - 28 * u },
-      { x: x + 28 * u, y: y - 22 * u },
-    ],
-    9 * u,
-    HANDLE,
-  )
+  if (vessel === 'glass')
+    ink.limb(
+      [
+        { x: x + 30 * u, y: y - 72 * u },
+        { x: x + 56 * u, y: y - 66 * u },
+        { x: x + 54 * u, y: y - 28 * u },
+        { x: x + 28 * u, y: y - 22 * u },
+      ],
+      9 * u,
+      HANDLE,
+    )
   const top = y - (4 + level * (TALL - 4)) * u
-  const half = (at: number) => (31 + (4 * (y - at)) / (TALL * u)) * u
+  const half = (at: number) => (bottom + ((rim - bottom) * (y - at)) / (TALL * u)) * u
   const box = (from: number) => [
     { x: x - half(from), y: from },
     { x: x + half(from), y: from },
-    { x: x + 31 * u, y },
-    { x: x - 31 * u, y },
+    { x: x + bottom * u, y },
+    { x: x - bottom * u, y },
   ]
   const outline = box(y - TALL * u).map((point, i) => ink.wobble(point, i + 300, 0.6))
-  ink.polygon(outline, 'rgba(205, 228, 235, 0.55)', 0)
+  ink.polygon(outline, `rgba(${side}, 0.55)`, 0)
   if (level > 0) ink.polygon(box(top), '#f0a92b', 0)
   ink.polygon(
     [
@@ -84,6 +94,13 @@ export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Dr
   // A full glass has its foam above the rim, any other one inside it.
   if (level > 0 && level < 0.95) drawFoam(ink, x - half(top) + 6 * u, x + half(top) - 12 * u, top, 6 * u, () => 0)
   ink.polygon(outline, 'rgba(0, 0, 0, 0)', 3.5)
+  if (vessel === 'plastic cup') {
+    for (const ridge of RIDGES) {
+      const across = half(y + ridge * u) - 2 * ink.unit
+      ink.line([{ x: x - across, y: y + ridge * u }, { x: x + across, y: y + ridge * u }], 1.6 * ink.unit, 'rgba(43, 15, 10, 0.4)')
+    }
+    ink.limb([{ x: x - rim * u, y: y - TALL * u }, { x: x + rim * u, y: y - TALL * u }], 3.5 * u, '#f4f8fa')
+  }
   if (level < 0.95 && foam < 0.3) return
   ink.shape(() => {
     ctx.moveTo(x - 39 * u, y - 90 * u)
@@ -97,25 +114,26 @@ export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Dr
  * The glass on its way to the mouth and at it, where you look out through its bottom. `aside` runs
  * from 0 to 1 when a cigarette needs room next to it.
  */
-export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, drinking: Drinking, aside: number, time: number) {
+export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, drinking: Drinking, aside: number, time: number, vessel: Vessel) {
   const { ctx } = ink
   const { width, height, closeUp: u } = view
+  const shape = SHAPES[vessel]
   const { level, foam, sipping } = drinking
   const middle = width / 2
   // First the hand reaches for the glass, then both come up.
   const reach = smooth(clamp(drinking.raised / 0.3, 0, 1))
   const q = smooth(clamp((drinking.raised - 0.2) / 0.8, 0, 1))
-  if (q === 0) drawStandingGlass(ink, spot, drinking)
+  if (q === 0) drawStandingGlass(ink, spot, drinking, vessel)
 
   const k = spot.scale
   const up = sipping * (1 - level * 0.6)
   const bottom = mixRing(
-    { x: spot.x, y: spot.y, rx: 31 * k, ry: 4 * k },
-    { x: middle + 26 * u, y: height * mix(0.7, 0.36, up), rx: 82 * u, ry: 74 * u },
+    { x: spot.x, y: spot.y, rx: shape.bottom * k, ry: 4 * k },
+    { x: middle + 26 * u, y: height * mix(0.7, 0.36, up), rx: shape.bottom * 2.65 * u, ry: shape.bottom * 2.39 * u },
     q,
   )
   const rim = mixRing(
-    { x: spot.x, y: spot.y - TALL * k, rx: 35 * k, ry: 5 * k },
+    { x: spot.x, y: spot.y - TALL * k, rx: shape.rim * k, ry: 5 * k },
     { x: middle + (smooth(aside) * 34 + 10) * u, y: height + mix(20, 90, up) * u, rx: 215 * u, ry: 80 * u },
     q,
   )
@@ -130,8 +148,8 @@ export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, 
   const finger = Math.min(s, 1.55 * u)
   const away = (1 - reach) * 260 * u
   if (q > 0) {
-    ink.limb([at(30, -74), at(54, -68), at(52, -30), at(28, -24)], 9 * s, HANDLE)
-    drawBody(ink, view, drinking, bottom, rim, at, s, q, time)
+    if (vessel === 'glass') ink.limb([at(30, -74), at(54, -68), at(52, -30), at(28, -24)], 9 * s, HANDLE)
+    drawBody(ink, view, drinking, bottom, rim, at, s, q, time, vessel)
   }
 
   // The hand, with its fingers around the front.
@@ -178,6 +196,7 @@ function drawBody(
   s: number,
   q: number,
   time: number,
+  vessel: Vessel,
 ) {
   const { ctx } = ink
   const u = view.closeUp
@@ -194,7 +213,7 @@ function drawBody(
   ctx.beginPath()
   for (const { x, y } of outline) ctx.lineTo(x, y)
   ctx.clip()
-  ctx.fillStyle = `rgba(205, 228, 235, ${mix(0.5, 0.28, q)})`
+  ctx.fillStyle = `rgba(${SHAPES[vessel].side}, ${mix(0.5, 0.28, q)})`
   ctx.fillRect(left, top, right - left, low - top)
   if (level > 0) {
     ctx.fillStyle = `rgba(240, 166, 38, ${mix(1, 0.9, q)})`
@@ -216,7 +235,18 @@ function drawBody(
   }
   ctx.restore()
 
+  if (vessel === 'plastic cup')
+    for (const ridge of RIDGES) {
+      const ring = mixRing(bottom, rim, -ridge / TALL)
+      ctx.beginPath()
+      // Only the side that faces the player.
+      ctx.ellipse(ring.x, ring.y, ring.rx, ring.ry, 0, 0.1, Math.PI - 0.1)
+      ctx.lineWidth = 2.5 * ink.unit
+      ctx.strokeStyle = 'rgba(43, 15, 10, 0.3)'
+      ctx.stroke()
+    }
   ink.shape(() => trace(ink, bottom), q > 0.3 ? 'rgba(255, 214, 120, 0.35)' : 'rgba(0, 0, 0, 0)', 3.5)
+  if (vessel === 'plastic cup' && q > 0.3) ink.shape(() => trace(ink, { ...bottom, rx: bottom.rx * 0.72, ry: bottom.ry * 0.72 }), 'rgba(0, 0, 0, 0)', 2)
   ink.polygon(outline.map((point, i) => ink.wobble(point, i, 0.4)), 'rgba(0, 0, 0, 0)', 4)
   ink.line([at(-20, -84), at(-18, -16)], 6 * s, 'rgba(255, 255, 255, 0.55)')
   if (q < 0.75) ink.shape(() => trace(ink, rim), 'rgba(0, 0, 0, 0)', 3.5)

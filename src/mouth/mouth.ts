@@ -4,7 +4,7 @@ import { between, clamp, ease } from '../maths'
 import { Drinking, type DrinkingEvent } from './drinking'
 import { Smoking, type SmokingEvent } from './smoking'
 
-export type MouthEvent = SmokingEvent | DrinkingEvent | 'lightUp' | 'splash' | 'puff' | 'drunkHiccup'
+export type MouthEvent = SmokingEvent | DrinkingEvent | 'splash' | 'puff' | 'drunkHiccup'
 
 /** Drunk enough for hiccups that come by themselves. */
 const HICCUPS = 2
@@ -45,7 +45,7 @@ export class Mouth {
   }
 
   /** Done with this cigarette. The beer stays as it is. */
-  putOut() {
+  throwAway() {
     this.smoking = null
   }
 

@@ -5,6 +5,11 @@ import type { Lesson } from './rolling/lesson'
 export const TEXTS = {
   startRolling: 'Mehet a sodrás',
   lightUp: 'Rágyújtok',
+  goOut: 'Kimegyek',
+  goIn: 'Visszamegyek',
+  /** On the door, seen from inside and from Outside. */
+  push: 'TOLNI',
+  pull: 'HÚZNI',
   rollAnother: 'Sodrok még egyet',
   anotherBeer: 'Még egyet!',
   /** What the lung in the corner shows, for people who cannot see it. */
@@ -54,3 +59,9 @@ export const SOUND_WORDS: Partial<Record<MouthEvent, SoundWord>> = {
   smoked: { text: 'elfogyott', size: 30, aside: -60, at: 0.55 },
   burntFingers: { text: 'AÚ!', size: 54, aside: -60, at: 0.55 },
 }
+
+/** The loud words on the way through the door. */
+export const DOOR_WORDS = {
+  bump: { text: 'KOPP!', size: 60, aside: 0, at: 0.42 },
+  cold: { text: 'brrr', size: 34, aside: -60, at: 0.6 },
+} satisfies Record<string, SoundWord>

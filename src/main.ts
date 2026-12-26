@@ -5,10 +5,13 @@ import { BagScreen } from './bag'
 import { type Character, VETERAN } from './character'
 import { Choice } from './choice'
 import { Daze } from './daze'
-import { Backdrop } from './draw/backdrop'
-import { drawBeer, drawEmpties } from './draw/beers'
+import { Doorway, type DoorwayEvent } from './doorway'
+import { Backdrop, spotOn } from './draw/backdrop'
+import { drawBeer, drawBeerOutside, drawEmpties } from './draw/beers'
+import { drawDoor } from './draw/door'
 import { Effects } from './draw/effects'
 import { drawHaze } from './draw/haze'
+import { drawHeadlights } from './draw/headlights'
 import { drawHoldIcon } from './draw/holdIcons'
 import { Ink } from './draw/ink'
 import { MouthScene } from './draw/mouthScene'
@@ -17,9 +20,10 @@ import { RollingScene } from './draw/rollingScene'
 import { type Hold, Holds } from './holds'
 import { clamp, type Point } from './maths'
 import { Mouth } from './mouth/mouth'
+import { Outdoors, type OutsideEvent } from './outside'
 import { Overlay } from './overlay'
 import { PLACES } from './places'
-import type { Place } from './places/place'
+import type { Place, Sight, Surprise } from './places/place'
 import { Pointer } from './pointer'
 import { currentLesson, Teacher } from './rolling/lesson'
 import { Rolling } from './rolling/rolling'
@@ -43,6 +47,17 @@ const COMMENT_AFTER = 1.5
 const ROUND_LINE = 4
 /** With a full Craving, the Character begs this often and this long, in seconds. */
 const BEGGING = { every: 11, for: 4.5 }
+/** Seconds the Character talks about something Outside. */
+const OUTSIDE_LINE = 5
+/** Seconds that a warning about lighting up stays, and before which another try does not count. */
+const WARNING = { for: 3.6, again: 1 }
+/** Seconds that the way out is pointed at after a warning. */
+const NUDGING = 8
+/** Seconds that somebody talks about what has changed at the table, and in which a stranger is gone. */
+const SURPRISE_LINE = 4
+const LEAVING = 1.7
+/** How often something has changed there. The first time it always has. */
+const SURPRISING = 0.5
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const ink = new Ink(canvas.getContext('2d')!)
@@ -64,15 +79,37 @@ function sitDown(place: Place, character: Character) {
   const mouthScene = new MouthScene(ink, view, character)
   const effects = new Effects(ink, view, mouthScene)
   const mouth: Mouth = new Mouth((event) => {
-    sound.playMouth(event)
+    sound.playNoise(event)
     effects.play(event, mouth)
-    if (event === 'beerCame') sinceRound = 0
+    if (event === 'beerCame') remark = { line: roundLine(mouth.drinking.beers), left: ROUND_LINE }
+    if (event === 'empty' && table.outdoors) remark = { line: character.outside.cupEmpty, left: OUTSIDE_LINE }
   })
-  return { place, character, mouthScene, effects, mouth, daze: new Daze(lean) }
+  return {
+    place,
+    character,
+    mouthScene,
+    effects,
+    mouth,
+    daze: new Daze(lean),
+    /** What goes on around the player while Outside, or null while at the table. */
+    outdoors: null as Outdoors | null,
+    /** How often the player has been Outside, and has been told not to light up at the table. */
+    outings: 0,
+    warnings: 0,
+    /** What has changed at the table while the player was out. */
+    surprise: null as Surprise | null,
+  }
 }
 
-/** Seconds since a new beer was put on the table. */
-let sinceRound = Infinity
+/** Something the Character says once, and for how many more seconds. */
+let remark = { line: '', left: 0 }
+/** Seconds since the player was told not to light up, and since they came back to the table. */
+let sinceWarning = Infinity
+let sinceBack = Infinity
+/** The way between the table and Outside, while the player is on it. */
+let doorway: Doorway | null = null
+/** The finger, mouse button or key that went down on the way. Letting go of it skips the rest. */
+let tap: string | number | null = null
 /** Seconds since the Craving became full. */
 let begging = 0
 // Out of sight behind the choices until the player has made them.
@@ -99,14 +136,15 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, again: openBag, leave: chooseAgain, more: orderBeer })
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, out: goThroughDoor, back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer })
 const choice = new Choice(() => sound.choose(), begin)
 const bag = new BagScreen(() => sound.choose())
 
 /** What the player is doing. The Verdict is given while `finished`, before anything can be lit. */
-function phase(): 'choosing' | 'packing' | 'rolling' | 'finished' | 'smoking' | 'over' {
+function phase(): 'choosing' | 'packing' | 'passing' | 'rolling' | 'finished' | 'smoking' | 'over' {
   if (choice.open) return 'choosing'
   if (bag.open) return 'packing'
+  if (doorway) return 'passing'
   const { mouth } = table
   if (mouth.smoking) return mouth.smoking.over === null ? 'smoking' : 'over'
   return rolling.cigarette ? 'finished' : 'rolling'
@@ -115,20 +153,100 @@ function phase(): 'choosing' | 'packing' | 'rolling' | 'finished' | 'smoking' | 
 /** Whether the whole Verdict has been given. Only then can the player light up or go on. */
 const hasVerdict = () => judging > COMMENT_AFTER
 
-/**
- * The one spot where a cigarette gets lit. TODO (#23): smoking is not permitted in every Place, so
- * where `place.permitsSmoking` is false this must become the barman's warning, and lighting up must
- * move Outside. Until there is an Outside, the player may smoke anywhere.
- */
+/** Whether the player may smoke where they are now. */
+const maySmoke = () => table.place.permitsSmoking || table.outdoors !== null
+
+/** Whether the beer is where the player is. */
+const hasBeer = () => !table.outdoors || table.place.outside!.beer !== null
+
+/** Lights a finished cigarette, or gets the player told off where that is not allowed. */
 function lightUp() {
   if (phase() !== 'finished' || !hasVerdict()) return
+  if (!maySmoke()) return tryInVain()
   waving = false
   sinceHold = 0
   table.mouth.lightUp(rolling.cigarette!)
 }
 
-/** "Még egyet!" TODO (#23): only inside. */
+/** Trying to light up at a table where that is not allowed. Nothing comes of it. */
+function tryInVain() {
+  if (sinceWarning < WARNING.again) return
+  sinceWarning = 0
+  table.warnings++
+  table.mouthScene.tryInVain()
+  sound.playNoise('strike')
+}
+
+/** Out of the Place or back in. Everything the player has with them stays as it is. */
+function goThroughDoor() {
+  const now = phase()
+  if (!table.place.outside || (now !== 'finished' && now !== 'smoking' && now !== 'over')) return
+  holds.releaseAll()
+  waving = false
+  sound.hush()
+  overlay.speakAs(null)
+  // A beer that is on its way is there by the time the door opens.
+  table.mouth.drinking.finishServing()
+  tap = null
+  doorway = new Doorway(!table.outdoors, table.mouth.body.step, onDoorway)
+}
+
+function onDoorway(event: DoorwayEvent) {
+  if (event !== 'shut') sound.playNoise(event)
+  // What changed at the table can be seen from now on.
+  if (event === 'open') sinceBack = 0
+  if (event === 'bump') table.effects.bump()
+  if (event !== 'shut') return
+  if (doorway!.leadsOut) arriveOutside()
+  else arriveInside()
+  table.effects.clear()
+  sinceWarning = Infinity
+}
+
+/** The scene changes behind the door. */
+function arriveOutside() {
+  const { mouth, character } = table
+  const outside = table.place.outside!
+  table.outdoors = new Outdoors(outside, onOutside)
+  table.surprise = null
+  backdrop.show(outside)
+  sound.playNoise('outside')
+  const { emptyHanded, plasticCup } = character.outside
+  const isEmptyHanded = mouth.smoking !== null && mouth.smoking.over !== null
+  const line = isEmptyHanded ? emptyHanded : outside.beer === 'plastic cup' && table.outings === 0 ? plasticCup : ''
+  remark = { line, left: line ? OUTSIDE_LINE : 0 }
+  table.outings++
+}
+
+function arriveInside() {
+  const { smoking } = table.mouth
+  if (smoking?.over === null && !table.place.permitsSmoking) smoking.putOut()
+  table.outdoors = null
+  backdrop.show(table.place)
+  sound.playNoise('inside')
+  remark = { line: '', left: 0 }
+  sinceBack = 0
+  const { surprises } = table.place.outside!
+  const turn = table.outings - 1
+  const surprise = turn === 0 || Math.random() < SURPRISING ? surprises[turn % surprises.length] : undefined
+  // Whoever leaves only to be seen leaving is left out for people who asked for less motion.
+  table.surprise = surprise && !(surprise.leaves && calm.matches) ? surprise : null
+}
+
+function onOutside(event: OutsideEvent) {
+  if (event === 'vehicle') sound.playNoise('vehicle')
+  else table.effects.puffFrom(companyMouth())
+}
+
+/** Where whoever else smokes Outside has their mouth, on the screen. */
+function companyMouth() {
+  const { x, y, layer, tall } = table.place.outside!.company!
+  return spotOn(view, { layer, x: x + 14, y: y - tall })
+}
+
+/** "Még egyet!" */
 function orderBeer() {
+  if (table.outdoors) return
   sinceHold = 0
   table.mouth.drinking.order()
 }
@@ -144,9 +262,11 @@ function chooseAgain() {
 /** The choices are made, and the Bag opens for the first cigarette there. */
 function begin(place: Place, character: Character) {
   table = sitDown(place, character)
-  sinceRound = Infinity
+  remark = { line: '', left: 0 }
+  sinceWarning = sinceBack = Infinity
   begging = 0
   backdrop.show(place)
+  if (place.outside) backdrop.load(place.outside)
   openBag()
 }
 
@@ -155,6 +275,7 @@ function openBag() {
   holds.releaseAll()
   sound.hush()
   overlay.speakAs(null)
+  table.surprise = null
   bag.start(table.character, rollFrom)
 }
 
@@ -167,7 +288,7 @@ function rollFrom(picked: Supplies) {
   teacher = new Teacher(!hasRolled)
   rolling = new Rolling(supplies.filter !== null, (event) => sound.play(event))
   rolling.lift = lift
-  table.mouth.putOut()
+  table.mouth.throwAway()
   holds.releaseAll()
   sinceStepOne = 0
   verdict = null
@@ -182,7 +303,7 @@ const pointer = new Pointer(canvas, {
     sound.unlock()
     const now = phase()
     // From here on fingers hold: see `holds`.
-    if (now === 'smoking' || now === 'over') return false
+    if (now === 'smoking' || now === 'over' || now === 'passing') return false
     if (now === 'finished' && touch && at.x >= view.width / 2) return false
     last = { ...at }
     rolling.lift = touch ? TOUCH_LIFT : 0
@@ -202,11 +323,28 @@ const holds = new Holds(canvas, (hold, by) => {
   sound.unlock()
   const now = phase()
   // Beer goes with everything but Rolling, when touching the screen means handling paper.
-  if (hold === 'drink') return now !== 'rolling' && now !== 'choosing' && now !== 'packing'
+  if (hold === 'drink') return (now === 'finished' || now === 'smoking' || now === 'over') && hasBeer()
   // Before it is lit, a finger or the mouse waves the cigarette about.
   if (now === 'finished' && by === 'key') lightUp()
+  if (now === 'smoking' && !maySmoke()) {
+    tryInVain()
+    return false
+  }
   return phase() === 'smoking'
 })
+
+// Skips on letting go, so that the same tap cannot also hold or press something on the other side.
+// Whatever was held down before the door came does not count.
+const startTap = (source: string | number) => {
+  if (doorway) tap = source
+}
+const endTap = (source: string | number) => {
+  if (tap === source) doorway?.skip()
+}
+window.addEventListener('pointerdown', (event) => startTap(event.pointerId))
+window.addEventListener('pointerup', (event) => endTap(event.pointerId))
+window.addEventListener('keydown', (event) => !event.repeat && startTap(event.key))
+window.addEventListener('keyup', (event) => endTap(event.key))
 window.addEventListener('pointerup', () => sound.unlock())
 
 /** Applies what the finger did since the last call. Returns how far it went, in table units. */
@@ -232,8 +370,8 @@ function followFinger(dt: number, elapsed: number) {
 function drawHoldIcons(smokes: boolean, drinks: boolean) {
   const now = phase()
   const { smoking, drinking } = table.mouth
-  if (now === 'smoking' && (!smokes || smoking!.mustLetGo)) drawHoldIcon(ink, view, 'smoke', smokes)
-  if (now !== 'rolling' && (!drinks || drinking.mustLetGo)) drawHoldIcon(ink, view, 'drink', drinks)
+  if (now === 'smoking' && maySmoke() && (!smokes || smoking!.mustLetGo)) drawHoldIcon(ink, view, 'smoke', smokes)
+  if (now !== 'rolling' && hasBeer() && (!drinks || drinking.mustLetGo)) drawHoldIcon(ink, view, 'drink', drinks)
 }
 
 /** Nobody talks or offers anything while there is a glass or a cigarette in front of your face. */
@@ -250,45 +388,82 @@ function tickVerdict(dt: number) {
   swing = Math.max(swing, 2)
 }
 
-/** What the Character has to say about a new beer or the lack of a cigarette, or null. */
+/** What the Character says about a new beer, after emptying this many. */
+function roundLine(emptied: number) {
+  const { rounds } = table.character
+  const round = emptied - 1
+  // The last two go on forever, in turns.
+  const last = rounds.length - 2
+  return rounds[round < last ? round : last + ((round - last) % 2)]!
+}
+
+/** What the Character has to say about what just happened or the lack of a cigarette, or null. */
 function smallTalk() {
-  const { mouth, character } = table
-  const { step } = mouth.body
-  const { rounds, begging: pleas } = character
-  if (sinceRound < ROUND_LINE) {
-    const round = mouth.drinking.beers - 1
-    // The last two go on forever, in turns.
-    const last = rounds.length - 2
-    return slur(rounds[round < last ? round : last + ((round - last) % 2)]!, step)
-  }
-  if (!mouth.body.desperate || begging % BEGGING.every > BEGGING.for) return null
+  const { step } = table.mouth.body
+  const { begging: pleas } = table.character
+  if (remark.left > 0) return slur(remark.line, step)
+  if (!table.mouth.body.desperate || begging % BEGGING.every > BEGGING.for) return null
   return slur(pleas[Math.floor(begging / BEGGING.every) % pleas.length]!, step)
+}
+
+/** What the Character says when there is nothing else to say, or null. */
+function idleTalk() {
+  const { mouth, outdoors, character } = table
+  const { lines, outside } = character
+  const { step } = mouth.body
+  const now = phase()
+  if (now === 'over') return outdoors ? slur(outside.over, step) : lines.over
+  if (now === 'smoking' && !maySmoke()) return slur(outside.unfinished, step)
+  const knowsHow = hasBeer() ? tried.size === 2 : tried.has('smoke')
+  if (now === 'smoking' && (!knowsHow || sinceHold > FORGOTTEN)) return lines[wantsTouch ? 'smokeByTouch' : 'smokeByKeys']
+  return outdoors && hasBeer() && mouth.drinking.level === 0 ? slur(outside.cupEmpty, step) : null
+}
+
+/** What somebody other than the Character says, and where they are, or null. */
+function otherTalk() {
+  const { place, outdoors, surprise, warnings } = table
+  const { outside } = place
+  if (!outside || table.mouth.drinking.raised > 0.3) return null
+  const { warning, company } = outside
+  if (sinceWarning < WARNING.for)
+    return { says: { name: warning.name, line: warning.lines[(warnings - 1) % warning.lines.length]! }, at: null }
+  if (surprise && sinceBack < SURPRISE_LINE) return { says: surprise.says, at: null }
+  const line = outdoors?.line
+  return line ? { says: { name: company!.name, line }, at: companyMouth() } : null
 }
 
 function updateOverlay() {
   const now = phase()
   const busy = isBusy()
-  const { mouth } = table
+  const { mouth, outdoors } = table
   const { lines } = table.character
   const lesson = currentLesson(rolling)
   if (lesson) overlay.say(smallTalk() ?? lines[lesson])
-  else if (now === 'finished') overlay.say(verdict && verdict.comment, busy || !hasVerdict())
+  else if (now === 'finished' && !outdoors) overlay.say(verdict && verdict.comment, busy || !hasVerdict())
   else if (busy) overlay.say(null)
-  else if (now === 'over') overlay.say(smallTalk() ?? lines.over)
-  else overlay.say(smallTalk() ?? (tried.size < 2 || sinceHold > FORGOTTEN ? lines[wantsTouch ? 'smokeByTouch' : 'smokeByKeys'] : null))
+  else overlay.say(smallTalk() ?? idleTalk())
   overlay.showCraving(mouth.body.craving, time, calm.matches)
-  overlay.stampTitle(now === 'finished' && judging >= STAMP_AFTER ? verdict!.title : null, busy)
+  overlay.stampTitle(now === 'finished' && !outdoors && judging >= STAMP_AFTER ? verdict!.title : null, busy)
   const { x, y, scale } = view.at(table.place.beer.x, table.place.beer.y)
-  const offers = now === 'finished' ? hasVerdict() : now !== 'rolling'
+  const isDone = now === 'finished' ? hasVerdict() : now === 'over' && mouth.smoking!.over! > 1
+  // Somebody who may not smoke on here can also begin anew.
+  const isStuck = now === 'smoking' && !maySmoke()
+  const offers = !outdoors && (now === 'finished' ? hasVerdict() : now !== 'rolling')
   // Under the glass, or next to it on a wide screen, where the cigarette is held right below.
   const near = view.width > view.height ? { x: x + 150 * scale, y: y - 60 * scale } : { x, y: y + 12 * scale }
   overlay.offerBeer(offers && !busy && mouth.drinking.canOrder ? near : null)
   overlay.buttons({
     start: rolling.canRoll,
-    nudge: teacher.idle > 3,
     light: now === 'finished' && !busy && hasVerdict(),
-    again: !busy && ((now === 'finished' && hasVerdict()) || (now === 'over' && mouth.smoking!.over! > 1)),
+    out: !maySmoke() && !busy && (isDone || isStuck),
+    back: outdoors !== null && !busy,
+    again: !outdoors && !busy && (isDone || isStuck),
+    nudgeStart: teacher.idle > 3,
+    nudgeOut: sinceWarning < NUDGING,
   })
+  // Last, because it keeps clear of the buttons.
+  const other = otherTalk()
+  overlay.sayOther(other && other.says, other && other.at)
 }
 
 function drawGhost() {
@@ -320,7 +495,7 @@ function frame(now: number) {
     table.mouth.body.tick(dt)
     return bag.draw(time)
   }
-  const { place, mouthScene, effects, mouth, daze } = table
+  const { effects, mouth, daze } = table
 
   const stepBefore = rolling.step
   const travelled = followFinger(dt, elapsed)
@@ -332,7 +507,11 @@ function frame(now: number) {
   const drinks = holds.has('drink')
   mouth.tick(dt, smokes, drinks)
   sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
-  sinceRound += dt
+  if (!isBusy()) remark.left -= dt
+  sinceWarning += dt
+  sinceBack += dt
+  if (doorway) tickDoorway(dt)
+  table.outdoors?.tick(dt, view.width / 2 / view.unit)
   begging = mouth.body.desperate ? begging + dt : 0
   // The finger is already followed, so what moves the view from here on cannot move the finger.
   const touching = rolling.grip !== null
@@ -352,24 +531,50 @@ function frame(now: number) {
   if (rolling.step !== 'paper') sinceStepOne += dt
   if (!rolling.grip) view.follow(rolling.step, dt)
 
-  updateOverlay()
+  if (!doorway) updateOverlay()
 
   ink.begin(view.unit, time)
-  backdrop.draw(ink.ctx, view, daze)
-  drawEmpties(ink, view, mouth.drinking)
-  drawAshtray(ink, view, place.ashtray)
-  drawBeer(ink, view, mouth.drinking, place)
+  if (!doorway?.covers) drawScene(smokes, drinks, dt)
+  if (doorway) drawDoor(ink, view, doorway, calm.matches)
+  effects.drawWords()
+}
+
+function tickDoorway(dt: number) {
+  const passing = doorway!
+  passing.tick(dt, passing.covers && backdrop.prepare(view))
+  if (!passing.isThrough) return
+  doorway = null
+  overlay.speakAs(table.character.name)
+  if (table.outdoors) table.effects.shiver()
+}
+
+/** Everything there is to see where the player is now. */
+function drawScene(smokes: boolean, drinks: boolean, dt: number) {
+  const { place, mouthScene, effects, mouth, daze, outdoors, surprise } = table
+  const outside = outdoors && place.outside
+  const onTable: Sight | null = surprise && { ...surprise, layer: 'near' }
+  backdrop.draw(ink.ctx, view, daze, outdoors?.figures ?? (onTable && !surprise!.leaves ? [onTable] : []))
+  if (outside) drawBeerOutside(ink, view, mouth.drinking, outside)
+  else {
+    drawEmpties(ink, view, mouth.drinking)
+    drawAshtray(ink, view, place.ashtray)
+    drawBeer(ink, view, mouth.drinking, place)
+  }
   drawHaze(ink.ctx, view, daze)
-  scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
+  if (!outside) scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
   effects.drawBehind()
-  mouthScene.drawGlass(mouth, place.beer, time)
-  if (rolling.cigarette) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)
+  if (!outside) mouthScene.drawGlass(mouth, place.beer, time, 'glass')
+  else if (outside.beer) mouthScene.drawGlass(mouth, outside.beerAt, time, outside.beer)
+  // There is no table to drum on Outside.
+  if (rolling.cigarette && !outside) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)
   if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, supplies, held, Math.sin(time * 13) * swing, time, dt)
   drawGhost()
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)
   mouthScene.drawFace(mouth)
+  // Whoever sat in the player's seat gets up and shuffles off.
+  if (onTable && surprise!.leaves && sinceBack < LEAVING) backdrop.drawFigure(ink.ctx, view, { ...onTable, x: onTable.x + 900 * (sinceBack / LEAVING) ** 2 })
+  if (outdoors?.passing && !calm.matches) drawHeadlights(ink.ctx, view, outdoors.passing)
   drawHoldIcons(smokes, drinks)
-  effects.drawWords()
 }
 
 /** Matches the canvas to its size on screen and the screen's sharpness. */

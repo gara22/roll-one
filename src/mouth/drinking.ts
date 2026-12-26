@@ -65,6 +65,11 @@ export class Drinking {
     this.emit('beerGone')
   }
 
+  /** Has a new beer on the table at once, if one is on its way. */
+  finishServing() {
+    if (this.serving !== null) this.serve(SERVICE)
+  }
+
   tick(dt: number, held: boolean) {
     this.drunk = 0
     if (!held) this.mustLetGo = false

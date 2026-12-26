@@ -15,23 +15,33 @@ export class Overlay {
   private readonly title = find('title')
   private readonly start = find<HTMLButtonElement>('start')
   private readonly light = find<HTMLButtonElement>('light')
+  private readonly out = find<HTMLButtonElement>('out')
+  private readonly back = find<HTMLButtonElement>('in')
   private readonly again = find<HTMLButtonElement>('again')
   private readonly leave = find<HTMLButtonElement>('leave')
 
+  /** What somebody other than the Character says. */
+  private readonly other = find('other')
+  private readonly otherName = find('otherName')
+  private readonly otherSpeech = find('otherSpeech')
   private readonly more = find<HTMLButtonElement>('more')
   private readonly lung = find<HTMLCanvasElement>('lung')
   private readonly lungInk = new Ink(this.lung.getContext('2d')!)
 
-  constructor(on: { start(): void; light(): void; again(): void; leave(): void; more(): void }) {
+  constructor(on: { start(): void; light(): void; out(): void; back(): void; again(): void; leave(): void; more(): void }) {
     find('authority').textContent = TEXTS.stamp
     this.start.textContent = TEXTS.startRolling
     this.light.textContent = TEXTS.lightUp
+    this.out.textContent = TEXTS.goOut
+    this.back.textContent = TEXTS.goIn
     this.again.textContent = TEXTS.rollAnother
     this.leave.textContent = TEXTS.chooseAgain
     this.more.textContent = TEXTS.anotherBeer
     this.lung.setAttribute('aria-label', TEXTS.craving)
     this.start.addEventListener('click', on.start)
     this.light.addEventListener('click', on.light)
+    this.out.addEventListener('click', on.out)
+    this.back.addEventListener('click', on.back)
     this.again.addEventListener('click', on.again)
     this.leave.addEventListener('click', on.leave)
     this.more.addEventListener('click', on.more)
@@ -40,7 +50,7 @@ export class Overlay {
   /** Shows the words and buttons of a Character, or hides everything when null. */
   speakAs(name: string | null) {
     find('top').hidden = find('bottom').hidden = this.lung.hidden = name === null
-    if (name === null) this.more.hidden = true
+    if (name === null) this.more.hidden = this.other.hidden = true
     if (name !== null) this.speaker.textContent = name
   }
 
@@ -51,6 +61,29 @@ export class Overlay {
   say(text: string | null, hushed = false) {
     this.bubble.classList.toggle('silent', text === null || hushed)
     if (text !== null && this.speech.textContent !== text) this.speech.textContent = text
+  }
+
+  /**
+   * Shows what somebody else says, or nothing when null. `at` is their mouth on the screen, or null for
+   * somebody who is out of sight on the right.
+   */
+  sayOther(says: { name: string; line: string } | null, at: Point | null) {
+    const { other } = this
+    other.hidden = says === null
+    if (!says) return
+    if (this.otherName.textContent !== says.name) this.otherName.textContent = says.name
+    if (this.otherSpeech.textContent !== says.line) this.otherSpeech.textContent = says.line
+    other.classList.toggle('offscreen', at === null)
+    const { offsetWidth: width, offsetHeight: height } = other
+    const x = at ? Math.min(at.x + 18, window.innerWidth - width - 8) : window.innerWidth - width - 20
+    let y = at ? clamp(at.y - height / 2, 8, window.innerHeight - height) : window.innerHeight * 0.36
+    if (!at) {
+      // Below the offer of another beer when that is in the way, and above the other buttons.
+      const beer = this.more.getBoundingClientRect()
+      if (!this.more.hidden && beer.right > x && beer.bottom + 8 > y && beer.top < y + height) y = beer.bottom + 8
+      y = Math.min(y, find('bottom').getBoundingClientRect().top - height - 8)
+    }
+    other.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
   }
 
   /** Shows a big word, or hides it when null. */
@@ -81,12 +114,15 @@ export class Overlay {
     this.more.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
   }
 
-  /** Shows the buttons that can be used now. Leaving goes with `again`. `nudge` makes the start button bounce for a player who waits. */
-  buttons(shown: { start?: boolean; nudge?: boolean; light?: boolean; again?: boolean }) {
+  /** Shows the buttons that can be used now. Leaving goes with `again`. A nudged button bounces. */
+  buttons(shown: { start: boolean; light: boolean; out: boolean; back: boolean; again: boolean; nudgeStart: boolean; nudgeOut: boolean }) {
     this.start.hidden = !shown.start
-    this.start.classList.toggle('nudge', shown.nudge ?? false)
+    this.start.classList.toggle('nudge', shown.nudgeStart)
     this.light.hidden = !shown.light
+    this.out.hidden = !shown.out
+    this.out.classList.toggle('nudge', shown.nudgeOut)
+    this.back.hidden = !shown.back
     this.again.hidden = this.leave.hidden = !shown.again
-    this.again.classList.toggle('second', shown.light ?? false)
+    this.again.classList.toggle('second', shown.light || shown.out)
   }
 }
