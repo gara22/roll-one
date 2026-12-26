@@ -4,8 +4,11 @@ import './style.css'
 import { BagScreen } from './bag'
 import { type Character, VETERAN } from './character'
 import { Choice } from './choice'
+import { Daze } from './daze'
 import { Backdrop } from './draw/backdrop'
+import { drawBeer, drawEmpties } from './draw/beers'
 import { Effects } from './draw/effects'
+import { drawHaze } from './draw/haze'
 import { drawHoldIcon } from './draw/holdIcons'
 import { Ink } from './draw/ink'
 import { MouthScene } from './draw/mouthScene'
@@ -20,6 +23,7 @@ import type { Place } from './places/place'
 import { Pointer } from './pointer'
 import { currentLesson, Teacher } from './rolling/lesson'
 import { Rolling } from './rolling/rolling'
+import { slur } from './slur'
 import { Sound } from './sound'
 import type { Supplies } from './supplies'
 import { MOVE_WORDS } from './texts'
@@ -35,6 +39,10 @@ const FORGOTTEN = 7
 /** Seconds to look at the finished cigarette before the title is stamped, and before the comment on it. */
 const STAMP_AFTER = 0.7
 const COMMENT_AFTER = 1.5
+/** Seconds the Character talks about a new beer. */
+const ROUND_LINE = 4
+/** With a full Craving, the Character begs this often and this long, in seconds. */
+const BEGGING = { every: 11, for: 4.5 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const ink = new Ink(canvas.getContext('2d')!)
@@ -46,21 +54,27 @@ const view = new View()
 // For whoever draws a Place: ?tip=1 looks up, ?sway=40 leans aside.
 const look = new URLSearchParams(location.search)
 const lookUp = clamp(Number(look.get('tip')), 0, 1) || 0
-view.sway = clamp(Number(look.get('sway')), -MOST_SWAY, MOST_SWAY) || 0
+const lean = clamp(Number(look.get('sway')), -MOST_SWAY, MOST_SWAY) || 0
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 const backdrop = new Backdrop()
 const sound = new Sound()
 
-/** Sits the Character down in the Place with a full beer. All of this is made anew for each choice. */
+/** Sits the Character down in the Place, sober and with a full beer. All of this is made anew for each choice. */
 function sitDown(place: Place, character: Character) {
   const mouthScene = new MouthScene(ink, view, character)
   const effects = new Effects(ink, view, mouthScene)
   const mouth: Mouth = new Mouth((event) => {
     sound.playMouth(event)
     effects.play(event, mouth)
+    if (event === 'beerCame') sinceRound = 0
   })
-  return { place, character, mouthScene, effects, mouth }
+  return { place, character, mouthScene, effects, mouth, daze: new Daze(lean) }
 }
 
+/** Seconds since a new beer was put on the table. */
+let sinceRound = Infinity
+/** Seconds since the Craving became full. */
+let begging = 0
 // Out of sight behind the choices until the player has made them.
 let table = sitDown(PLACES.pub!, VETERAN)
 let supplies: Supplies = { paper: VETERAN.bag.papers[0]!, filter: null, tobacco: VETERAN.bag.tobaccos[0]! }
@@ -85,7 +99,7 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, again: openBag, leave: chooseAgain })
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, again: openBag, leave: chooseAgain, more: orderBeer })
 const choice = new Choice(() => sound.choose(), begin)
 const bag = new BagScreen(() => sound.choose())
 
@@ -113,6 +127,12 @@ function lightUp() {
   table.mouth.lightUp(rolling.cigarette!)
 }
 
+/** "Még egyet!" TODO (#23): only inside. */
+function orderBeer() {
+  sinceHold = 0
+  table.mouth.drinking.order()
+}
+
 /** Back to the first choice. */
 function chooseAgain() {
   holds.releaseAll()
@@ -124,6 +144,8 @@ function chooseAgain() {
 /** The choices are made, and the Bag opens for the first cigarette there. */
 function begin(place: Place, character: Character) {
   table = sitDown(place, character)
+  sinceRound = Infinity
+  begging = 0
   backdrop.show(place)
   openBag()
 }
@@ -220,12 +242,27 @@ const isBusy = () => table.mouth.drinking.raised > 0.3 || (table.mouth.smoking?.
 /** Looks at the finished cigarette for a moment, then stamps it. Waits while the player drinks. */
 function tickVerdict(dt: number) {
   if (phase() !== 'finished' || isBusy()) return
-  verdict ??= giveVerdict(rolling.cigarette!, table.character, supplies)
+  verdict ??= giveVerdict(rolling.cigarette!, table.character, supplies, table.mouth.body.step)
   const before = judging
   judging += dt
   if (before >= STAMP_AFTER || judging < STAMP_AFTER) return
   sound.stamp()
   swing = Math.max(swing, 2)
+}
+
+/** What the Character has to say about a new beer or the lack of a cigarette, or null. */
+function smallTalk() {
+  const { mouth, character } = table
+  const { step } = mouth.body
+  const { rounds, begging: pleas } = character
+  if (sinceRound < ROUND_LINE) {
+    const round = mouth.drinking.beers - 1
+    // The last two go on forever, in turns.
+    const last = rounds.length - 2
+    return slur(rounds[round < last ? round : last + ((round - last) % 2)]!, step)
+  }
+  if (!mouth.body.desperate || begging % BEGGING.every > BEGGING.for) return null
+  return slur(pleas[Math.floor(begging / BEGGING.every) % pleas.length]!, step)
 }
 
 function updateOverlay() {
@@ -234,12 +271,18 @@ function updateOverlay() {
   const { mouth } = table
   const { lines } = table.character
   const lesson = currentLesson(rolling)
-  if (lesson) overlay.say(lines[lesson])
+  if (lesson) overlay.say(smallTalk() ?? lines[lesson])
   else if (now === 'finished') overlay.say(verdict && verdict.comment, busy || !hasVerdict())
   else if (busy) overlay.say(null)
-  else if (now === 'over') overlay.say(lines.over)
-  else overlay.say(tried.size < 2 || sinceHold > FORGOTTEN ? lines[wantsTouch ? 'smokeByTouch' : 'smokeByKeys'] : null)
+  else if (now === 'over') overlay.say(smallTalk() ?? lines.over)
+  else overlay.say(smallTalk() ?? (tried.size < 2 || sinceHold > FORGOTTEN ? lines[wantsTouch ? 'smokeByTouch' : 'smokeByKeys'] : null))
+  overlay.showCraving(mouth.body.craving, time, calm.matches)
   overlay.stampTitle(now === 'finished' && judging >= STAMP_AFTER ? verdict!.title : null, busy)
+  const { x, y, scale } = view.at(table.place.beer.x, table.place.beer.y)
+  const offers = now === 'finished' ? hasVerdict() : now !== 'rolling'
+  // Under the glass, or next to it on a wide screen, where the cigarette is held right below.
+  const near = view.width > view.height ? { x: x + 150 * scale, y: y - 60 * scale } : { x, y: y + 12 * scale }
+  overlay.offerBeer(offers && !busy && mouth.drinking.canOrder ? near : null)
   overlay.buttons({
     start: rolling.canRoll,
     nudge: teacher.idle > 3,
@@ -272,8 +315,12 @@ function frame(now: number) {
   time += dt
   requestAnimationFrame(frame)
   if (choice.open) return choice.draw(time)
-  if (bag.open) return bag.draw(time)
-  const { place, mouthScene, effects, mouth } = table
+  if (bag.open) {
+    // Beer wears off and the Craving grows while the player chooses, too.
+    table.mouth.body.tick(dt)
+    return bag.draw(time)
+  }
+  const { place, mouthScene, effects, mouth, daze } = table
 
   const stepBefore = rolling.step
   const travelled = followFinger(dt, elapsed)
@@ -285,7 +332,12 @@ function frame(now: number) {
   const drinks = holds.has('drink')
   mouth.tick(dt, smokes, drinks)
   sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
-  effects.update(mouth, time, dt)
+  sinceRound += dt
+  begging = mouth.body.desperate ? begging + dt : 0
+  // The finger is already followed, so what moves the view from here on cannot move the finger.
+  const touching = rolling.grip !== null
+  effects.update(mouth, time, dt, touching)
+  daze.update(mouth.body, view, dt, rolling.step !== 'done', touching)
   view.tip = Math.max(lookUp, mouth.tip)
   if ((mouth.smoking?.raised ?? 0) === 1) tried.add('smoke')
   if (mouth.drinking.raised === 1) tried.add('drink')
@@ -303,12 +355,15 @@ function frame(now: number) {
   updateOverlay()
 
   ink.begin(view.unit, time)
-  backdrop.draw(ink.ctx, view)
+  backdrop.draw(ink.ctx, view, daze)
+  drawEmpties(ink, view, mouth.drinking)
   drawAshtray(ink, view, place.ashtray)
-  mouthScene.drawTableGlass(mouth, place.beer)
+  drawBeer(ink, view, mouth.drinking, place)
+  drawHaze(ink.ctx, view, daze)
   scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
   effects.drawBehind()
   mouthScene.drawGlass(mouth, place.beer, time)
+  if (rolling.cigarette) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)
   if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, supplies, held, Math.sin(time * 13) * swing, time, dt)
   drawGhost()
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)

@@ -46,7 +46,7 @@ function drawFoam(ink: Ink, left: number, right: number, y: number, size: number
 }
 
 /** The glass standing on the table. */
-export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Drinking) {
+export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Drinking, 'level' | 'foam'>) {
   const { ctx } = ink
   const { x, y, scale: u } = spot
   ink.shape(() => ctx.ellipse(x, y, 46 * u, 15 * u, 0, 0, 7), 'rgba(43, 15, 10, 0.28)', 0)

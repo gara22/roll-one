@@ -6,6 +6,9 @@ export const TEXTS = {
   startRolling: 'Mehet a sodrás',
   lightUp: 'Rágyújtok',
   rollAnother: 'Sodrok még egyet',
+  anotherBeer: 'Még egyet!',
+  /** What the lung in the corner shows, for people who cannot see it. */
+  craving: 'Mennyire kell egy cigi',
   chooseAgain: 'Más hely, más ember',
   choosePlace: 'Hol ülünk le?',
   chooseCharacter: 'Ki sodor?',
@@ -46,6 +49,7 @@ export const SOUND_WORDS: Partial<Record<MouthEvent, SoundWord>> = {
   bubbles: { text: 'blblblbl', size: 36, aside: 50, at: 0.5 },
   burp: { text: 'BÖÖÖFF', size: 54, aside: 0, at: 0.4 },
   hiccup: { text: 'hukk', size: 32, aside: 60, at: 0.5 },
+  drunkHiccup: { text: 'hukk', size: 30, aside: 90, at: 0.3 },
   empty: { text: 'üres', size: 34, aside: 60, at: 0.5 },
   smoked: { text: 'elfogyott', size: 30, aside: -60, at: 0.55 },
   burntFingers: { text: 'AÚ!', size: 54, aside: -60, at: 0.55 },

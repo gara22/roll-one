@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="96" viewBox="-65 -96 130 96">
+<title>The taps, as cigarettes</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(-31 -17) rotate(-5)"><rect x="-9.5" y="-56" width="19" height="56" rx="3" fill="#fffdf4"/><rect x="-9.5" y="-16.8" width="19" height="16.8" rx="3" fill="#e0953a"/><path d="M-8 -54.5h16v8.55l-4.75 -3.8l-4.75 4.75l-4.75 -3.8l-1.75 2.85z" fill="#f0642a" stroke="none"/><path d="M4.18 -45.92V-21.8" stroke="#cfc6b8" stroke-width="3.04" fill="none"/></g>
+<g transform="translate(0 -17) rotate(0)"><rect x="-9.5" y="-66" width="19" height="66" rx="3" fill="#fffdf4"/><rect x="-9.5" y="-19.8" width="19" height="19.8" rx="3" fill="#e0953a"/><path d="M-8 -64.5h16v8.55l-4.75 -3.8l-4.75 4.75l-4.75 -3.8l-1.75 2.85z" fill="#f0642a" stroke="none"/><path d="M4.18 -54.12V-24.8" stroke="#cfc6b8" stroke-width="3.04" fill="none"/></g>
+<g transform="translate(31 -17) rotate(5)"><rect x="-9.5" y="-56" width="19" height="56" rx="3" fill="#fffdf4"/><rect x="-9.5" y="-16.8" width="19" height="16.8" rx="3" fill="#e0953a"/><path d="M-8 -54.5h16v8.55l-4.75 -3.8l-4.75 4.75l-4.75 -3.8l-1.75 2.85z" fill="#f0642a" stroke="none"/><path d="M4.18 -45.92V-21.8" stroke="#cfc6b8" stroke-width="3.04" fill="none"/></g>
+<rect x="-52" y="-22" width="104" height="15" rx="7" fill="#e9d6a0" stroke-width="2.6"/>
+<path transform="translate(0 -82) scale(0.25)" d="M0 0q-9 -10 0 -20q9 -10 0 -20q-8 -9 2 -18" fill="none" stroke="#e8e4f0" stroke-width="6" opacity=".75"/>
+</g>
+</svg>

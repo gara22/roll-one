@@ -1,5 +1,6 @@
 import type { Character } from '../character'
 import { type Cigarette, FILTER_END, measure, type Measurements } from '../cigarette'
+import { slur } from '../slur'
 import { remarkableItems, type Supplies } from '../supplies'
 import { type Title, TITLES } from './comments'
 
@@ -73,6 +74,9 @@ const COMBINATIONS: { title: Title; flaws: [Flaw, Flaw] }[] = [
 /** This many flaws are beyond any single title. */
 const HOPELESS = 5
 
+/** Beers from which the comments get sloppy. The title never does. */
+const SLOPPY = 2
+
 /** How often a remarkable item is commented on instead of the cigarette. */
 const ABOUT_ITEM = 1 / 3
 
@@ -101,13 +105,14 @@ export function judge(cigarette: Cigarette): Title {
   return candidates.reduce((worst, next) => (next[1] > worst[1] ? next : worst))[0]
 }
 
-/** Judges a cigarette. `random` gives numbers from 0 up to 1. */
-export function giveVerdict(cigarette: Cigarette, character: Character, supplies: Supplies, random = Math.random): Verdict {
+/** Judges a cigarette. `step` is how drunk the Character is, and `random` gives numbers from 0 up to 1. */
+export function giveVerdict(cigarette: Cigarette, character: Character, supplies: Supplies, step: number, random = Math.random): Verdict {
   const { name, comments } = character
   const title = judge(cigarette)
   // A filter that was never put in is nothing to talk about.
   const used = cigarette.filter ? supplies : { ...supplies, filter: null }
-  const aboutItems = remarkableItems(used).flatMap((item) => comments.items[item] ?? [])
+  const aboutItems = remarkableItems(used).flatMap((item) => (comments.items[item] ? [comments.items[item]] : []))
   const aboutItem = random() < ABOUT_ITEM ? aboutItems[Math.floor(random() * aboutItems.length)] : undefined
-  return { title: TITLES[title], comment: aboutItem ?? comments.titles[title], character: name }
+  const [sober, drunk] = aboutItem ?? comments.titles[title]
+  return { title: TITLES[title], comment: slur(step < SLOPPY ? sober : drunk, step), character: name }
 }

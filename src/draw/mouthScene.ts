@@ -3,10 +3,10 @@ import { type Cigarette, DRY, SLICES } from '../cigarette'
 import { clamp, ease, mix, type Point } from '../maths'
 import type { Mouth } from '../mouth/mouth'
 import type { Supplies } from '../supplies'
-import type { Spot, View } from '../view'
+import type { View } from '../view'
 import { alongSpine, type CigarettePlacement, drawCigarette, traceCigarette } from './cigarette'
-import { drawHeldGlass, drawStandingGlass } from './glass'
-import { drawFingers, drawThumb } from './hands'
+import { drawHeldGlass } from './glass'
+import { drawFingers, drawOpenHand, drawThumb } from './hands'
 import type { Ink } from './ink'
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -41,6 +41,8 @@ export class MouthScene {
   private readonly character: Character
   /** From 0, held up to be looked at, to 1, held low and out of the way. */
   private lowered = 0
+  /** How far the free hand has come onto the table, from 0 to 1. */
+  private drumming = 0
 
   constructor(ink: Ink, view: View, character: Character) {
     this.ink = ink
@@ -48,15 +50,10 @@ export class MouthScene {
     this.character = character
   }
 
-  /** The glass while nobody holds it. It belongs to the table, so draw it with the other things there. */
-  drawTableGlass(mouth: Mouth, place: Point) {
-    if (mouth.drinking.raised === 0) drawStandingGlass(this.ink, this.glassSpot(mouth, place), mouth.drinking)
-  }
-
   drawGlass(mouth: Mouth, place: Point, time: number) {
     const { drinking, smoking } = mouth
     if (drinking.raised === 0) return
-    drawHeldGlass(this.ink, this.view, this.character.hands, this.glassSpot(mouth, place), drinking, smoking?.raised ?? 0, time)
+    drawHeldGlass(this.ink, this.view, this.character.hands, this.view.at(place.x, place.y), drinking, smoking?.raised ?? 0, time)
   }
 
   /** `held` is where the player holds the finished cigarette up, in units from the middle. */
@@ -91,6 +88,20 @@ export class MouthScene {
     this.leaks = holes.filter((slice) => slice < left).map((slice) => alongSpine(spine, slice))
   }
 
+  /** With a full Craving, the hand that holds nothing drums on the table. `still` keeps its fingers down. */
+  drawFreeHand({ body, drinking }: Mouth, time: number, dt: number, still: boolean) {
+    const { ink, view, character } = this
+    const { width, height, closeUp: u } = view
+    const wanted = body.desperate && drinking.raised === 0 ? 1 : 0
+    this.drumming += (wanted - this.drumming) * ease(6, dt)
+    if (this.drumming < 0.02) return
+    const size = 62 * u
+    // Above the sign that marks where to hold for beer.
+    const y = height - Math.max(190 * u, 110 + 1.4 * size)
+    const at = { x: width / 2 + Math.min(width / 2 - 84 * u, 270 * u), y: mix(height + 2 * size, y, this.drumming) }
+    drawOpenHand(ink, character.hands, at, size, 1, height, still ? null : time)
+  }
+
   /** Draw this on top of everything: the player's own cheeks, puffed up, and the strain in their eyes. */
   drawFace(mouth: Mouth) {
     const { ink, view } = this
@@ -116,11 +127,6 @@ export class MouthScene {
     edge.addColorStop(1, `rgba(110, 10, 20, ${dark * 1.3})`)
     ctx.fillStyle = edge
     ctx.fillRect(0, 0, width, height)
-  }
-
-  private glassSpot(mouth: Mouth, place: Point): Spot {
-    const spot = this.view.at(place.x, place.y)
-    return { ...spot, x: spot.x + mouth.drinking.away * 260 * this.view.unit }
   }
 
   private pose(mouth: Mouth, held: Point): Pose {

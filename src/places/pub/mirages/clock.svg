@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="-40 -80 80 80">
+<title>The clock, amused</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<circle cy="-40" r="33" fill="#c47a45"/>
+<circle cy="-40" r="25" fill="#fff8ea" stroke-width="2"/>
+<circle cx="-9" cy="-47" r="6.5" fill="#fff" stroke-width="2"/>
+<circle cx="9" cy="-49" r="8" fill="#fff" stroke-width="2"/>
+<circle cx="-6" cy="-46" r="2.6" fill="#2b0f0a" stroke="none"/>
+<circle cx="5" cy="-47" r="3" fill="#2b0f0a" stroke="none"/>
+<path d="M-15 -34q15 5 30 -1q-4 15 -15 15q-11 0 -15 -14z" fill="#7a1a12" stroke-width="2.4"/>
+<path d="M-11 -33q11 3 22 -1l-2 5q-9 3 -18 0z" fill="#fff8ea" stroke="none"/>
+</g>
+</svg>

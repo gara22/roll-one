@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="-36 -72 72 72">
+<title>The neighbour, in love</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="-15" cy="-54" r="8" fill="#e87bd0" stroke-width="2.4"/>
+<circle cy="-57" r="8" fill="#e87bd0" stroke-width="2.4"/>
+<circle cx="15" cy="-54" r="8" fill="#e87bd0" stroke-width="2.4"/>
+<circle cy="-32" r="21" fill="#f0b98f" stroke-width="2.8"/>
+<path d="M-9 -30l-7 -7q0 -6 4 -5l3 2l3 -2q4 -1 4 5zM9 -30l-7 -7q0 -6 4 -5l3 2l3 -2q4 -1 4 5z" fill="#c22a1c" stroke-width="1.6"/>
+<path d="M-10 -24q10 13 20 0" fill="none"/>
+<circle cx="-15" cy="-25" r="4" fill="#e8795a" stroke="none" opacity=".6"/>
+<circle cx="15" cy="-25" r="4" fill="#e8795a" stroke="none" opacity=".6"/>
+</g>
+</svg>

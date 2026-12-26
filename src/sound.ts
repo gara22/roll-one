@@ -57,6 +57,7 @@ const NOISES: Partial<Record<MouthEvent, (Tone | Hiss)[]>> = {
   bubbles: Array.from({ length: 12 }, (_, i) => ({ from: 200 + ((i * 67) % 220), to: 500 + ((i * 131) % 400), length: 0.07, volume: 0.09, after: i * 0.06 })),
   burp: [{ from: 150, to: 60, length: 0.95, volume: 0.32, rough: 27 }],
   hiccup: [{ from: 190, to: 110, length: 0.22, volume: 0.16, rough: 30 }],
+  drunkHiccup: [{ from: 210, to: 120, length: 0.2, volume: 0.13, rough: 30 }],
   beerGone: [{ pitch: 300, length: 0.09, volume: 0.5 }],
   beerCame: [{ from: 170, to: 80, length: 0.1, volume: 0.4 }],
 }

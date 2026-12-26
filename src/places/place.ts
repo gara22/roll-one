@@ -14,6 +14,28 @@ export interface PlaceSettings {
   ashtray: Ashtray
   /** Fills the screen until the pictures are ready. */
   colour: string
+  /** Who brings the next beer when the player asks for "Még egyet!". */
+  server: Server
+  /** What the Character sees that is not there. */
+  mirages: Mirage[]
+}
+
+export interface Server {
+  /** Where the arm comes out, in the units of the pictures, or null for the right edge of the screen. */
+  from: Point | null
+  sleeve: string
+  skin: string
+}
+
+/** A small picture that covers part of a larger one. Its file is in the folder `mirages`. */
+export interface Mirage extends Point {
+  /** Name of the file. `x` and `y` say where the middle of its foot stands, in the units of the pictures. */
+  picture: string
+  layer: 'far' | 'middle'
+  /** From the third beer, or once the Craving is full. */
+  when: 'drunk' | 'craving'
+  /** How far it rocks on its foot, in degrees. */
+  rocks?: number
 }
 
 /** Its pictures go in a folder `outside` within the folder of the Place. */
@@ -37,4 +59,6 @@ export interface Pictures {
 
 export interface Place extends PlaceSettings {
   pictures: Pictures
+  /** The addresses of the pictures of `mirages`, by their name. */
+  miragePictures: Record<string, string>
 }

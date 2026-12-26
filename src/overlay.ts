@@ -1,3 +1,6 @@
+import { drawLung } from './draw/lung'
+import { Ink } from './draw/ink'
+import { clamp, type Point } from './maths'
 import { TEXTS } from './texts'
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -15,21 +18,29 @@ export class Overlay {
   private readonly again = find<HTMLButtonElement>('again')
   private readonly leave = find<HTMLButtonElement>('leave')
 
-  constructor(on: { start(): void; light(): void; again(): void; leave(): void }) {
+  private readonly more = find<HTMLButtonElement>('more')
+  private readonly lung = find<HTMLCanvasElement>('lung')
+  private readonly lungInk = new Ink(this.lung.getContext('2d')!)
+
+  constructor(on: { start(): void; light(): void; again(): void; leave(): void; more(): void }) {
     find('authority').textContent = TEXTS.stamp
     this.start.textContent = TEXTS.startRolling
     this.light.textContent = TEXTS.lightUp
     this.again.textContent = TEXTS.rollAnother
     this.leave.textContent = TEXTS.chooseAgain
+    this.more.textContent = TEXTS.anotherBeer
+    this.lung.setAttribute('aria-label', TEXTS.craving)
     this.start.addEventListener('click', on.start)
     this.light.addEventListener('click', on.light)
     this.again.addEventListener('click', on.again)
     this.leave.addEventListener('click', on.leave)
+    this.more.addEventListener('click', on.more)
   }
 
   /** Shows the words and buttons of a Character, or hides everything when null. */
   speakAs(name: string | null) {
-    find('top').hidden = find('bottom').hidden = name === null
+    find('top').hidden = find('bottom').hidden = this.lung.hidden = name === null
+    if (name === null) this.more.hidden = true
     if (name !== null) this.speaker.textContent = name
   }
 
@@ -53,6 +64,21 @@ export class Overlay {
     if (title !== null && this.title.textContent !== title) this.title.textContent = title
     this.stamp.hidden = title === null
     this.stamp.classList.toggle('silent', hushed)
+  }
+
+  /** Shows how badly the Character wants a cigarette, from 0 to 1. `still` keeps the lung from trembling. */
+  showCraving(craving: number, time: number, still: boolean) {
+    drawLung(this.lungInk, craving, time, still)
+  }
+
+  /** Offers another beer below a spot on the screen, and also below the stamp, or takes the offer away when null. */
+  offerBeer(at: Point | null) {
+    this.more.hidden = at === null
+    if (!at) return
+    const width = this.more.offsetWidth
+    const x = clamp(at.x - width / 2, 8, window.innerWidth - width - 8)
+    const y = this.stamp.hidden ? at.y : Math.max(at.y, this.stamp.getBoundingClientRect().bottom + 4)
+    this.more.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
   }
 
   /** Shows the buttons that can be used now. Leaving goes with `again`. `nudge` makes the start button bounce for a player who waits. */

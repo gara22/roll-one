@@ -33,6 +33,13 @@ export interface Character {
    * mouse), and when the cigarette is gone.
    */
   lines: Record<'bag' | 'noFilter' | Lesson | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
+  /**
+   * What they say when a new beer comes: about the second one, the third and so on. The
+   * last two are repeated in turns. They and `begging` also go through `slur.ts`.
+   */
+  rounds: string[]
+  /** What they say when the Craving is full. */
+  begging: string[]
   /** What they say about the finished cigarette. */
   comments: Comments
 }
@@ -67,6 +74,19 @@ export const VETERAN: Character = {
     smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Nyomva kell tartani.',
     over: 'Ennyi volt. Sodorhatod a következőt.',
   },
+  rounds: [
+    'A második. Az elsőt csak kóstoltam.',
+    'A harmadik. Innentől nem számolom.',
+    'Ez hányadik? Ne mondd meg.',
+    'Ezt már nem is én kértem. De vissza nem küldöm.',
+    'Még ez az egy, aztán megyek. 1987 óta mondom.',
+  ],
+  begging: [
+    'Egy cigit. Ez nem kérés. Közlöm.',
+    'Nem remeg a kezem. Dobolok.',
+    'Mindenhol cigit látok. Ez már nem a sör.',
+    'Sose kértem senkitől. Most se kérek. Csak nézlek.',
+  ],
   comments: VETERAN_COMMENTS,
 }
 
@@ -100,6 +120,19 @@ export const BORROWER: Character = {
     smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Tartsd nyomva, mintha a tiéd lenne.',
     over: 'Máris vége? Sodorj még egyet, ezt alig éreztem.',
   },
+  rounds: [
+    'Ezt te állod, ugye? Egészség.',
+    'A következőt én fizetem. Mindig a következőt.',
+    'Felírattam a nevedre. Szép neved van.',
+    'Az üres poharak a tieid. A teli az enyém.',
+    'Ha összeöntöm az üresek alját, kijön még egy.',
+  ],
+  begging: [
+    'Van egy cigid? Egy fél? Egy olyan, ami volt?',
+    'Megadom. Most tényleg megadom. Csak adj egyet.',
+    'Az ott nem egy cigi? És az?',
+    'Szagold meg az ujjam. Van rajta még egy kicsi.',
+  ],
   comments: BORROWER_COMMENTS,
 }
 

@@ -9,10 +9,12 @@ const DRINK_SPEED = 0.115
 const GAS_SPEED = 0.24
 /** Gas that gives a hiccup when the glass goes down. */
 const HICCUP = 0.45
-/** Seconds it takes to swap an empty glass, and when in that time the full one appears. */
-const SWAP = { length: 1.3, full: 0.6 }
+/** Seconds until a new beer has been brought. */
+const SERVICE = 2.1
+/** When in that time, from 0 to 1, the empty glass is out of the way and the full one stands on the table. */
+export const SERVED = { cleared: 0.3, there: 0.72 }
 
-/** Drinking beer after beer. Knows nothing about the screen or about smoking. */
+/** Drinking beer after beer, each one ordered when the last is empty. Knows nothing about the screen or about smoking. */
 export class Drinking {
   /** Where the glass is, from 0 (on the table) to 1 (at the mouth). */
   raised = 0
@@ -26,14 +28,16 @@ export class Drinking {
   foam = 0
   /** How far the current gulp is, from 0 to 1. */
   gulp = 0
-  /** How far the glass is off the table while it is swapped, from 0 to 1. */
-  away = 0
+  /** Beer drunk since the last tick, in glasses. Spilling does not count. */
+  drunk = 0
+  /** Glasses emptied so far. */
+  beers = 0
+  /** How far along a new beer is, from 0 (just ordered) to 1, or null when none is on its way. */
+  serving: number | null = null
   /** Set after a big burp, until the player lets go. */
   mustLetGo = false
 
   private readonly emit: (event: DrinkingEvent) => void
-  /** Seconds since the empty glass began to leave, or null. */
-  private swapping: number | null = null
   private bubbling = false
 
   constructor(emit: (event: DrinkingEvent) => void) {
@@ -45,16 +49,33 @@ export class Drinking {
     return this.raised > 0.7
   }
 
+  /** Whether another beer can be ordered: the glass is empty and back on the table. */
+  get canOrder() {
+    return this.level === 0 && this.raised === 0 && this.serving === null
+  }
+
+  /** Empty glasses at the back of the table. The last one stays in its place until the next beer comes. */
+  get empties() {
+    return this.level === 0 ? this.beers - 1 : this.beers
+  }
+
+  order() {
+    if (!this.canOrder) return
+    this.serving = 0
+    this.emit('beerGone')
+  }
+
   tick(dt: number, held: boolean) {
+    this.drunk = 0
     if (!held) this.mustLetGo = false
-    const wants = held && !this.mustLetGo && this.swapping === null
+    const wants = held && !this.mustLetGo && this.serving === null
     this.raised += clamp((wants ? 1 : 0) - this.raised, -dt * RAISE_SPEED, dt * RAISE_SPEED)
     this.sipping += ((wants && this.raised > 0.86 ? 1 : 0) - this.sipping) * ease(7, dt)
     if (this.sipping > 0.05) this.drink(dt)
     else if (this.raised < 0.35) this.settle(dt)
     this.foam = Math.max(0, this.foam - dt * (this.foam > 0.6 ? 0.1 : 0.05))
     if (!this.atMouth) this.bubbling = false
-    this.replaceWhenEmpty(dt, held)
+    this.serve(dt)
   }
 
   /** Smoke breathed out into the glass, in lungs. */
@@ -75,7 +96,8 @@ export class Drinking {
   }
 
   private drink(dt: number) {
-    this.lose(dt * this.sipping * DRINK_SPEED)
+    this.drunk = Math.min(this.level, dt * this.sipping * DRINK_SPEED)
+    this.lose(this.drunk)
     this.gas += dt * this.sipping * GAS_SPEED
     this.gulp += dt * (1.2 + this.sipping * 1.6)
     if (this.gulp > 1) {
@@ -99,31 +121,20 @@ export class Drinking {
   private lose(amount: number) {
     const before = this.level
     this.level = Math.max(0, before - amount)
-    if (before > 0 && this.level === 0) this.emit('empty')
+    if (before === 0 || this.level > 0) return
+    this.beers++
+    this.emit('empty')
   }
 
-  /**
-   * A stand-in until beers are ordered with "Még egyet!" (#22): once an empty glass is put down, it
-   * slides away and a full one slides in.
-   */
-  private replaceWhenEmpty(dt: number, held: boolean) {
-    if (this.swapping === null) {
-      if (this.level > 0 || this.raised > 0 || held) return
-      this.swapping = 0
-      this.emit('beerGone')
-    }
-    const wasEmpty = this.swapping < SWAP.full
-    this.swapping += dt
-    if (wasEmpty && this.swapping >= SWAP.full) {
+  private serve(dt: number) {
+    if (this.serving === null) return
+    const before = this.serving
+    this.serving += dt / SERVICE
+    if (before < SERVED.cleared && this.serving >= SERVED.cleared) {
       this.level = 1
       this.foam = 0
-      this.emit('beerCame')
     }
-    this.away = clamp(
-      this.swapping < SWAP.full ? this.swapping / SWAP.full : (SWAP.length - this.swapping) / (SWAP.length - SWAP.full),
-      0,
-      1,
-    )
-    if (this.swapping >= SWAP.length) this.swapping = null
+    if (before < SERVED.there && this.serving >= SERVED.there) this.emit('beerCame')
+    if (this.serving >= 1) this.serving = null
   }
 }

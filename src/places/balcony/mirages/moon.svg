@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="-75 -150 150 150">
+<title>The moon, grinning</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<circle cy="-75" r="72" fill="#ffe9a8" stroke="none" opacity=".12"/>
+<circle cy="-75" r="50" fill="#ffe9a8" stroke-width="3.6"/>
+<circle cx="-34" cy="-66" r="6" fill="#ecd08a" stroke="none"/>
+<circle cx="32" cy="-59" r="8" fill="#ecd08a" stroke="none"/>
+<circle cx="2" cy="-112" r="6" fill="#ecd08a" stroke="none"/>
+<circle cx="-17" cy="-89" r="11" fill="#fff"/>
+<circle cx="16" cy="-92" r="13" fill="#fff"/>
+<circle cx="-12" cy="-87" r="4.500" fill="#2b0f0a" stroke="none"/>
+<circle cx="10" cy="-88" r="5" fill="#2b0f0a" stroke="none"/>
+<path d="M-33 -66q32 13 66 -3q-7 33 -33 33q-25 0 -33 -30z" fill="#7a1a12"/>
+<path d="M-30 -64q31 11 61 -2l-4 10q-26 9 -53 1z" fill="#fff8ea" stroke-width="2"/>
+<path d="M-16 -58v9M0 -57v10M16 -59v9" stroke-width="2" fill="none"/>
+</g>
+</svg>

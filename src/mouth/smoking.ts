@@ -38,6 +38,8 @@ export class Smoking {
   glow = 0
   /** Smoke let out through the mouth since the last tick, in lungs. */
   breath = 0
+  /** Smoke that got into the lungs since the last tick, in lungs. */
+  inhaled = 0
   /** Smoke escaping through holes in the paper, from 0 to 1. */
   leaking = 0
   /** Strands of tobacco stuck around the mouth. */
@@ -68,6 +70,7 @@ export class Smoking {
     this.raised += clamp((wants ? 1 : 0) - this.raised, -dt * RAISE_SPEED, dt * RAISE_SPEED)
     this.inhaling += ((wants && this.raised > 0.86 ? 1 : 0) - this.inhaling) * ease(7, dt)
     this.breath = 0
+    this.inhaled = 0
     this.leaking = 0
 
     const damp = this.dampness()
@@ -91,7 +94,8 @@ export class Smoking {
 
   private inhale(dt: number, damp: number) {
     this.leaking = this.holes() * this.inhaling
-    this.lungs += dt * this.inhaling * FILL_SPEED * (1 - damp * 0.55) * (1 - this.leaking * 0.38)
+    this.inhaled = dt * this.inhaling * FILL_SPEED * (1 - damp * 0.55) * (1 - this.leaking * 0.38)
+    this.lungs += this.inhaled
     const burnt = (dt * this.inhaling * BURN_SPEED * (1 - damp * 0.5)) / this.fatness()
     this.left -= burnt
     this.ash += burnt

@@ -1,22 +1,30 @@
 import type { Cigarette } from '../cigarette'
-import { clamp, ease } from '../maths'
+import { Body } from '../body'
+import { between, clamp, ease } from '../maths'
 import { Drinking, type DrinkingEvent } from './drinking'
 import { Smoking, type SmokingEvent } from './smoking'
 
-export type MouthEvent = SmokingEvent | DrinkingEvent | 'lightUp' | 'splash' | 'puff'
+export type MouthEvent = SmokingEvent | DrinkingEvent | 'lightUp' | 'splash' | 'puff' | 'drunkHiccup'
+
+/** Drunk enough for hiccups that come by themselves. */
+const HICCUPS = 2
+/** Seconds between them. The drunker, the shorter. */
+const hiccupPause = (step: number) => between(24, 42) / Math.max(HICCUPS, step)
 
 /**
  * Smoking and drinking go on independently and meet only here: coughing into the beer, breathing out
- * into it, and burping out smoke.
+ * into it, burping out smoke, and what both do to the body.
  */
 export class Mouth {
   readonly drinking: Drinking
   /** The cigarette being smoked, or null before one is lit. */
   smoking: Smoking | null = null
+  readonly body = new Body()
   /** How far the head is tipped back, from 0 to 1. */
   tip = 0
 
   private readonly emit: (event: MouthEvent) => void
+  private untilHiccup = hiccupPause(HICCUPS)
 
   constructor(emit: (event: MouthEvent) => void) {
     this.emit = emit
@@ -43,10 +51,19 @@ export class Mouth {
 
   /** `smoke` and `drink` say whether the player holds each of them down. */
   tick(dt: number, smoke: boolean, drink: boolean) {
-    const { drinking, smoking } = this
+    const { body, drinking, smoking } = this
     smoking?.tick(dt, smoke)
     drinking.tick(dt, drink)
     if (smoking && drinking.atMouth && smoking.breath > 0) drinking.blowInto(smoking.breath)
+
+    body.drink(drinking.drunk)
+    body.inhale(smoking?.inhaled ?? 0)
+    body.tick(dt)
+    if (body.step >= HICCUPS && drinking.raised === 0) this.untilHiccup -= dt
+    if (this.untilHiccup < 0) {
+      this.untilHiccup = hiccupPause(body.step)
+      this.emit('drunkHiccup')
+    }
 
     // The emptier the glass, the further back the head has to go.
     const back = drinking.sipping * (0.45 + 0.55 * (1 - drinking.level)) + drinking.raised * 0.15 + (smoking?.inhaling ?? 0) * 0.06

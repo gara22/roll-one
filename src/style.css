@@ -51,6 +51,33 @@ body {
   bottom: calc(env(safe-area-inset-bottom) + 18px);
 }
 
+/* The Craving, in the top corner. */
+#lung {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: calc(env(safe-area-inset-right) + 6px);
+  width: 66px;
+  height: 66px;
+  pointer-events: none;
+}
+
+/* Moved to the glass in code. */
+#more {
+  position: fixed;
+  top: 0;
+  left: 0;
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 17px;
+}
+
+/* Leaves the corner to the lung. */
+#bubble {
+  align-self: flex-start;
+  width: min(380px, calc(100% - 24px - 66px));
+  margin-left: 12px;
+}
+
 .bubble {
   position: relative;
   box-sizing: border-box;
@@ -168,7 +195,7 @@ button:focus-visible {
   outline: 4px solid var(--paper);
 }
 
-button:active {
+button:active:not(#more) {
   transform: scale(0.95);
 }
 
@@ -553,6 +580,7 @@ button.nudge {
   }
 
   #bubble {
+    margin-left: 0;
     width: min(340px, 27vw);
   }
 
@@ -622,7 +650,7 @@ button.nudge {
   #stamp:not([hidden]) {
     top: calc(env(safe-area-inset-top) + 12px);
     left: calc(env(safe-area-inset-left) + 234px);
-    right: calc(env(safe-area-inset-right) + 12px);
+    right: calc(env(safe-area-inset-right) + 80px);
     font-size: 23px;
   }
 

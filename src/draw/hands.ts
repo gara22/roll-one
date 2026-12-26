@@ -134,8 +134,8 @@ export function drawOpenHands(ink: Ink, { hands, colours }: Character, width: nu
   for (const side of [-1, 1] as const) drawOpenHand(ink, hands, { x: width / 2 + side * 1.2 * size, y }, size, side, height)
 }
 
-/** The back of an open hand, with the fingers up. */
-function drawOpenHand(ink: Ink, look: HandLook, middle: Point, size: number, side: Side, floor: number) {
+/** The back of an open hand, with the fingers up. While it drums on the table, `drum` is the time in seconds. */
+export function drawOpenHand(ink: Ink, look: HandLook, middle: Point, size: number, side: Side, floor: number, drum: number | null = null) {
   const at = (x: number, y: number): Point => ({ x: middle.x + side * x * size, y: middle.y + y * size })
   const drop = Math.max(4, (floor - middle.y) / size + 1)
   /** The middle of the arm, `down` hand sizes below the hand. */
@@ -152,7 +152,8 @@ function drawOpenHand(ink: Ink, look: HandLook, middle: Point, size: number, sid
     [0.49, 0.4],
   ] as const
   fingers.forEach(([x, length], i) => {
-    const tip = at(x * 1.12, -0.05 - length)
+    const lifted = drum === null ? 0 : Math.max(0, Math.sin(drum * 11 + i * 0.9))
+    const tip = at(x * 1.12, -0.05 - length * (1 - lifted * 0.35))
     ink.limb([at(x, 0.5), tip], 0.27 * size, look.skin)
     // The two fingers that hold the cigarette.
     if (i < 2) ink.line([tip, { x: tip.x, y: tip.y + 0.12 * size }], 0.24 * size, look.stain)

@@ -47,8 +47,13 @@ export class View {
   height = 1
   /** How far the head is tipped back, from 0 (looking at the table) to 1 (at the ceiling or the sky). */
   tip = 0
-  /** How far the head sways aside, in units. The pictures reach up to `MOST_SWAY` either way. */
+  /**
+   * How far the head sways aside, in units: what that does to the table, and to the Place behind it.
+   * They differ because the table stands still under a finger. The pictures reach up to `MOST_SWAY`
+   * either way.
+   */
   sway = 0
+  swayBehind = 0
   /** A shake of the head, in units, up to 9 each way. It uses the same spare room as `sway`. */
   jolt: Point = { x: 0, y: 0 }
   private base = 1
@@ -91,8 +96,9 @@ export class View {
   layer(depth: number): Placement {
     const eye = project(this.camera.x, this.camera.y, 0)
     const scale = this.base * mix(1, this.camera.zoom, depth)
+    const sway = depth === 1 ? this.sway : this.swayBehind
     return {
-      x: this.centre.x - (HOME.x + (eye.x - HOME.x + this.sway) * depth - this.jolt.x) * scale,
+      x: this.centre.x - (HOME.x + (eye.x - HOME.x + sway) * depth - this.jolt.x) * scale,
       y: this.centre.y - (HOME.y + (eye.y - HOME.y) * depth - this.jolt.y) * scale + this.tip * TIP * depth * this.height,
       scale,
     }

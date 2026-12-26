@@ -69,6 +69,7 @@ export class Effects {
     }
     if (event === 'puff') this.blow(mouth.drinking.mustLetGo ? 12 : 5, 0.8)
     if (event === 'burp') this.shake = Math.max(this.shake, 0.6)
+    if (event === 'drunkHiccup') this.shake = Math.max(this.shake, 0.35)
     if (event === 'burntFingers') this.shake = 0.7
     if (event === 'splash')
       for (let i = 0; i < 22; i++)
@@ -82,7 +83,8 @@ export class Effects {
         this.bits.push({ x: tip.x + between(-8, 8) * u, y: tip.y, vx: between(-40, 40) * u, vy: between(-60, 60) * u, angle: 0, ash: true, age: 0 })
   }
 
-  update(mouth: Mouth, time: number, dt: number) {
+  /** `touching` says whether a finger is on the table, which must not shake then. */
+  update(mouth: Mouth, time: number, dt: number, touching: boolean) {
     const { closeUp: u, height } = this.view
     const { smoking, drinking } = mouth
     const { tip, leaks } = this.scene
@@ -102,7 +104,7 @@ export class Effects {
     if (mouth.strain > 0.7) this.shake = Math.max(this.shake, (mouth.strain - 0.7) * 0.6)
     this.shake = Math.max(0, this.shake - dt * 1.6)
     const far = this.calm.matches ? 0 : this.shake * 9
-    this.view.jolt = { x: between(-far, far), y: between(-far, far) }
+    if (!touching) this.view.jolt = { x: between(-far, far), y: between(-far, far) }
 
     for (const list of [this.puffs, this.bits, this.drops])
       for (const thing of list) {

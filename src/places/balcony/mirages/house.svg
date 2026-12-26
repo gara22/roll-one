@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90" viewBox="-30 -90 60 90">
+<title>A house, awake</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="-11" cy="-70" r="10" fill="#ffcf4a"/>
+<circle cx="12" cy="-72" r="12" fill="#ffcf4a"/>
+<circle cx="-7" cy="-68" r="4" fill="#2b0f0a" stroke="none"/>
+<circle cx="8" cy="-69" r="4.500" fill="#2b0f0a" stroke="none"/>
+<path d="M-20 -50q20 9 42 -1q-4 25 -21 25q-17 0 -21 -24z" fill="#ff9d5c"/>
+<path d="M-7 -45v8h7v-8M9 -46v7h6v-8" fill="#fff8ea" stroke-width="2"/>
+</g>
+</svg>
