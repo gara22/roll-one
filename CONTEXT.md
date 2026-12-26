@@ -16,6 +16,10 @@ _Avoid_: Smoking area, exit
 The person the player chooses to be, after choosing a Place. Each has their own look, voice and Bag, and can go to any Place.
 _Avoid_: Avatar, player, skin
 
+**Portrait**:
+The cartoon face of a Character, shown when choosing one and beside what they say. In the scene itself only their hands and sleeves are seen.
+_Avoid_: Avatar, photo, icon
+
 **Bag**:
 The rolling supplies a Character has with them, from which the player chooses before Rolling. Contents differ per Character.
 _Avoid_: Inventory, backpack
