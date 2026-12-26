@@ -51,7 +51,7 @@ body {
   bottom: calc(env(safe-area-inset-bottom) + 18px);
 }
 
-#bubble {
+.bubble {
   position: relative;
   box-sizing: border-box;
   width: min(380px, calc(100% - 24px));
@@ -67,7 +67,7 @@ body {
   visibility: hidden;
 }
 
-#bubble::after {
+.bubble::after {
   content: '';
   position: absolute;
   left: 44px;
@@ -80,7 +80,7 @@ body {
   transform: rotate(45deg) skew(12deg, 12deg);
 }
 
-#speaker {
+.speaker {
   display: block;
   color: #a63a22;
   font-size: 14px;
@@ -186,6 +186,181 @@ button.nudge {
 
 #after button {
   padding: 0 16px;
+}
+
+/* The open Bag: three pockets with items to pick from. */
+#bag {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px)
+    calc(env(safe-area-inset-left) + 12px);
+  background: var(--bag);
+}
+
+#bag.leaving {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+#bag header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+#contents {
+  margin: 0;
+  color: var(--yellow);
+  font: 400 32px/1.1 'Titan One', system-ui, sans-serif;
+  text-align: center;
+}
+
+/* Room for two lines, so that nothing moves when the Character says more. */
+#bag .bubble {
+  width: min(420px, 100%);
+  min-height: 90px;
+  margin-bottom: 6px;
+}
+
+#slots {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.slot {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 11px 11px;
+  border: 3.5px solid var(--ink);
+  border-radius: 10px 10px 24px 24px;
+  background: var(--pocket);
+  position: relative;
+  isolation: isolate;
+}
+
+/* The stitches, behind everything in the pocket. */
+.slot::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px;
+  border: 2.5px dashed var(--stitches);
+  border-radius: 7px 7px 20px 20px;
+}
+
+.slot p {
+  align-self: center;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  margin: 0 0 3px;
+  padding: 0 12px 1px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot p b,
+#lighter b {
+  color: var(--yellow);
+}
+
+.items {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--upright), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+  min-height: 0;
+}
+
+.items label {
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  place-self: center;
+  width: 100%;
+  max-width: 230px;
+  height: 100%;
+  max-height: 210px;
+  box-sizing: border-box;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.items label:has(:checked) {
+  border-color: var(--ink);
+  background: var(--yellow);
+}
+
+.items label:has(:focus-visible) {
+  outline: 4px solid var(--paper);
+}
+
+.items input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.items canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#bag footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+#lighter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--paper);
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+#lighter b {
+  display: block;
+}
+
+#lighter canvas {
+  flex: none;
+  width: 46px;
+  height: 54px;
+}
+
+#go {
+  flex: none;
+  padding: 0 20px;
 }
 
 /* The two choices that start the game: full-screen pictures on top of everything. */
@@ -359,6 +534,19 @@ button.nudge {
     min-height: 0;
   }
 
+  #slots {
+    flex-direction: row;
+  }
+
+  .items {
+    grid-template-columns: repeat(var(--sideways), minmax(0, 1fr));
+  }
+
+  #bag footer {
+    justify-content: center;
+    gap: 40px;
+  }
+
   #top {
     align-items: flex-start;
     left: calc(env(safe-area-inset-left) + 12px);
@@ -379,12 +567,33 @@ button.nudge {
 }
 
 @media (max-width: 359px) {
+  #go {
+    padding: 0 12px;
+    font-size: 17px;
+  }
+
   .card .label {
     font-size: 15px;
   }
 
   #stamp {
     font-size: 21px;
+  }
+}
+
+/* A short phone held upright. */
+@media (max-height: 640px) and (orientation: portrait) {
+  #bag {
+    gap: 6px;
+  }
+
+  #contents {
+    font-size: 24px;
+  }
+
+  #bag .bubble {
+    min-height: 82px;
+    font-size: 16px;
   }
 }
 
@@ -417,6 +626,32 @@ button.nudge {
     font-size: 23px;
   }
 
+  #bag {
+    gap: 6px;
+    padding-block: 6px;
+  }
+
+  #bag header {
+    flex-direction: row;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  #contents {
+    font-size: 26px;
+  }
+
+  #bag .bubble {
+    width: min(460px, 60%);
+    min-height: 0;
+    margin: 0;
+    padding-block: 3px 5px;
+  }
+
+  #bag .bubble::after {
+    display: none;
+  }
+
   #choice header {
     display: flex;
     justify-content: center;
@@ -443,6 +678,7 @@ button.nudge {
   }
 
   .card,
+  #bag.leaving,
   #choice.leaving {
     transition: none;
   }

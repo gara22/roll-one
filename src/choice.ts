@@ -56,17 +56,9 @@ export class Choice {
 
   /** Call every frame while open. `time` is in seconds. */
   draw(time: number) {
-    const ratio = Math.min(2, window.devicePixelRatio)
     for (const { ink, character } of this.hands) {
-      const { canvas } = ink.ctx
-      const { clientWidth, clientHeight } = canvas
-      if (!clientWidth || !clientHeight) continue
-      const width = Math.round(clientWidth * ratio)
-      const height = Math.round(clientHeight * ratio)
-      if (canvas.width !== width) canvas.width = width
-      if (canvas.height !== height) canvas.height = height
-      ink.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      drawOpenHands(ink, character, clientWidth, clientHeight, time)
+      const size = ink.fit()
+      if (size) drawOpenHands(ink, character, size.width, size.height, time)
     }
   }
 

@@ -11,7 +11,7 @@ import {
   SHEET_START,
 } from './layout'
 
-/** `fill` covers both the filter and the tobacco, which can be added in any order. */
+/** `fill` covers both the filter, if there is one, and the tobacco. They can be added in any order. */
 export type Step = 'paper' | 'fill' | 'roll' | 'lick' | 'done'
 
 export type RollingEvent =
@@ -56,6 +56,8 @@ const MAX_RIPS = 4
  * units and knows nothing about the screen.
  */
 export class Rolling {
+  /** Without a filter, all of `fill` is about the tobacco. */
+  readonly hasFilter: boolean
   step: Step = 'paper'
   /** What the finger is doing now, or null when it does nothing. */
   grip: Grip | null = null
@@ -97,12 +99,13 @@ export class Rolling {
   /** Spit is not spread evenly either. */
   private readonly spit = Array.from({ length: SLICES }, (_, i) => 1 + 0.2 * Math.sin(i * 1.3) + 0.3 * Math.sin(i * 0.55 + 2))
 
-  constructor(emit: (event: RollingEvent) => void) {
+  constructor(hasFilter: boolean, emit: (event: RollingEvent) => void) {
+    this.hasFilter = hasFilter
     this.emit = emit
   }
 
   get filterIsIn() {
-    return isOnPaper(this.filter)
+    return this.hasFilter && isOnPaper(this.filter)
   }
 
   /** Whether there is enough tobacco to go on to rolling. */
@@ -145,7 +148,8 @@ export class Rolling {
     if (this.step === 'paper') this.grip = 'paper'
     if (this.step === 'fill') {
       const reach = this.filterIsIn ? 18 : 44
-      this.grip = Math.hypot(at.x - this.filter.x, at.y - this.filter.y) < reach ? 'filter' : 'sprinkle'
+      const touchesFilter = this.hasFilter && Math.hypot(at.x - this.filter.x, at.y - this.filter.y) < reach
+      this.grip = touchesFilter ? 'filter' : 'sprinkle'
       if (this.grip === 'filter') this.emit('filterUp')
     }
     if (this.step === 'roll') this.grip = 'roll'

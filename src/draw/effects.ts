@@ -35,7 +35,6 @@ interface Word extends Point {
 }
 
 const MOST_PUFFS = 150
-const STRAND = '#7a4419'
 
 /** The loud part: smoke, ash, splashes, big words and shaking. All in screen pixels. */
 export class Effects {
@@ -132,18 +131,18 @@ export class Effects {
     this.clouds(false)
   }
 
-  /** Everything right in front of the eyes. */
-  drawFront(mouth: Mouth) {
+  /** Everything right in front of the eyes. `strand` is the colour of the tobacco that gets spat out. */
+  drawFront(mouth: Mouth, strand: string) {
     const { ink, view } = this
     const { ctx } = ink
     const u = view.closeUp
     for (let i = 0; i < (mouth.smoking?.crumbs ?? 0); i++) {
       const { x, y, angle } = this.crumb(i)
-      ink.strand(x, y, angle, 20 * u, STRAND, 4 * u)
+      ink.strand(x, y, angle, 20 * u, strand, 4 * u)
     }
     for (const { x, y, ash, angle } of this.bits)
       if (ash) ink.shape(() => ctx.arc(x, y, 3.5 * u, 0, 7), '#b5b0b8', 1.5)
-      else ink.strand(x, y, angle, 20 * u, STRAND, 4 * u)
+      else ink.strand(x, y, angle, 20 * u, strand, 4 * u)
     this.clouds(true)
     for (const { x, y, size, age } of this.drops) {
       ctx.globalAlpha = clamp((4 - age) * 0.8, 0, 1)

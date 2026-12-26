@@ -20,6 +20,20 @@ export class Ink {
     this.ctx.lineCap = this.ctx.lineJoin = 'round'
   }
 
+  /** Matches a canvas on the page to its size there. Returns that size, or null while it has none. */
+  fit() {
+    const { canvas } = this.ctx
+    const { clientWidth, clientHeight } = canvas
+    if (!clientWidth || !clientHeight) return null
+    const ratio = Math.min(2, window.devicePixelRatio)
+    const width = Math.round(clientWidth * ratio)
+    const height = Math.round(clientHeight * ratio)
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    return { width: clientWidth, height: clientHeight }
+  }
+
   /** Moves a point a little, differently a few times a second. */
   wobble(point: Point, seed: number, amount = 1): Point {
     return {

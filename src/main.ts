@@ -1,6 +1,7 @@
 import '@fontsource/titan-one/400.css'
 import '@fontsource/nunito/700.css'
 import './style.css'
+import { BagScreen } from './bag'
 import { type Character, VETERAN } from './character'
 import { Choice } from './choice'
 import { Backdrop } from './draw/backdrop'
@@ -20,7 +21,7 @@ import { Pointer } from './pointer'
 import { currentLesson, Teacher } from './rolling/lesson'
 import { Rolling } from './rolling/rolling'
 import { Sound } from './sound'
-import { PLAIN_SUPPLIES } from './supplies'
+import type { Supplies } from './supplies'
 import { MOVE_WORDS } from './texts'
 import { giveVerdict, type Verdict } from './verdict/verdict'
 import { MOST_SWAY, View } from './view'
@@ -41,7 +42,6 @@ const ink = new Ink(canvas.getContext('2d')!)
 const ghostCanvas = document.createElement('canvas')
 const ghostInk = new Ink(ghostCanvas.getContext('2d')!)
 
-const supplies = PLAIN_SUPPLIES
 const view = new View()
 // For whoever draws a Place: ?tip=1 looks up, ?sway=40 leans aside.
 const look = new URLSearchParams(location.search)
@@ -52,19 +52,20 @@ const sound = new Sound()
 
 /** Sits the Character down in the Place with a full beer. All of this is made anew for each choice. */
 function sitDown(place: Place, character: Character) {
-  const scene = new RollingScene(ink, view, character, supplies)
-  const mouthScene = new MouthScene(ink, view, character, supplies)
+  const mouthScene = new MouthScene(ink, view, character)
   const effects = new Effects(ink, view, mouthScene)
   const mouth: Mouth = new Mouth((event) => {
     sound.playMouth(event)
     effects.play(event, mouth)
   })
-  return { place, character, scene, mouthScene, effects, mouth }
+  return { place, character, mouthScene, effects, mouth }
 }
 
 // Out of sight behind the choices until the player has made them.
 let table = sitDown(PLACES.pub!, VETERAN)
-let rolling = new Rolling((event) => sound.play(event))
+let supplies: Supplies = { paper: VETERAN.bag.papers[0]!, filter: null, tobacco: VETERAN.bag.tobaccos[0]! }
+let scene = new RollingScene(ink, view, VETERAN, supplies)
+let rolling = new Rolling(false, (event) => sound.play(event))
 let teacher = new Teacher(true)
 /** The holds the player has found out about. */
 const tried = new Set<Hold>()
@@ -84,12 +85,14 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, again: rollAnother, leave: chooseAgain })
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, again: openBag, leave: chooseAgain })
 const choice = new Choice(() => sound.choose(), begin)
+const bag = new BagScreen(() => sound.choose())
 
 /** What the player is doing. The Verdict is given while `finished`, before anything can be lit. */
-function phase(): 'choosing' | 'rolling' | 'finished' | 'smoking' | 'over' {
+function phase(): 'choosing' | 'packing' | 'rolling' | 'finished' | 'smoking' | 'over' {
   if (choice.open) return 'choosing'
+  if (bag.open) return 'packing'
   const { mouth } = table
   if (mouth.smoking) return mouth.smoking.over === null ? 'smoking' : 'over'
   return rolling.cigarette ? 'finished' : 'rolling'
@@ -118,19 +121,29 @@ function chooseAgain() {
   choice.start()
 }
 
-/** The choices are made, and the first cigarette there begins. */
+/** The choices are made, and the Bag opens for the first cigarette there. */
 function begin(place: Place, character: Character) {
   table = sitDown(place, character)
   backdrop.show(place)
-  overlay.speakAs(character.name)
-  rollAnother()
+  openBag()
 }
 
-function rollAnother() {
+/** Before each cigarette the player picks what it is rolled from. */
+function openBag() {
+  holds.releaseAll()
+  sound.hush()
+  overlay.speakAs(null)
+  bag.start(table.character, rollFrom)
+}
+
+function rollFrom(picked: Supplies) {
+  supplies = picked
+  scene = new RollingScene(ink, view, table.character, supplies)
+  overlay.speakAs(table.character.name)
   const { lift } = rolling
   // The first cigarette ever is the one to learn on.
   teacher = new Teacher(!hasRolled)
-  rolling = new Rolling((event) => sound.play(event))
+  rolling = new Rolling(supplies.filter !== null, (event) => sound.play(event))
   rolling.lift = lift
   table.mouth.putOut()
   holds.releaseAll()
@@ -167,7 +180,7 @@ const holds = new Holds(canvas, (hold, by) => {
   sound.unlock()
   const now = phase()
   // Beer goes with everything but Rolling, when touching the screen means handling paper.
-  if (hold === 'drink') return now !== 'rolling' && now !== 'choosing'
+  if (hold === 'drink') return now !== 'rolling' && now !== 'choosing' && now !== 'packing'
   // Before it is lit, a finger or the mouse waves the cigarette about.
   if (now === 'finished' && by === 'key') lightUp()
   return phase() === 'smoking'
@@ -245,7 +258,7 @@ function drawGhost() {
   ghostInk.ctx.clearRect(0, 0, width, height)
   ghostInk.ctx.restore()
   ghostInk.begin(view.unit, time)
-  ink.ctx.globalAlpha = table.scene.drawGhost(ghostInk, rolling, lesson, teacher.idle)
+  ink.ctx.globalAlpha = scene.drawGhost(ghostInk, rolling, lesson, teacher.idle)
   ink.ctx.drawImage(ghostCanvas, 0, 0, view.width, view.height)
   ink.ctx.globalAlpha = 1
 }
@@ -259,7 +272,8 @@ function frame(now: number) {
   time += dt
   requestAnimationFrame(frame)
   if (choice.open) return choice.draw(time)
-  const { place, scene, mouthScene, effects, mouth } = table
+  if (bag.open) return bag.draw(time)
+  const { place, mouthScene, effects, mouth } = table
 
   const stepBefore = rolling.step
   const travelled = followFinger(dt, elapsed)
@@ -295,9 +309,9 @@ function frame(now: number) {
   scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
   effects.drawBehind()
   mouthScene.drawGlass(mouth, place.beer, time)
-  if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, held, Math.sin(time * 13) * swing, time, dt)
+  if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, supplies, held, Math.sin(time * 13) * swing, time, dt)
   drawGhost()
-  effects.drawFront(mouth)
+  effects.drawFront(mouth, supplies.tobacco.strands[0]!)
   mouthScene.drawFace(mouth)
   drawHoldIcons(smokes, drinks)
   effects.drawWords()

@@ -9,6 +9,12 @@ export const TEXTS = {
   chooseAgain: 'Más hely, más ember',
   choosePlace: 'Hol ülünk le?',
   chooseCharacter: 'Ki sodor?',
+  chooseItems: 'Miből sodorsz?',
+  slots: { paper: 'Papír', filter: 'Filter', tobacco: 'Dohány' },
+  noFilter: 'nem kell',
+  lighter: 'Öngyújtó',
+  /** The button that closes the Bag. */
+  useItems: 'Ezekből sodrok',
   /** On the Place and the Character of last time. */
   chosenLast: 'Múltkor ez volt',
   /** Small print above the title on the stamp. */

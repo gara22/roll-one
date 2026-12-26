@@ -105,7 +105,9 @@ export function judge(cigarette: Cigarette): Title {
 export function giveVerdict(cigarette: Cigarette, character: Character, supplies: Supplies, random = Math.random): Verdict {
   const { name, comments } = character
   const title = judge(cigarette)
-  const aboutItems = remarkableItems(supplies).flatMap((item) => comments.items[item] ?? [])
+  // A filter that was never put in is nothing to talk about.
+  const used = cigarette.filter ? supplies : { ...supplies, filter: null }
+  const aboutItems = remarkableItems(used).flatMap((item) => comments.items[item] ?? [])
   const aboutItem = random() < ABOUT_ITEM ? aboutItems[Math.floor(random() * aboutItems.length)] : undefined
   return { title: TITLES[title], comment: aboutItem ?? comments.titles[title], character: name }
 }

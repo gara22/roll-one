@@ -39,15 +39,13 @@ export class MouthScene {
   private readonly ink: Ink
   private readonly view: View
   private readonly character: Character
-  private readonly supplies: Supplies
   /** From 0, held up to be looked at, to 1, held low and out of the way. */
   private lowered = 0
 
-  constructor(ink: Ink, view: View, character: Character, supplies: Supplies) {
+  constructor(ink: Ink, view: View, character: Character) {
     this.ink = ink
     this.view = view
     this.character = character
-    this.supplies = supplies
   }
 
   /** The glass while nobody holds it. It belongs to the table, so draw it with the other things there. */
@@ -62,8 +60,8 @@ export class MouthScene {
   }
 
   /** `held` is where the player holds the finished cigarette up, in units from the middle. */
-  drawCigarette(mouth: Mouth, cigarette: Cigarette, held: Point, swing: number, time: number, dt: number) {
-    const { ink, view, character, supplies } = this
+  drawCigarette(mouth: Mouth, cigarette: Cigarette, supplies: Supplies, held: Point, swing: number, time: number, dt: number) {
+    const { ink, view, character } = this
     const { smoking } = mouth
     this.tip = null
     this.leaks = []

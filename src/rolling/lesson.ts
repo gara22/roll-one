@@ -14,7 +14,7 @@ const STUCK = 7
 export function currentLesson(rolling: Rolling): Lesson | null {
   switch (rolling.step) {
     case 'fill':
-      return rolling.filterIsIn || rolling.strands.length > 3 || rolling.grip === 'sprinkle' ? 'tobacco' : 'filter'
+      return !rolling.hasFilter || rolling.filterIsIn || rolling.strands.length > 3 || rolling.grip === 'sprinkle' ? 'tobacco' : 'filter'
     case 'done':
       return null
     default:

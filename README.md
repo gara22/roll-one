@@ -18,14 +18,16 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
 - `src/rolling/`: the rules of Rolling, in table units, without drawing or input.
 - `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
-- `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones.
+- `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones, and the last items from each Bag.
+- `src/bag.ts`: the open Bag, where the player picks paper, filter and tobacco before each cigarette.
 - `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
 - `src/verdict/`: the Verdict. `verdict.ts` has the rules and `comments.ts` all its Hungarian titles and comments.
 - `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
 - `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code.
-- `src/supplies.ts`, `src/texts.ts`: looks and Hungarian text, as data.
+- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
+- `src/texts.ts`: the other Hungarian text.
 
 ## Places
 
