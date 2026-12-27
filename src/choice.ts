@@ -1,6 +1,4 @@
 import { type Character, CHARACTERS } from './character'
-import { drawOpenHands } from './draw/hands'
-import { Ink } from './draw/ink'
 import { recall, remember } from './memory'
 import { PLACES } from './places'
 import type { Place } from './places/place'
@@ -31,8 +29,6 @@ export class Choice {
   private readonly cards = document.getElementById('cards')!
   private readonly onTap: () => void
   private readonly onChosen: (place: Place, character: Character) => void
-  /** The pictures that are drawn in code, which move a little. */
-  private hands: { ink: Ink; character: Character }[] = []
 
   constructor(onTap: () => void, onChosen: (place: Place, character: Character) => void) {
     this.onTap = onTap
@@ -54,19 +50,10 @@ export class Choice {
     })
   }
 
-  /** Call every frame while open. `time` is in seconds. */
-  draw(time: number) {
-    for (const { ink, character } of this.hands) {
-      const size = ink.fit()
-      if (size) drawOpenHands(ink, character, size.width, size.height, time)
-    }
-  }
-
   /** Shows one card for each of `options` and marks the one chosen last time. */
   private ask<T>(key: string, question: string, options: Record<string, T>, toCard: (option: T) => Card, onPick: (option: T) => void) {
     const last = recall(key)
     const shownAt = performance.now()
-    this.hands = []
     this.question.textContent = question
     this.cards.classList.remove('chosen')
     this.cards.style.setProperty('--cards', String(Object.keys(options).length))
@@ -127,25 +114,18 @@ export class Choice {
     }
   }
 
-  private characterCard(character: Character): Card {
-    const { name, about, portrait, colours } = character
+  private characterCard({ name, about, portrait, colours }: Character): Card {
     return {
       name,
       about,
-      picture: (into) => {
-        if (portrait) {
-          into.classList.add('face')
-          into.style.setProperty('--one', colours[0])
-          into.style.setProperty('--other', colours[1])
-          const image = new Image()
-          image.alt = ''
-          image.src = portrait.faces.everyday
-          into.append(image)
-          return
-        }
-        const canvas = document.createElement('canvas')
-        into.append(canvas)
-        this.hands.push({ ink: new Ink(canvas.getContext('2d')!), character })
+      picture(into) {
+        into.classList.add('face')
+        into.style.setProperty('--one', colours[0])
+        into.style.setProperty('--other', colours[1])
+        const image = new Image()
+        image.alt = ''
+        image.src = portrait.faces.everyday
+        into.append(image)
       },
     }
   }

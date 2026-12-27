@@ -74,7 +74,8 @@ body {
 /* Leaves the corner to the lung. */
 #bubble {
   align-self: flex-start;
-  width: min(380px, calc(100% - 24px - 66px));
+  width: min(380px, calc(100% - 12px - 66px - 8px - 14px - var(--portrait)));
+  min-height: var(--portrait);
   margin-left: 12px;
 }
 
@@ -122,17 +123,12 @@ body {
   margin-left: 8px;
 }
 
-#portrait:not([hidden]) + #bubble {
-  width: min(380px, calc(100% - 12px - 66px - 8px - 14px - var(--portrait)));
-  min-height: var(--portrait);
-}
-
 /* Said by the face on the left. */
-.portrait:not([hidden]) + .bubble {
+.portrait + .bubble {
   margin-left: 14px;
 }
 
-.portrait:not([hidden]) + .bubble::after {
+.portrait + .bubble::after {
   left: -11px;
   top: calc(var(--portrait) / 2 - 11px);
   bottom: auto;
@@ -613,7 +609,7 @@ button.nudge {
   transform: none;
 }
 
-.chosen .card:not(.this) > :not(.view, canvas, img) {
+.chosen .card:not(.this) > :not(.view, img) {
   visibility: hidden;
 }
 
@@ -629,14 +625,7 @@ button.nudge {
   border: 7px solid var(--yellow);
 }
 
-.card canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* Somebody with a Portrait. In a tall card they stand behind their name as if it were a counter. */
+/* A Character. In a tall card they stand behind their name as if it were a counter. */
 .card.face {
   --stripe: 34px;
   container-type: size;
@@ -801,13 +790,8 @@ button.nudge {
     margin-left: 0;
   }
 
-  #bubble,
-  #portrait:not([hidden]) + #bubble {
+  #bubble {
     width: min(340px, 27vw);
-  }
-
-  #portrait[hidden] + #bubble {
-    margin-left: 0;
   }
 
   #stamp:not([hidden]) {
@@ -856,7 +840,7 @@ button.nudge {
     --portrait: 52px;
   }
 
-  #ownerPortrait:not([hidden]) + .bubble {
+  #bag #ownerPortrait + .bubble {
     margin-left: 12px;
     padding-inline: 12px 8px;
     font-size: 15px;
@@ -866,7 +850,7 @@ button.nudge {
     margin-left: 6px;
   }
 
-  #portrait:not([hidden]) + #bubble {
+  #bubble {
     width: calc(100% - 6px - 66px - 6px - 12px - var(--portrait));
     margin-left: 12px;
     padding: 5px 10px 7px 12px;
@@ -912,7 +896,6 @@ button.nudge {
 
 @media (max-height: 480px) and (orientation: landscape) {
   #bubble {
-    width: 210px;
     font-size: 16px;
   }
 
@@ -923,13 +906,9 @@ button.nudge {
   /* Between the bubble and the edge, because the middle is too close to the bubble. */
   #stamp:not([hidden]) {
     top: calc(env(safe-area-inset-top) + 12px);
-    left: calc(env(safe-area-inset-left) + 234px);
+    left: calc(env(safe-area-inset-left) + 306px);
     right: calc(env(safe-area-inset-right) + 80px);
     font-size: 23px;
-  }
-
-  .says:has(> #portrait:not([hidden])) ~ #stamp:not([hidden]) {
-    left: calc(env(safe-area-inset-left) + 306px);
   }
 
   #now button {
@@ -954,10 +933,6 @@ button.nudge {
 
   #bag .says {
     align-self: auto;
-    width: min(460px, 60%);
-  }
-
-  #bag .says:has(> .portrait:not([hidden])) {
     width: min(540px, 68%);
   }
 
@@ -1018,20 +993,20 @@ button.nudge {
     font-size: 21px;
   }
 
-  #portrait:not([hidden]) + #bubble {
+  #bubble {
     padding: 4px 10px 6px 12px;
     font-size: 15px;
     line-height: 1.15;
   }
 
-  .says:has(> #portrait:not([hidden])) ~ #stamp:not([hidden]) {
+  #stamp:not([hidden]) {
     left: calc(env(safe-area-inset-left) + 290px);
     right: calc(env(safe-area-inset-right) + 74px);
     padding: 4px;
     font-size: 18px;
   }
 
-  .says:has(> #portrait:not([hidden])) ~ #stamp small {
+  #stamp small {
     font-size: 10px;
     letter-spacing: 0.06em;
   }

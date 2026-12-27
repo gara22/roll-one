@@ -4,7 +4,7 @@ import '@fontsource/nunito/700.css'
 import './style.css'
 import { BagScreen } from './bag'
 import { Camera } from './camera'
-import { type Character, VETERAN } from './character'
+import { type Character, CHARACTERS } from './character'
 import { Choice } from './choice'
 import { Daze } from './daze'
 import { Doorway, type DoorwayEvent } from './doorway'
@@ -118,9 +118,10 @@ let tap: string | number | null = null
 /** Seconds since the Craving became full. */
 let begging = 0
 // Out of sight behind the choices until the player has made them.
-let table = sitDown(PLACES.pub!, VETERAN)
-let supplies: Supplies = { paper: VETERAN.bag.papers[0]!, filter: null, tobacco: VETERAN.bag.tobaccos[0]! }
-let scene = new RollingScene(ink, view, VETERAN, supplies)
+const anyone = Object.values(CHARACTERS)[0]!
+let table = sitDown(Object.values(PLACES)[0]!, anyone)
+let supplies: Supplies = { paper: anyone.bag.papers[0]!, filter: null, tobacco: anyone.bag.tobaccos[0]! }
+let scene = new RollingScene(ink, view, anyone, supplies)
 let rolling = new Rolling(false, (event) => sound.play(event))
 let teacher = new Teacher(true)
 /** The holds the player has found out about. */
@@ -524,7 +525,7 @@ function frame(now: number) {
   before = now
   time += dt
   requestAnimationFrame(frame)
-  if (choice.open) return choice.draw(time)
+  if (choice.open) return
   if (bag.open) {
     // Beer wears off and the Craving grows while the player chooses, too.
     table.mouth.body.tick(dt)

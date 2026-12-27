@@ -114,7 +114,7 @@ export class RollingScene {
     drawThumb(ink, hands, hand)
   }
 
-  /** What the sheet is pulled out of: its packet, or a pocket when it has none. */
+  /** What the sheet is pulled out of. */
   private drawPacket(away: number) {
     if (this.supplies.paper.art === 'pad') {
       this.drawPad(away)
@@ -133,13 +133,6 @@ export class RollingScene {
       [view.at(PACKET.x, top, thick), view.at(right, top, thick), view.at(right, near, thick), view.at(PACKET.x, near, thick)],
       colour,
     )
-    if (name === null) {
-      ctx.setLineDash([9 * ink.unit, 7 * ink.unit])
-      const seam = [[PACKET.x + 14, near - 4], [PACKET.x + 14, top + 12], [right - 14, top + 12], [right - 14, near - 4]] as const
-      ink.line(seam.map(([x, y]) => view.at(x, y, thick)), 2.6 * ink.unit, print)
-      ctx.setLineDash([])
-      return
-    }
     if (packet.front) drawPrimusLines(ink, (across, down) => view.at(PACKET.x + across * PACKET.width, top + down * PACKET.depth, thick))
     const middle = view.at(PACKET.x + PACKET.width / 2, top + PACKET.depth / 2, thick)
     ctx.save()
@@ -154,7 +147,7 @@ export class RollingScene {
     ctx.textBaseline = 'middle'
     ctx.fillStyle = print
     ctx.font = '46px "Titan One", system-ui, sans-serif'
-    ctx.fillText(name, 0, small ? -9 : 3)
+    ctx.fillText(name ?? '', 0, small ? -9 : 3)
     if (small) {
       ctx.font = '17px "Titan One", system-ui, sans-serif'
       ctx.fillText(small, 0, 26)

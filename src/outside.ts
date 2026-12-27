@@ -5,7 +5,7 @@ export type OutsideEvent = 'vehicle' | 'companyExhales'
 
 /** Seconds between two vehicles, and before the first one. */
 const TRAFFIC = { first: 1.6, pause: [3, 9] as const }
-/** How far out of sight vehicles appear and disappear, in units. The longest ones are 800 long. */
+/** How far out of sight vehicles appear and disappear, in units. That hides anything up to 840 long. */
 const BEYOND = 420
 /** Seconds between two inhales of whoever else smokes there, and how long one takes. */
 const INHALES = { pause: [4, 8] as const, for: 1.5 }
