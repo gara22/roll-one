@@ -10,6 +10,7 @@ import { drawFilterShape, drawTobaccoThrough } from './cigarette'
 import { drawFingers, drawPointing, drawThumb, type Side } from './hands'
 import { INK, type Ink } from './ink'
 import { drawPaperMarks, drawSheetMarks } from './paper'
+import { drawPrimusFront } from './primus'
 
 const RIGHT = PAPER.x + PAPER.width
 const SLICE = PAPER.width / SLICES
@@ -122,7 +123,7 @@ export class RollingScene {
     }
     const { ink, view } = this
     const { ctx } = ink
-    const { colour, side, name, small, ink: print } = this.supplies.paper.packet
+    const { colour, side, name, small, ink: print, emblem } = this.supplies.paper.packet
     const top = PACKET.y - away
     const near = top + PACKET.depth
     const right = PACKET.x + PACKET.width
@@ -142,7 +143,14 @@ export class RollingScene {
     const middle = view.at(PACKET.x + PACKET.width / 2, top + PACKET.depth / 2, thick)
     ctx.save()
     ctx.translate(middle.x, middle.y)
-    ctx.scale(middle.scale, middle.scale * 0.8)
+    ctx.scale(middle.scale, middle.scale * (emblem ? 1 : 0.8))
+    if (emblem) {
+      // It lies flat, so less of its height is seen.
+      const height = (view.at(200, near, thick).y - view.at(200, top, thick).y) / middle.scale
+      drawPrimusFront(ctx, PACKET.width - 22, height, name, small ?? '')
+      ctx.restore()
+      return
+    }
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = print

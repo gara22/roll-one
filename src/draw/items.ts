@@ -3,6 +3,7 @@ import type { Filter, Lighter, Paper, Tobacco } from '../supplies'
 import { drawFilterShape } from './cigarette'
 import type { Ink } from './ink'
 import { drawSheetMarks } from './paper'
+import { drawPrimusFront } from './primus'
 
 /*
  * The items as they lie in the Bag. Each is drawn around the origin, within 50 units each way; `u` is
@@ -43,6 +44,7 @@ export function drawPaperItem(ink: Ink, paper: Paper, u: number) {
       ink.line(points([[-34, 30], [34, 30]], u), 3 * u, paper.glue)
       ink.shape(() => ctx.roundRect(-46 * u, -28 * u, 92 * u, 46 * u, 4 * u), packet.side, 3)
       ink.shape(() => ctx.roundRect(-46 * u, -32 * u, 92 * u, 44 * u, 4 * u), packet.colour, 3)
+      if (packet.emblem) return ink.inside({ x: 0, y: -10 * u }, 0, () => drawPrimusFront(ctx, 90 * u, 42 * u, packet.name ?? '', packet.small ?? ''))
       label(ink, packet.name ?? '', 0, (packet.small ? -14 : -9) * u, 25 * u, 82 * u, packet.ink)
       if (packet.small) label(ink, packet.small, 0, 4 * u, 9 * u, 84 * u, packet.ink)
     })
