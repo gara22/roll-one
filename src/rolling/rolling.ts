@@ -86,6 +86,8 @@ export class Rolling {
   /** How far each end is rolled up, from 0 to 1. */
   rolledLeft = 0
   rolledRight = 0
+  /** How far the filter has gone into the end of the roll, from 0 to 1. It stays there when the player rolls back. */
+  filterTaken = 0
   /** Brief flattening under the finger. */
   squash = 0
   /** 0 before the seam closes, then runs to 1. */
@@ -327,6 +329,7 @@ export class Rolling {
     const follow = ease(30, dt)
     this.rolledLeft += (this.targetLeft - this.rolledLeft) * follow
     this.rolledRight += (this.targetRight - this.rolledRight) * follow
+    if (this.filterIsIn) this.filterTaken = Math.max(this.filterTaken, clamp((this.filter.y + 2 - this.rollY(0)) / 25, 0, 1))
     if (Math.max(this.rolledLeft, this.rolledRight) < 0.985) return
     this.emit('rolled')
     this.goTo('lick')

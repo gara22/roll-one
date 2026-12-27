@@ -292,7 +292,7 @@ export class RollingScene {
     ctx.clip()
     if (!closing) {
       this.strands(rolling.strands)
-      if (rolling.filterIsIn) this.drawFilter(rolling, 1.1)
+      if (rolling.filterIsIn && !rolling.filterTaken) this.drawFilter(rolling, 1.1)
     }
     ctx.restore()
 
@@ -302,12 +302,12 @@ export class RollingScene {
       for (let j = 0; j < 7; j++)
         this.strand({ ...end, x: end.x + (i ? 4 : -4) * end.scale, y: end.y + Math.sin(j * 2.4 + turn) * end.radius * 0.7 }, Math.sin(j * 4 + turn) * 0.6, 14, j)
     }
-    // Once the roll has gone over the filter, its end sticks out.
+    // Once the roll has gone over the filter, its end sticks out, and stays out.
     const { filter } = rolling
     const item = this.supplies.filter
     if (item && rolling.filterIsIn && filter.x < FILTER_EDGE) {
       const end = tube[0]!
-      const out = clamp((filter.y + 10 - near(0)) / 25, 0, 1)
+      const out = rolling.filterTaken
       if (out) ink.inside({ x: end.x + (6 - 16 * out) * end.scale, y: end.y }, filter.angle, () => drawFilterShape(ink, item, end.scale, Math.max(8, end.radius / end.scale)))
     }
     const upper = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y - slice.radius }, i, 0.15))
