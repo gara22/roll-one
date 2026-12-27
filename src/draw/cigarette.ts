@@ -6,7 +6,18 @@ import { beside, drawPaperMarks, type Slice } from './paper'
 
 /** Flaws are drawn this much worse than they are. */
 const EXAGGERATION = 1.5
-const SLICE_LENGTH = 5.7
+const SLICE_LENGTH = 3.8
+/** How long the paper of a finished cigarette is, in units. */
+export const LENGTH = SLICE_LENGTH * SLICES
+/** How far the filter sticks out of it, and how far it reaches in. */
+export const FILTER_OUT = 40
+const FILTER_IN = 6
+/** Unevenness and a cone that nobody would see on a well rolled one, so it comes out as straight as from a packet. */
+const HARDLY_UNEVEN = 1.6
+const HARDLY_CONE = 0.08
+
+/** What is left of a flaw after taking away what is too small to see. */
+const beyond = (value: number, unseen: number) => Math.sign(value) * Math.max(0, Math.abs(value) - unseen)
 
 /** One slice of the drawn cigarette. */
 export interface SpinePoint extends Slice {
@@ -17,7 +28,7 @@ export interface SpinePoint extends Slice {
 export interface CigarettePlacement {
   /** Middle of the mouth end, in pixels. */
   at: Point
-  /** Pixels per unit; the cigarette is about 285 units long. */
+  /** Pixels per unit; the paper is `LENGTH` units long, and a filter sticks out of it. */
   scale: number
   angle: number
   /** Bend from being waved about, 0 when still. */
@@ -59,12 +70,12 @@ export function traceCigarette(cigarette: Cigarette, placement: CigarettePlaceme
     const thin = clamp(1.3 - tobacco[i]!, 0, 1.3)
     const soaked = clamp(wetness[i]! - 1.8, 0, 2.5)
     const full = 5 + Math.sqrt(tobacco[i]!) * 4.6 * (1 + loose * 0.35)
-    let radius = clamp(usual + (full - usual) * EXAGGERATION + fat, 2.5, 60)
-    radius *= clamp(1 + cone * (u - 0.5) * 1.5 * EXAGGERATION, 0.25, 2.4)
+    let radius = clamp(usual + beyond(full - usual, HARDLY_UNEVEN) * EXAGGERATION + fat, 2.5, 60)
+    radius *= clamp(1 + beyond(cone, HARDLY_CONE) * (u - 0.5) * 1.5 * EXAGGERATION, 0.25, 2.4)
     if (filter) {
       if (filter.at < FILTER_END) {
         // A filter in its place keeps the mouth end in shape.
-        if (Math.abs(u - filter.at) < 0.055) radius = Math.max(radius, 10)
+        if (u < FILTER_END) radius = Math.max(radius, 10, 0.92 * usual)
       } else radius += 13 * Math.exp(-(((u - filter.at) / 0.05) ** 2))
     }
     angle += (0.001 + loose * 0.012 + thin * 0.022 + soaked * 0.02) * EXAGGERATION * (0.35 + u) * sag
@@ -114,11 +125,11 @@ export function drawCigarette(
   // Tobacco sticking out of the lit end, more of it when packed too hard.
   const squeezed = clamp(average(cigarette.packing) - 1.5, 0, 2)
   if (!burning && average(cigarette.tobacco) > 0.2)
-    for (let i = 0; i < 10 + squeezed * 14; i++) {
+    for (let i = 0; i < 4 + squeezed * 16; i++) {
       const across = noise(i) * 2 - 1
       const from = beside(lit, across * 0.8)
-      const out = (3 + squeezed * 8 * noise(i + 20)) * scale
-      strand({ x: from.x + Math.cos(lit.angle) * out, y: from.y + Math.sin(lit.angle) * out }, lit.angle + across * 0.7, 13 + squeezed * 8, i)
+      const out = (squeezed * 8 * noise(i + 20)) * scale
+      strand({ x: from.x + Math.cos(lit.angle) * out, y: from.y + Math.sin(lit.angle) * out }, lit.angle + across * 0.7, 9 + squeezed * 10, i)
     }
   // Without a filter it falls out of the mouth end.
   if (!filter)
@@ -130,27 +141,25 @@ export function drawCigarette(
   if (filter && supplies.filter && filter.at < FILTER_END) {
     const item = supplies.filter
     const crooked = Math.sin(filter.angle) * 1.1
-    ink.inside({ x: mouth.x - Math.cos(mouth.angle) * 10 * scale, y: mouth.y - Math.sin(mouth.angle) * 10 * scale }, mouth.angle + crooked, () =>
-      drawFilterShape(ink, item, scale, Math.max(8, (mouth.radius / scale) * 0.88)),
-    )
+    // As thick as the cigarette, and crooked from where it comes out.
+    ink.inside(mouth, mouth.angle + crooked, () => {
+      ink.ctx.translate((item.art === 'light' ? -10 : (FILTER_IN - FILTER_OUT) / 2) * scale, 0)
+      drawFilterShape(ink, item, scale, Math.max(8, mouth.radius / scale), FILTER_OUT + FILTER_IN)
+    })
   }
 
   if (burning) drawAsh(ink, whole, burning)
 
   // The paper, with an outline that follows every lump.
-  const upper = spine.map((slice, i) => ink.wobble(beside(slice, -1), i, 0.4))
-  const lower = spine.map((slice, i) => ink.wobble(beside(slice, 1), i + 100, 0.4))
+  const upper = spine.map((slice, i) => ink.wobble(beside(slice, -1), i, 0.12))
+  const lower = spine.map((slice, i) => ink.wobble(beside(slice, 1), i + 100, 0.12))
   const outline = [...upper, ...lower.reverse()]
   ink.polygon(outline, paper.rolled, 3.8)
   ink.ctx.save()
   ink.ctx.beginPath()
   for (const point of outline) ink.ctx.lineTo(point.x, point.y)
   ink.ctx.clip()
-  // Pencil hatching bends around the lumps.
-  for (let i = 1; i < spine.length; i++) {
-    const top = beside(spine[i]!, 0.1 + noise(i) * 0.3)
-    ink.line([top, beside(spine[Math.max(0, i - 1)]!, 0.95)], 1.5 * scale, paper.shade)
-  }
+  shadeRoll(ink, spine, paper.shade)
   drawTobaccoThrough(ink, tobacco, spine, cigarette.tobacco, scale)
   drawPaperMarks(ink, paper, spine)
   spine.forEach((slice) => {
@@ -170,7 +179,7 @@ export function drawCigarette(
   ink.ctx.restore()
 
   for (let i = 1; i < spine.length - 1; i++)
-    if (!spine[i]!.open) ink.line([beside(spine[i]!, SEAM), beside(spine[i + 1]!, SEAM)], 1.8 * scale, paper.seam)
+    if (!spine[i]!.open) ink.line([beside(spine[i]!, SEAM), beside(spine[i + 1]!, SEAM)], 1.1 * scale, paper.seam)
   for (let i = 3; i < spine.length; i += 6) {
     const slice = spine[i]!
     if (slice.soaked < 0.15) continue
@@ -194,6 +203,35 @@ export function drawCigarette(
     strand({ x: at.x + 3 * scale, y: at.y + 3 * scale }, 2.4, 11, index + 1)
   })
   if (burning) drawEmber(ink, lit, burning)
+  else if (cigarette.tobacco[SLICES - 1]! > 0.3) drawCutEnd(ink, lit, tobacco, scale)
+}
+
+/** The lit end before it is lit: tobacco, cut off straight. */
+function drawCutEnd(ink: Ink, end: SpinePoint, { strands, dark }: Tobacco, scale: number) {
+  const r = end.radius
+  ink.inside(end, end.angle, () => {
+    ink.shape(() => ink.ctx.ellipse(0, 0, 0.3 * r, r, 0, 0, 7), strands[0]!, 3)
+    for (let i = 0; i < 6; i++) ink.strand((noise(i + 5) - 0.5) * 0.3 * r, (noise(i + 15) - 0.5) * 1.4 * r, noise(i + 25) * 3, 5 * scale, i % 2 ? dark : strands[i % strands.length]!, 1.8 * scale)
+  })
+}
+
+/** The shaded underside of something rolled up. Call it clipped to the paper. */
+export function shadeRoll(ink: Ink, slices: Slice[], colour: string) {
+  const { ctx } = ink
+  ctx.globalAlpha = 0.6
+  ctx.beginPath()
+  for (const slice of slices) {
+    const { x, y } = beside(slice, 0.5)
+    ctx.lineTo(x, y)
+  }
+  for (const slice of [...slices].reverse()) {
+    const { x, y } = beside(slice, 1.1)
+    ctx.lineTo(x, y)
+  }
+  ctx.closePath()
+  ctx.fillStyle = colour
+  ctx.fill()
+  ctx.globalAlpha = 1
 }
 
 /** The grey end, still in the shape of what burnt. */
@@ -271,7 +309,7 @@ function drawBurst(ink: Ink, cigarette: Cigarette, spine: SpinePoint[], from: nu
 
 /** Tobacco showing through the paper. `amounts` holds the strands in each slice. */
 export function drawTobaccoThrough(ink: Ink, { strands, length }: Tobacco, slices: Slice[], amounts: number[], scale: number) {
-  ink.ctx.globalAlpha = 0.38
+  ink.ctx.globalAlpha = 0.05
   for (let i = 3; i < slices.length - 1; i++) {
     if (amounts[i]! < 0.3) continue
     const slice = slices[i]!
@@ -312,13 +350,13 @@ function drawBicycleLight(ink: Ink, { body, detail }: Filter, scale: number, r: 
   ink.shape(() => ctx.roundRect(-7.5 * scale, -1.12 * wide, 4.5 * scale, 2.24 * wide, 1.5 * scale), body, 2.4)
 }
 
-/** A filter lying along the x axis around the origin, 32 units long. Its left end is the mouth end. */
-export function drawFilterShape(ink: Ink, filter: Filter, scale: number, radius = 8) {
+/** A filter lying along the x axis around the origin, `length` units long. Its left end is the mouth end. */
+export function drawFilterShape(ink: Ink, filter: Filter, scale: number, radius = 8, length = 32) {
   const { art, body, detail } = filter
   const { ctx } = ink
   const r = radius * scale
   if (art === 'light') return drawBicycleLight(ink, filter, scale, r)
-  ink.shape(() => ctx.roundRect(-16 * scale, -r, 32 * scale, 2 * r, 4 * scale), body, 2.8)
+  ink.shape(() => ctx.roundRect((-length / 2) * scale, -r, length * scale, 2 * r, 3 * scale), body, 2.8)
   ctx.fillStyle = detail
-  ctx.fillRect(-11 * scale, -r + 1.4 * ink.unit, 2.6 * scale, 2 * r - 2.8 * ink.unit)
+  ctx.fillRect((length / 2 - 12) * scale, -r + 1.4 * ink.unit, 2.6 * scale, 2 * r - 2.8 * ink.unit)
 }

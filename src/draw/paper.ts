@@ -116,6 +116,8 @@ export function drawPaperMarks(ink: Ink, { print, scribble: pen }: Paper, slices
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = print.colour
+  // Only a watermark, as on a real one.
+  ctx.globalAlpha = 0.45
   print.rolled.forEach((row, line) => {
     for (let letter = 0; letter < row.length; letter++) {
       const at = 1.5 + letter * PITCH

@@ -6,7 +6,7 @@ import type { Supplies } from '../supplies'
 import type { Verdict } from '../verdict/verdict'
 import type { Placement } from '../view'
 import { drawPicture, LAYERS, type Layers } from './backdrop'
-import { type CigarettePlacement, drawCigarette, traceCigarette } from './cigarette'
+import { type CigarettePlacement, drawCigarette, traceCigarette, FILTER_OUT } from './cigarette'
 import { drawStandingGlass } from './glass'
 import { drawFingers, drawThumb } from './hands'
 import { INK, type Ink } from './ink'
@@ -35,7 +35,7 @@ const TABLE: Placement = { x: SIZE.width / 2, y: 0, scale: 2.1 }
 const PLACE: Placement = { x: PHOTO.size / 2, y: 868, scale: 1.6 }
 
 /** The cigarette is made to fit in here, however much it sags. */
-const ROOM = { left: 205, right: 822, top: 90, bottom: 520, middle: 300, scale: 2.25 }
+const ROOM = { left: 205, right: 822, top: 90, bottom: 520, middle: 300, scale: 2.6 }
 const ANGLE = -0.14
 /** Which slice the fingers hold. */
 const HOLD = 2.5
@@ -153,15 +153,16 @@ function drawHeldUp(ink: Ink, { cigarette, supplies, character }: Shot) {
 /** Finds out how large the cigarette can be and where it goes. */
 function fit(cigarette: Cigarette): CigarettePlacement {
   const spine = traceCigarette(cigarette, { at: { x: 0, y: 0 }, scale: 1, angle: ANGLE })
-  // Strands stick out of the lit end.
+  // The filter sticks out of one end, and strands out of the other.
+  const left = cigarette.filter ? FILTER_OUT : 0
   const right = Math.max(...spine.map(({ x, radius }, i) => x + (i > SLICES / 2 ? radius : 0))) + 12
   const top = Math.min(...spine.map(({ y, radius }) => y - radius))
   const bottom = Math.max(...spine.map(({ y, radius }) => y + radius))
-  const scale = Math.min(ROOM.scale, (ROOM.right - ROOM.left) / right, (ROOM.bottom - ROOM.top) / (bottom - top))
+  const scale = Math.min(ROOM.scale, (ROOM.right - ROOM.left) / (left + right), (ROOM.bottom - ROOM.top) / (bottom - top))
   // In the middle, unless it is too high for that.
   const half = ((bottom - top) / 2) * scale
   const middle = Math.min(Math.max(ROOM.middle, ROOM.top + half), ROOM.bottom - half)
-  return { at: { x: ROOM.left, y: middle - ((top + bottom) / 2) * scale }, scale, angle: ANGLE }
+  return { at: { x: ROOM.left + left * scale, y: middle - ((top + bottom) / 2) * scale }, scale, angle: ANGLE }
 }
 
 /** Bright in the middle and dark in the corners. */

@@ -5,7 +5,7 @@ import type { Mouth } from '../mouth/mouth'
 import type { Vessel } from '../places/place'
 import type { Supplies } from '../supplies'
 import type { View } from '../view'
-import { alongSpine, type CigarettePlacement, drawCigarette, traceCigarette } from './cigarette'
+import { alongSpine, type CigarettePlacement, drawCigarette, LENGTH, traceCigarette } from './cigarette'
 import { drawHeldGlass } from './glass'
 import { drawFingers, drawOpenHand, drawThumb } from './hands'
 import type { Ink } from './ink'
@@ -173,7 +173,7 @@ export class MouthScene {
       at: { x: width / 2 - (8 + beside * 105) * u, y: height + (16 + mouth.tip * 40) * u },
       scale: u,
       angle: -1.62 - beside * 0.12,
-      stretch: (height * 0.4) / 285,
+      stretch: (height * 0.33) / LENGTH,
       taper: [2.7, 0.9],
       sag: -0.4,
       hold: 13,

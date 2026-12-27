@@ -41,7 +41,7 @@ import { MOST_SWAY, View } from './view'
 /** How far above a thumb held things appear. A mouse pointer hides nothing, so it needs none. */
 const TOUCH_LIFT = 38
 /** Where the finished cigarette is held, in units from the middle of the picture. */
-const HELD_AT: Point = { x: -122, y: -30 }
+const HELD_AT: Point = { x: -76, y: -30 }
 /** Seconds of doing nothing after which the Character explains smoking and drinking again. */
 const FORGOTTEN = 7
 /** Seconds to look at the finished cigarette before the title is stamped, and before the comment on it. */
@@ -380,7 +380,7 @@ function followFinger(dt: number, elapsed: number) {
   const dy = at.y - last.y
   last = { ...at }
   if (waving) {
-    held.x = clamp(held.x + dx / view.unit, -170, 40)
+    held.x = clamp(held.x + dx / view.unit, -130, 86)
     held.y = clamp(held.y + dy / view.unit, -130, 90)
     swing = Math.min(4, swing + (Math.hypot(dx, dy) / view.unit) * 0.03)
   }

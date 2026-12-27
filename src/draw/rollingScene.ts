@@ -1,12 +1,12 @@
 import type { Character } from '../character'
 import { DRY, SLICES, SOGGY } from '../cigarette'
 import { clamp, mix, type Point } from '../maths'
-import { FILTER, FILTER_HOME_X, PACKET, PAPER, SHEET_START } from '../rolling/layout'
+import { FILTER, FILTER_EDGE, FILTER_HOME_X, PACKET, PAPER, SHEET_START } from '../rolling/layout'
 import type { Lesson } from '../rolling/lesson'
 import type { Rolling, Strand } from '../rolling/rolling'
 import type { Supplies } from '../supplies'
 import type { Spot, View } from '../view'
-import { drawFilterShape, drawTobaccoThrough } from './cigarette'
+import { drawFilterShape, drawTobaccoThrough, shadeRoll } from './cigarette'
 import { drawFingers, drawPointing, drawThumb, type Side } from './hands'
 import { INK, type Ink } from './ink'
 import { drawPaperMarks, drawPrimusFront, drawPrimusLines, drawSheetMarks } from './paper'
@@ -48,10 +48,10 @@ export class RollingScene {
     const go = t * t * (3 - 2 * t)
     const { lift } = rolling
     let tip: Point
-    if (lesson === 'paper') tip = { x: 200, y: mix(225, 225 + 125, go) }
-    else if (lesson === 'filter') tip = { x: mix(rolling.filter.x, FILTER_HOME_X, go), y: mix(rolling.filter.y, PAPER.y + 105, go) + lift }
-    else if (lesson === 'tobacco') tip = { x: 200 + Math.sin(idle * 2.6) * 115, y: PAPER.y + 95 + lift }
-    else if (lesson === 'roll') tip = { x: 200, y: cycle < 0.5 ? 338 + Math.sin(cycle * 50) * 22 : mix(350, 210, (cycle - 0.5) * 2) }
+    if (lesson === 'paper') tip = { x: 200, y: mix(PACKET.y + PACKET.depth + 55, PACKET.y + PACKET.depth + 160, go) }
+    else if (lesson === 'filter') tip = { x: mix(rolling.filter.x, FILTER_HOME_X, go), y: mix(rolling.filter.y, PAPER.y + PAPER.depth * 0.54, go) + lift }
+    else if (lesson === 'tobacco') tip = { x: 200 + Math.sin(idle * 2.6) * PAPER.width * 0.38, y: PAPER.y + PAPER.depth / 2 + lift }
+    else if (lesson === 'roll') tip = { x: 200, y: cycle < 0.5 ? PAPER.y + PAPER.depth - 24 + Math.sin(cycle * 50) * 18 : mix(PAPER.y + PAPER.depth - 14, PAPER.y + 38, (cycle - 0.5) * 2) }
     else tip = { x: mix(PAPER.x + 8, RIGHT - 8, go), y: PAPER.y + 12 }
     const at = this.view.at(tip.x, tip.y)
     const held = this.view.at(tip.x, tip.y - lift)
@@ -146,11 +146,11 @@ export class RollingScene {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = print
-    ctx.font = '46px "Titan One", system-ui, sans-serif'
-    ctx.fillText(name ?? '', 0, small ? -9 : 3)
+    ctx.font = '34px "Titan One", system-ui, sans-serif'
+    ctx.fillText(name ?? '', 0, small ? -7 : 2)
     if (small) {
-      ctx.font = '17px "Titan One", system-ui, sans-serif'
-      ctx.fillText(small, 0, 26)
+      ctx.font = '13px "Titan One", system-ui, sans-serif'
+      ctx.fillText(small, 0, 20)
     }
     ctx.restore()
   }
@@ -187,7 +187,7 @@ export class RollingScene {
     const { ink, view, supplies } = this
     const { ctx } = ink
     // The sheet curls up a little at the sides.
-    const curl = (x: number) => 9 * ((x - 200) / 150) ** 2
+    const curl = (x: number) => 9 * ((x - 200) / (PAPER.width / 2)) ** 2
     const at = (x: number, y: number) => view.at(x, y, curl(x) * clamp((nearEdge(SLICES / 2) - top) / 60, 0, 1))
     const far: Point[] = [at(PAPER.x, top)]
     for (const rip of [...rolling.rips].sort((a, b) => a.at - b.at)) {
@@ -298,28 +298,23 @@ export class RollingScene {
 
     for (const [i, turn] of [[0, 0], [SLICES - 1, 40]] as const) {
       const end = tube[i]!
-      if (i === 0 && rolling.filterIsIn && rolling.filter.x < PAPER.x + 45) continue
+      if (i === 0 && rolling.filterIsIn && rolling.filter.x < FILTER_EDGE) continue
       for (let j = 0; j < 7; j++)
         this.strand({ ...end, x: end.x + (i ? 4 : -4) * end.scale, y: end.y + Math.sin(j * 2.4 + turn) * end.radius * 0.7 }, Math.sin(j * 4 + turn) * 0.6, 14, j)
     }
     // Once the roll has gone over the filter, its end sticks out.
     const { filter } = rolling
     const item = this.supplies.filter
-    if (item && rolling.filterIsIn && filter.x < PAPER.x + 45) {
+    if (item && rolling.filterIsIn && filter.x < FILTER_EDGE) {
       const end = tube[0]!
       const out = clamp((filter.y + 10 - near(0)) / 25, 0, 1)
-      if (out) ink.inside({ x: end.x + (6 - 16 * out) * end.scale, y: end.y }, filter.angle, () => drawFilterShape(ink, item, end.scale, Math.max(8, (end.radius / end.scale) * 0.88)))
+      if (out) ink.inside({ x: end.x + (6 - 16 * out) * end.scale, y: end.y }, filter.angle, () => drawFilterShape(ink, item, end.scale, Math.max(8, end.radius / end.scale)))
     }
-    const upper = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y - slice.radius }, i, 0.4))
-    const lower = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y + slice.radius }, i + 100, 0.4))
+    const upper = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y - slice.radius }, i, 0.15))
+    const lower = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y + slice.radius }, i + 100, 0.15))
     const outline = [...upper, ...lower.reverse()]
     const { paper, tobacco } = this.supplies
     ink.polygon(outline, paper.rolled, 3.8)
-    for (let i = 1; i < SLICES - 1; i++) {
-      const slice = tube[i]!
-      const before = tube[i - 1]!
-      ink.line([{ x: slice.x, y: slice.y + slice.radius * 0.45 }, { x: before.x, y: before.y + before.radius * 0.88 }], 1.5 * ink.unit, paper.shade)
-    }
     /** How far the roll is turned at a slice, in radians. */
     const turned = (slice: number) => mix(rolling.rolledLeft, rolling.rolledRight, slice / SLICES) * 9
     const slices = tube.map((slice) => ({ ...slice, angle: 0 }))
@@ -327,6 +322,7 @@ export class RollingScene {
     ctx.beginPath()
     for (const point of outline) ctx.lineTo(point.x, point.y)
     ctx.clip()
+    shadeRoll(ink, slices, paper.shade)
     drawTobaccoThrough(ink, tobacco, slices, rolling.tobacco, tube[SLICES >> 1]!.scale)
     drawPaperMarks(ink, paper, slices, turned)
     ctx.restore()
@@ -355,7 +351,7 @@ export class RollingScene {
     const radius = 5 + Math.sqrt(rolling.tobacco[slice]!) * 6.3 * loose
     if (!rolling.filterIsIn) return radius
     const distance = (sliceX(slice) - rolling.filter.x) / 15
-    return Math.max(radius, FILTER.radius + 1) + (rolling.filter.x > PAPER.x + 45 ? 7 * Math.exp(-(distance ** 2)) : 0)
+    return Math.max(radius, FILTER.radius + 1) + (rolling.filter.x > FILTER_EDGE ? 7 * Math.exp(-(distance ** 2)) : 0)
   }
 
   private drawTongue(rolling: Rolling, time: number) {

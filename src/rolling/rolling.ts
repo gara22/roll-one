@@ -48,6 +48,11 @@ const HARD_RIP_SPEED = 3800
 const FLING_SPEED = 1700
 const FLICK_SPEED = 600
 
+/** How much a unit of rolling to and fro packs, so that rolling up the whole sheet packs the same whatever its size. */
+const PACKING = 139 / ROLL_TRAVEL
+/** How far to each side the tongue wets the glue, in slices. */
+const TONGUE = (15 / PAPER.width) * SLICES
+
 const MAX_STRANDS = 420
 const MAX_RIPS = 4
 
@@ -291,7 +296,7 @@ export class Rolling {
     this.targetRight = clamp(this.targetRight + forward * (0.5 + u), 0, 1)
     this.squash = Math.min(1, this.squash + Math.abs(dy) * 0.015)
 
-    const packed = Math.abs(dy) * (dy > 0 ? 0.007 : 0.003)
+    const packed = Math.abs(dy) * PACKING * (dy > 0 ? 0.007 : 0.003)
     const tooFast = this.velocity.y < -FLING_SPEED
     for (let i = 0; i < SLICES; i++) {
       const distance = Math.abs((i + 0.5) / SLICES - u)
@@ -331,7 +336,7 @@ export class Rolling {
     const parts = Math.max(1, Math.ceil(Math.abs(dx) / 5))
     for (let part = 0; part < parts; part++) {
       const middle = ((this.finger.x - (dx * part) / parts - PAPER.x) / PAPER.width) * SLICES
-      for (let i = Math.max(0, Math.ceil(middle - 2.5)); i <= Math.min(SLICES - 1, middle + 2.5); i++) {
+      for (let i = Math.max(0, Math.ceil(middle - TONGUE)); i <= Math.min(SLICES - 1, middle + TONGUE); i++) {
         this.wetness[i]! += (dt / parts) * 4.2 * this.spit[i]!
       }
     }
