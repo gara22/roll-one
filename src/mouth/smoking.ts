@@ -61,7 +61,7 @@ export class Smoking {
   isStub = false
   /** Seconds since it was smoked to the end or put out for good, or null while there is some left. */
   over: number | null = null
-  /** Whether it burns. A cigarette that was put out is lit again by the next inhale. */
+  /** Whether it burns. A cigarette that was kept is lit again by the next inhale. */
   lit = true
   /** Set after a coughing fit, until the player lets go. */
   mustLetGo = false
@@ -109,14 +109,14 @@ export class Smoking {
   }
 
   /** Puts it out for good. Takes a moment. */
-  stubOut() {
+  putOut() {
     if (this.over !== null || !this.lit) return
     this.task = 'putOut'
     this.atWork = 0
   }
 
-  /** Puts it out, to be smoked on later. */
-  putOut() {
+  /** Lets it go out, to be smoked on later. */
+  keep() {
     if (this.task === 'putOut') return this.finish()
     this.task = null
     if (this.ash > 0) this.dropAsh()

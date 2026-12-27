@@ -145,7 +145,7 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, send: sendPicture, out: goThroughDoor, putOut: () => table.mouth.smoking?.stubOut(), back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer })
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, send: sendPicture, out: goThroughDoor, putOut: () => table.mouth.smoking?.putOut(), back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer })
 const sender = new Sender(wantsTouch)
 const choice = new Choice(() => sound.choose(), begin)
 const bag = new BagScreen(() => sound.choose())
@@ -241,7 +241,7 @@ function arriveOutside() {
 
 function arriveInside() {
   const { smoking } = table.mouth
-  if (smoking?.over === null && !table.place.permitsSmoking) smoking.putOut()
+  if (smoking?.over === null && !table.place.permitsSmoking) smoking.keep()
   table.outdoors = null
   backdrop.show(table.place)
   sound.playNoise('inside')

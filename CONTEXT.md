@@ -32,6 +32,14 @@ _Avoid_: Crafting
 The silly judgement given to a finished cigarette before it is smoked: an official title and a comment from the Character.
 _Avoid_: Score, rating, grade
 
+**Putting out**:
+Ending a cigarette for good before it is smoked to the end, which the player can do whenever it burns. One that goes back inside from Outside unfinished is not put out but kept, and can be lit again.
+_Avoid_: Extinguishing, saving, throwing away
+
+**Stub**:
+What is left of a cigarette after Putting out. At a table it stays in the ashtray.
+_Avoid_: Butt, leftover
+
 **Craving**:
 How badly the Character wants a cigarette. It rises over time, and faster the more they have drunk; smoking lowers it.
 _Avoid_: Desire, addiction, need
