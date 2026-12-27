@@ -397,7 +397,7 @@ function drawHoldIcons(smokes: boolean, drinks: boolean) {
   const now = phase()
   const { smoking, drinking } = table.mouth
   if (now === 'smoking' && maySmoke() && (!smokes || smoking!.mustLetGo)) drawHoldIcon(ink, view, 'smoke', smokes)
-  if (now !== 'rolling' && hasBeer() && (!drinks || drinking.mustLetGo)) drawHoldIcon(ink, view, 'drink', drinks)
+  if (now !== 'rolling' && hasBeer() && drinking.level > 0 && (!drinks || drinking.mustLetGo)) drawHoldIcon(ink, view, 'drink', drinks)
 }
 
 /** Nobody talks or offers anything while there is a glass or a cigarette in front of your face. */

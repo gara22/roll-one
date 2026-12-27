@@ -1,6 +1,6 @@
 import { clamp, ease } from '../maths'
 
-export type DrinkingEvent = 'gulp' | 'emptyGulp' | 'empty' | 'burp' | 'hiccup' | 'bubbles' | 'beerGone' | 'beerCame'
+export type DrinkingEvent = 'gulp' | 'empty' | 'burp' | 'hiccup' | 'bubbles' | 'beerGone' | 'beerCame'
 
 const RAISE_SPEED = 2.7
 /** Part of a glass drunk per second. */
@@ -34,7 +34,7 @@ export class Drinking {
   beers = 0
   /** How far along a new beer is, from 0 (just ordered) to 1, or null when none is on its way. */
   serving: number | null = null
-  /** Set after a big burp, until the player lets go. */
+  /** Set after a big burp and when the glass is empty, until the player lets go. */
   mustLetGo = false
 
   private readonly emit: (event: DrinkingEvent) => void
@@ -73,7 +73,8 @@ export class Drinking {
   tick(dt: number, held: boolean) {
     this.drunk = 0
     if (!held) this.mustLetGo = false
-    const wants = held && !this.mustLetGo && this.serving === null
+    // An empty glass stays on the table.
+    const wants = held && !this.mustLetGo && this.serving === null && this.level > 0
     this.raised += clamp((wants ? 1 : 0) - this.raised, -dt * RAISE_SPEED, dt * RAISE_SPEED)
     this.sipping += ((wants && this.raised > 0.86 ? 1 : 0) - this.sipping) * ease(7, dt)
     if (this.sipping > 0.05) this.drink(dt)
@@ -107,7 +108,7 @@ export class Drinking {
     this.gulp += dt * (1.2 + this.sipping * 1.6)
     if (this.gulp > 1) {
       this.gulp = 0
-      this.emit(this.level > 0 ? 'gulp' : 'emptyGulp')
+      this.emit('gulp')
     }
     if (this.gas < 1) return
     this.gas = 0
@@ -128,6 +129,7 @@ export class Drinking {
     this.level = Math.max(0, before - amount)
     if (before === 0 || this.level > 0) return
     this.beers++
+    this.mustLetGo = true
     this.emit('empty')
   }
 
