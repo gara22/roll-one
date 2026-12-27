@@ -46,6 +46,8 @@ export interface Mirage extends Sight {
   when: 'drunk' | 'craving'
   /** How far it rocks on its foot, in degrees. */
   rocks?: number
+  /** How high it hops while it rocks, in units. */
+  hops?: number
 }
 
 /** Everything about an Outside. Its pictures go in a folder `outside` within the folder of the Place. */

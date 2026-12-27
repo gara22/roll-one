@@ -196,9 +196,12 @@ export class Backdrop {
   private drawMirage(ctx: CanvasRenderingContext2D, piece: Piece, mirage: Mirage, at: Placement, daze: Daze) {
     const strength = mirage.when === 'drunk' ? daze.silliness : daze.longing
     if (!strength) return
-    const angle = (((mirage.rocks ?? 0) * Math.PI) / 180) * Math.sin(daze.time * 2.2 + mirage.x)
+    const swing = daze.time * 2.2 + mirage.x
+    const angle = (((mirage.rocks ?? 0) * Math.PI) / 180) * Math.sin(swing)
+    // Lands as it leans over to the other side, so it seems to step from foot to foot.
+    const foot = { x: mirage.x, y: mirage.y - (mirage.hops ?? 0) * Math.abs(Math.cos(swing)) }
     ctx.globalAlpha = strength
-    this.drawPiece(ctx, piece, mirage, this.sheets[mirage.layer].sharpness, at, angle)
+    this.drawPiece(ctx, piece, foot, this.sheets[mirage.layer].sharpness, at, angle)
     ctx.globalAlpha = 1
   }
 

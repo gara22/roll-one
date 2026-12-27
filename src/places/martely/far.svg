@@ -570,7 +570,6 @@
 <ellipse cx="-1151.11" cy="-178.22" rx="5" ry="2.6" fill="#e0a53a" stroke="none"/>
 <g transform="translate(-330 -250)">
 <path d="M-190 60L-150 -34H120L176 60Z" fill="#a5583c" />
-<path d="M-170 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-144 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-118 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-92 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
@@ -581,8 +580,6 @@
 <path d="M38 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M64 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M90 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
-<path d="M116 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
-<path d="M142 -22q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-157 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-131 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-105 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
@@ -594,8 +591,6 @@
 <path d="M51 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M77 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M103 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
-<path d="M129 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
-<path d="M155 -1q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-170 20q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-144 20q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-118 20q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
@@ -608,7 +603,6 @@
 <path d="M64 20q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M90 20q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M116 20q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
-<path d="M142 20q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-157 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-131 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M-105 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
@@ -620,5 +614,4 @@
 <path d="M51 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M77 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
 <path d="M103 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
-<path d="M129 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/>
-<path d="M155 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/></g></g></svg>
+<path d="M129 41q13 14 26 0" fill="none" stroke-width="1.8" stroke="#6d3524"/></g></g></svg>

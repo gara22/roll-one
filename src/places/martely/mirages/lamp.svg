@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="270" viewBox="-80 -884 160 270">
+<title>The lamp, with all but one of its moths gone dancing</title>
+<g stroke="#2b0f0a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-46 -615h92l33.500 -269h-159z" fill="#fff5ca" stroke="none"/>
+<g stroke="none" opacity=".55"><circle cx="-38" cy="-838" r="24" fill="#f3b6d4"/><circle cx="40" cy="-800" r="26" fill="#a9dcef"/><circle cx="-30" cy="-742" r="22" fill="#bfe8b0"/><circle cx="32" cy="-690" r="20" fill="#f3b6d4"/><circle cx="-24" cy="-652" r="18" fill="#ffd98a"/></g>
+<g transform="translate(17 -622)"><path d="M0 0q-9 -9 -12 1q5 6 12 -1q9 -9 12 1q-5 6 -12 -1" fill="#8a7a5c" stroke="#4a3322" stroke-width="1.6"/></g>
+</g>
+</svg>
