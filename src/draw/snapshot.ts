@@ -6,7 +6,7 @@ import type { Supplies } from '../supplies'
 import type { Verdict } from '../verdict/verdict'
 import type { Placement } from '../view'
 import { drawPicture, LAYERS, type Layers } from './backdrop'
-import { type CigarettePlacement, drawCigarette, traceCigarette, FILTER_OUT } from './cigarette'
+import { type CigarettePlacement, drawCigarette, traceCigarette, FILTER_OUT, sticksOut } from './cigarette'
 import { drawStandingGlass } from './glass'
 import { drawFingers, drawThumb } from './hands'
 import { INK, type Ink } from './ink'
@@ -38,7 +38,7 @@ const PLACE: Placement = { x: PHOTO.size / 2, y: 868, scale: 1.6 }
 const ROOM = { left: 205, right: 822, top: 90, bottom: 520, middle: 300, scale: 2.6 }
 const ANGLE = -0.14
 /** Which slice the fingers hold. */
-const HOLD = 2.5
+const HOLD = 11
 
 /** Where the empty glasses stand: clear of the hand. The spacing is in units of the glass. */
 const GLASSES = { left: 300, right: 850, back: 645, front: 838, apart: 80, behind: 42, scale: 1.35 }
@@ -153,8 +153,8 @@ function drawHeldUp(ink: Ink, { cigarette, supplies, character }: Shot) {
 /** Finds out how large the cigarette can be and where it goes. */
 function fit(cigarette: Cigarette): CigarettePlacement {
   const spine = traceCigarette(cigarette, { at: { x: 0, y: 0 }, scale: 1, angle: ANGLE })
-  // The filter sticks out of one end, and strands out of the other.
-  const left = cigarette.filter ? FILTER_OUT : 0
+  // A crooked filter sticks out of one end, and strands out of the other.
+  const left = sticksOut(cigarette) ? FILTER_OUT : 0
   const right = Math.max(...spine.map(({ x, radius }, i) => x + (i > SLICES / 2 ? radius : 0))) + 12
   const top = Math.min(...spine.map(({ y, radius }) => y - radius))
   const bottom = Math.max(...spine.map(({ y, radius }) => y + radius))

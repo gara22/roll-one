@@ -154,7 +154,7 @@ export class MouthScene {
       stretch: unit,
       taper: [1, 1],
       sag: 1,
-      hold: 2.5,
+      hold: 11,
       hand: 105 * unit,
     }
     const low: Pose = {
@@ -164,7 +164,7 @@ export class MouthScene {
       stretch: 0.48 * u,
       taper: [1, 1],
       sag: -0.6,
-      hold: 12,
+      hold: 15,
       hand: 74 * u,
     }
     const raised = smooth(Math.max(trying, mouth.smoking?.raised ?? 0))
@@ -173,10 +173,10 @@ export class MouthScene {
       at: { x: width / 2 - (8 + beside * 105) * u, y: height + (16 + mouth.tip * 40) * u },
       scale: u,
       angle: -1.62 - beside * 0.12,
-      stretch: (height * 0.33) / LENGTH,
+      stretch: (height * 0.38) / LENGTH,
       taper: [2.7, 0.9],
       sag: -0.4,
-      hold: 13,
+      hold: 16,
       hand: 100 * u,
     }
     return mixPose(mixPose(shown, low, this.lowered), atMouth, raised)

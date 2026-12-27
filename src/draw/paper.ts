@@ -55,8 +55,8 @@ const WORDS = [
 ]
 /** The same around the roll: the slice it starts at, its length in slices, and where around the paper it is. */
 const ROLLED_WORDS = [
-  { word: scribble(3, 9), from: 16, long: 26, around: 0.9 },
-  { word: scribble(47, 11), from: 8, long: 34, around: 0.4 },
+  { word: scribble(3, 9), from: 19, long: 26, around: 0.9 },
+  { word: scribble(47, 11), from: 11, long: 34, around: 0.4 },
 ]
 
 /**
@@ -93,7 +93,7 @@ export function drawPaperMarks(ink: Ink, { print, scribble: pen }: Paper, slices
     for (const around of [0.03, 0.28, 0.53, 0.78]) follow(slices.map((_, slice) => ({ slice, around })), thick * 0.09, print.colour)
     // "Rp." at the start, as large as fits.
     ;[...'Rp.'].forEach((letter, i) => {
-      const at = 8 + i * 2.4
+      const at = 11 + i * 2.4
       const slice = slices[Math.floor(at)]
       const next = slices[Math.floor(at) + 1]
       const seen = slice && next && facing(at, 0.9)

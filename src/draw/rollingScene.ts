@@ -6,7 +6,7 @@ import type { Lesson } from '../rolling/lesson'
 import type { Rolling, Strand } from '../rolling/rolling'
 import type { Supplies } from '../supplies'
 import type { Spot, View } from '../view'
-import { drawFilterShape, drawTobaccoThrough, shadeRoll } from './cigarette'
+import { drawFilterInside, drawFilterShape, drawTobaccoThrough, shadeRoll, sticksOut } from './cigarette'
 import { drawFingers, drawPointing, drawThumb, type Side } from './hands'
 import { INK, type Ink } from './ink'
 import { drawPaperMarks, drawPrimusFront, drawPrimusLines, drawSheetMarks } from './paper'
@@ -252,7 +252,7 @@ export class RollingScene {
     const item = this.supplies.filter
     if (!item) return
     const at = this.view.at(filter.x, filter.y, FILTER.radius)
-    this.ink.inside(at, filter.angle, () => drawFilterShape(this.ink, item, at.scale * size))
+    this.ink.inside(at, filter.angle, () => drawFilterShape(this.ink, item, at.scale * size, 8, FILTER.length / 1.1))
   }
 
   private drawRolling(rolling: Rolling, time: number) {
@@ -302,13 +302,12 @@ export class RollingScene {
       for (let j = 0; j < 7; j++)
         this.strand({ ...end, x: end.x + (i ? 4 : -4) * end.scale, y: end.y + Math.sin(j * 2.4 + turn) * end.radius * 0.7 }, Math.sin(j * 4 + turn) * 0.6, 14, j)
     }
-    // Once the roll has gone over the filter, its end sticks out, and stays out.
     const { filter } = rolling
-    const item = this.supplies.filter
-    if (item && rolling.filterIsIn && filter.x < FILTER_EDGE) {
+    const item = rolling.filterIsIn && filter.x < FILTER_EDGE ? this.supplies.filter : null
+    const isCrooked = sticksOut({ filter: { at: 0, angle: filter.angle } })
+    if (item && isCrooked && rolling.filterTaken) {
       const end = tube[0]!
-      const out = rolling.filterTaken
-      if (out) ink.inside({ x: end.x + (6 - 16 * out) * end.scale, y: end.y }, filter.angle, () => drawFilterShape(ink, item, end.scale, Math.max(8, end.radius / end.scale)))
+      ink.inside({ x: end.x + (6 - 16 * rolling.filterTaken) * end.scale, y: end.y }, filter.angle, () => drawFilterShape(ink, item, end.scale, Math.max(8, end.radius / end.scale)))
     }
     const upper = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y - slice.radius }, i, 0.15))
     const lower = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y + slice.radius }, i + 100, 0.15))
@@ -340,6 +339,7 @@ export class RollingScene {
       }
       flush()
     }
+    if (item && !isCrooked) drawFilterInside(ink, item, slices, tube[0]!.scale, rolling.filterTaken)
     drawThumb(ink, hands, left)
     drawThumb(ink, hands, right)
     if (licking && !rolling.seal) this.drawTongue(rolling, time)

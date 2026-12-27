@@ -1,17 +1,20 @@
 import { type Cigarette, average, DRY, FILTER_END, SLICES } from '../cigarette'
 import { clamp, mix, noise, type Point } from '../maths'
+import { FILTER, PAPER } from '../rolling/layout'
 import type { Filter, Supplies, Tobacco } from '../supplies'
 import { type Ink } from './ink'
 import { beside, drawPaperMarks, type Slice } from './paper'
 
 /** Flaws are drawn this much worse than they are. */
 const EXAGGERATION = 1.5
-const SLICE_LENGTH = 3.8
+const SLICE_LENGTH = 4.4
 /** How long the paper of a finished cigarette is, in units. */
 export const LENGTH = SLICE_LENGTH * SLICES
-/** How far the filter sticks out of it, and how far it reaches in. */
-export const FILTER_OUT = 40
-const FILTER_IN = 6
+/** How far a crooked filter sticks out of it, and how far it reaches in. One that is put in well is level with the end. */
+export const FILTER_OUT = 28
+const FILTER_IN = 12
+/** How many slices a filter takes up. */
+const FILTER_SLICES = Math.round((FILTER.length / PAPER.width) * SLICES)
 /** Unevenness and a cone that nobody would see on a well rolled one, so it comes out as straight as from a packet. */
 const HARDLY_UNEVEN = 1.6
 const HARDLY_CONE = 0.08
@@ -28,7 +31,7 @@ export interface SpinePoint extends Slice {
 export interface CigarettePlacement {
   /** Middle of the mouth end, in pixels. */
   at: Point
-  /** Pixels per unit; the paper is `LENGTH` units long, and a filter sticks out of it. */
+  /** Pixels per unit; it is `LENGTH` units long. */
   scale: number
   angle: number
   /** Bend from being waved about, 0 when still. */
@@ -138,12 +141,13 @@ export function drawCigarette(
       const fall = i % 2 ? (time * 50 * (0.4 + noise(i + 9)) + noise(i + 50) * 90) % 90 : 0
       strand({ x: from.x - noise(i + 30) * 14 * scale, y: from.y + fall * scale }, noise(i + 60) * 3, 11, i)
     }
-  if (filter && supplies.filter && filter.at < FILTER_END) {
+  const isCrooked = sticksOut(cigarette)
+  if (isCrooked && filter && supplies.filter) {
     const item = supplies.filter
     const crooked = Math.sin(filter.angle) * 1.1
     // As thick as the cigarette, and crooked from where it comes out.
     ink.inside(mouth, mouth.angle + crooked, () => {
-      ink.ctx.translate((item.art === 'light' ? -10 : (FILTER_IN - FILTER_OUT) / 2) * scale, 0)
+      ink.ctx.translate(((FILTER_IN - FILTER_OUT) / 2) * scale, 0)
       drawFilterShape(ink, item, scale, Math.max(8, mouth.radius / scale), FILTER_OUT + FILTER_IN)
     })
   }
@@ -202,8 +206,33 @@ export function drawCigarette(
     strand({ x: at.x, y: at.y - 4 * scale }, 1, 14, index)
     strand({ x: at.x + 3 * scale, y: at.y + 3 * scale }, 2.4, 11, index + 1)
   })
+  if (filter && supplies.filter && filter.at < FILTER_END && !isCrooked) drawFilterInside(ink, supplies.filter, spine, scale)
   if (burning) drawEmber(ink, lit, burning)
   else if (cigarette.tobacco[SLICES - 1]! > 0.3) drawCutEnd(ink, lit, tobacco, scale)
+}
+
+/** Whether the filter was put in at the right end, but so crooked that it does not fit inside the paper. */
+export const sticksOut = ({ filter }: Pick<Cigarette, 'filter'>) => filter !== null && filter.at < FILTER_END && Math.abs(filter.angle) > 0.05
+
+/** A filter within the paper, level with its end. `slices` are those of everything rolled up, `there` is how far it is in, from 0 to 1. */
+export function drawFilterInside(ink: Ink, filter: Filter, slices: Slice[], scale: number, there = 1) {
+  const { ctx } = ink
+  const run = slices.slice(0, FILTER_SLICES + 1)
+  const [end, inner] = [run[0], run[run.length - 1]]
+  if (!there || !end || !inner || run.length < 2) return
+  ctx.save()
+  ctx.globalAlpha = there
+  if (filter.art === 'light')
+    ink.inside(end, end.angle, () => {
+      ctx.translate(20 * scale, 0)
+      drawFilterShape(ink, filter, scale, end.radius / scale)
+    })
+  else {
+    ink.polygon([...run.map((slice) => beside(slice, -1)), ...[...run].reverse().map((slice) => beside(slice, 1))], filter.body, 3.8)
+    const stripe = run[run.length - 2]!
+    ink.line([beside(stripe, -0.86), beside(stripe, 0.86)], 2.6 * scale, filter.detail)
+  }
+  ctx.restore()
 }
 
 /** The lit end before it is lit: tobacco, cut off straight. */
