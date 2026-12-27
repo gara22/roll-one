@@ -81,8 +81,8 @@ export class BagScreen {
     this.slots.replaceChildren(paper.element, filter.element, tobacco.element)
 
     const caption = document.createElement('span')
-    caption.append(bold(TEXTS.lighter), ' ', bag.lighter.name)
-    this.lighter.replaceChildren(this.picture((ink, u) => drawLighter(ink, bag.lighter, u)), caption)
+    caption.append(bold(TEXTS.lighter), ' ', bag.lighters.map(({ name }) => name).join(' + '))
+    this.lighter.replaceChildren(...bag.lighters.map((lighter) => this.picture((ink, u) => drawLighter(ink, lighter, u))), caption)
 
     this.onPicked = () => {
       const chosen = <T extends Item>(items: T[], id: string) => items.find((item) => item.id === id)

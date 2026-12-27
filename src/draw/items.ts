@@ -53,6 +53,16 @@ export function drawPaperItem(ink: Ink, paper: Paper, u: number) {
       const outline = points([...edge(-46, 1), ...edge(41, -1)], u)
       paperPiece(ink, paper, outline, (across, down) => ({ x: (-38 + across * 76) * u, y: (-42 + down * 84) * u }), 0.115)
     })
+  if (paper.art === 'pad')
+    return ink.inside({ x: 0, y: 0 }, -0.06, () => {
+      // A stack of sheets, glued together at the top.
+      for (const down of [7, 3.5]) ink.polygon(points([[-37, -38], [37, -38], [37, 38 + down], [-37, 38 + down]], u), packet.side, 1.6)
+      const outline = points([[-37, -38], [37, -38], [37, 30], [28, 38], [-37, 38]], u)
+      paperPiece(ink, paper, outline, (across, down) => ({ x: (-37 + across * 74) * u, y: (-33 + down * 71) * u }), 0.1)
+      // One corner curls up.
+      ink.polygon(points([[37, 30], [27, 28], [28, 38]], u), paper.shade, 2.4)
+      ink.shape(() => ctx.roundRect(-40 * u, -44 * u, 80 * u, 14 * u, 3 * u), packet.colour, 3)
+    })
   const crumpled = points(
     [[-44, -22], [-30, -31], [-12, -24], [6, -34], [24, -25], [42, -29], [46, -8], [39, 6], [45, 24], [25, 32], [8, 25], [-8, 34], [-27, 26], [-43, 30], [-38, 8], [-47, -4]],
     u,
@@ -65,10 +75,12 @@ export function drawFilterItem(ink: Ink, filter: Filter, u: number) {
   const one = (x: number, y: number, angle: number, size: number) =>
     ink.inside({ x: x * u, y: y * u }, angle, () => drawFilterShape(ink, filter, size * u))
   if (filter.art === 'slim') {
+    const { box } = filter
     ink.inside({ x: 0, y: -14 * u }, -0.08, () => {
-      ink.shape(() => ctx.roundRect(-44 * u, -20 * u, 88 * u, 40 * u, 4 * u), '#2e6d58', 3)
-      ink.shape(() => ctx.rect(-44 * u, 9 * u, 88 * u, 6 * u), filter.detail, 0)
-      label(ink, filter.label ?? '', 0, -4 * u, 17 * u, 78 * u, filter.body)
+      ink.shape(() => ctx.roundRect(-44 * u, -20 * u, 88 * u, 40 * u, 4 * u), box?.colour ?? filter.body, 3)
+      if (!box) return
+      ink.shape(() => ctx.rect(-44 * u, 9 * u, 88 * u, 6 * u), box.band, 0)
+      label(ink, box.label, 0, -4 * u, 17 * u, 78 * u, box.ink)
     })
     one(-22, 23, 0.25, 1.15)
     one(4, 34, -0.15, 1.15)
@@ -92,6 +104,12 @@ export function drawFilterItem(ink: Ink, filter: Filter, u: number) {
       label(ink, 'VONALJEGY', -20 * u, 19 * u, 8 * u, 46 * u, filter.detail)
       ink.shape(() => ctx.arc(29 * u, -2 * u, 5 * u, 0, 7), '#3b2a3f', 2.4)
       ink.line(points([[14, 13], [38, 5]], u), 2 * u, filter.detail)
+    })
+  else if (filter.art === 'light')
+    ink.inside({ x: 6 * u, y: 0 }, -0.25, () => {
+      // The strap that held it to a bicycle.
+      ink.limb(points([[8, 12], [6, 30], [16, 38], [26, 29], [23, 12]], u), 5 * u, filter.body)
+      drawFilterShape(ink, filter, 2.1 * u, 9)
     })
   else one(0, 0, -0.3, 2.3)
 }
@@ -175,16 +193,44 @@ export function drawTobaccoItem(ink: Ink, tobacco: Tobacco, u: number) {
       if (pack.emblem === 'camel') return label(ink, pack.label, 0, (empty ? 20 : 25) * u, 16 * u, 74 * u, pack.ink)
     }
     const x = pack.emblem ? 14 : 0
-    words.forEach((word, i) => label(ink, word, x * u, (4 + i * 16) * u, 15 * u, (pack.emblem ? 52 : 70) * u, pack.ink))
+    words.forEach((word, i) => label(ink, word, x * u, (words.length > 1 ? 4 + i * 16 : 13) * u, 15 * u, (pack.emblem ? 52 : 70) * u, pack.ink))
   })
   // Crumbs that got away.
   if (empty) heap(ink, tobacco, u, 0, 41, 32, 5, 10)
 }
 
-export function drawLighter(ink: Ink, { art, colour, writing }: Lighter, u: number) {
+/** The face of a cat that does not exist, about 2 wide around the origin before `size`. */
+function drawCat(ink: Ink, size: number) {
+  const { ctx } = ink
+  const fur = '#f2a045'
+  ink.polygon(points([[-0.95, 0.1], [-0.95, -1.15], [-0.25, -0.7], [0.25, -0.7], [0.95, -1.15], [0.95, 0.1]], size), fur, 2)
+  ink.shape(() => ctx.ellipse(0, 0, size, 0.8 * size, 0, 0, 7), fur, 2)
+  ink.shape(() => ctx.rect(-0.8 * size, -0.4 * size, 1.6 * size, 0.4 * size), fur, 0)
+  for (const x of [-0.42, 0.42]) {
+    ink.shape(() => ctx.ellipse(x * size, -0.12 * size, 0.27 * size, 0.3 * size, 0, 0, 7), '#fffdf4', 1.2)
+    // It squints.
+    ink.shape(() => ctx.arc(x * 0.72 * size, -0.08 * size, 0.12 * size, 0, 7), '#2b0f0a', 0)
+  }
+  ink.shape(() => ctx.ellipse(0, 0.24 * size, 0.13 * size, 0.09 * size, 0, 0, 7), '#d4526a', 0)
+  ink.line(points([[-0.32, 0.4], [-0.14, 0.5], [0, 0.34], [0.14, 0.5], [0.32, 0.4]], size), 0.09 * size, '#2b0f0a')
+}
+
+export function drawLighter(ink: Ink, { art, colour, writing, fake, cat, gas }: Lighter, u: number) {
   const { ctx } = ink
   ink.inside({ x: 0, y: 0 }, 0.12, () => {
     if (art === 'zippo') {
+      if (fake) {
+        // The lid does not fit.
+        ink.inside({ x: 3 * u, y: -31 * u }, 0.09, () => {
+          ink.shape(() => ctx.roundRect(-24 * u, -15 * u, 48 * u, 29 * u, 6 * u), colour, 3)
+          ink.line(points([[-15, -8], [-15, 7]], u), 4 * u, '#fbe9ae')
+        })
+        ink.shape(() => ctx.roundRect(-24 * u, -14 * u, 48 * u, 60 * u, 6 * u), colour, 3)
+        // And the gold comes off.
+        ink.polygon(points([[-22, 30], [-15, 27], [-10, 34], [-3, 36], [-4, 44], [-19, 44]], u), '#a9b0b2', 0)
+        ink.polygon(points([[22, -11], [14, -10], [17, -4], [22, -2]], u), '#a9b0b2', 0)
+        return ink.inside({ x: 0, y: 13 * u }, -0.13, () => label(ink, writing, 0, 0, 17 * u, 43 * u, '#5a3a10'))
+      }
       ink.shape(() => ctx.roundRect(-24 * u, -46 * u, 48 * u, 92 * u, 6 * u), colour, 3)
       ink.line(points([[-24, -15], [24, -15]], u), 3 * u, '#2b0f0a')
       ink.line(points([[-15, -38], [-15, -23]], u), 4 * u, '#e6ebee')
@@ -196,8 +242,22 @@ export function drawLighter(ink: Ink, { art, colour, writing }: Lighter, u: numb
     }
     ink.shape(() => ctx.roundRect(-14 * u, -46 * u, 26 * u, 24 * u, 4 * u), '#c9d0d4', 3)
     ink.shape(() => ctx.roundRect(0, -42 * u, 16 * u, 11 * u, 3 * u), '#d23b2a', 2.6)
-    ink.shape(() => ctx.roundRect(-18 * u, -25 * u, 36 * u, 71 * u, 12 * u), colour, 3)
-    ink.line(points([[-10, -12], [-10, 30]], u), 4 * u, '#ffc1dc')
-    ink.inside({ x: 5 * u, y: 10 * u }, -Math.PI / 2, () => label(ink, writing, 0, 0, 18 * u, 52 * u, '#2b0f0a'))
+    const tank = () => ctx.roundRect(-18 * u, -25 * u, 36 * u, 71 * u, 12 * u)
+    ink.shape(tank, colour, gas === undefined ? 3 : 0)
+    if (gas !== undefined) {
+      // See-through: a thin tube, and what little is left at the bottom.
+      ctx.save()
+      ctx.beginPath()
+      tank()
+      ctx.clip()
+      const level = 46 - 71 * gas
+      ink.polygon(points([[-20, level - 2], [20, level + 5], [20, 50], [-20, 50]], u), 'rgba(255, 236, 190, 0.85)', 2)
+      ink.line(points([[3, -25], [3, 42]], u), 2.5 * u, '#fff3e0')
+      ctx.restore()
+      ink.shape(tank, 'transparent', 3)
+    }
+    ink.line(points([[-11, -12], [-11, gas === undefined && !cat ? 30 : 4]], u), 4 * u, 'rgba(255, 255, 255, 0.55)')
+    if (cat) ink.inside({ x: 0, y: 17 * u }, 0, () => drawCat(ink, 14.5 * u))
+    if (writing) ink.inside({ x: 5 * u, y: 10 * u }, -Math.PI / 2, () => label(ink, writing, 0, 0, 18 * u, 52 * u, '#2b0f0a'))
   })
 }

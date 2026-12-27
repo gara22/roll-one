@@ -281,10 +281,43 @@ export function drawTobaccoThrough(ink: Ink, { strands, length }: Tobacco, slice
   ink.ctx.globalAlpha = 1
 }
 
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+/** How brightly the bicycle light shines, from 0 to 1: on and off again in two seconds, or always on for people who asked for less motion. */
+const shining = (time: number) => (calm.matches ? 1 : clamp(0.65 + 1.6 * Math.cos(time * Math.PI), 0, 1))
+
+/** A red rear light. The lens is at the mouth end, a little fatter than the cigarette. */
+function drawBicycleLight(ink: Ink, { body, detail }: Filter, scale: number, r: number) {
+  const { ctx } = ink
+  const lit = shining(ink.time)
+  const wide = 1.25 * r
+  if (lit > 0) {
+    const far = 20 * scale + 2.2 * r
+    const glow = ctx.createRadialGradient(-14 * scale, 0, 0, -14 * scale, 0, far)
+    glow.addColorStop(0, `rgba(255, 40, 40, ${0.75 * lit})`)
+    glow.addColorStop(0.45, `rgba(255, 40, 40, ${0.32 * lit})`)
+    glow.addColorStop(1, 'rgba(255, 40, 40, 0)')
+    ctx.fillStyle = glow
+    ctx.beginPath()
+    ctx.arc(-14 * scale, 0, far, 0, 7)
+    ctx.fill()
+  }
+  ink.shape(() => ctx.roundRect(-6 * scale, -r, 22 * scale, 2 * r, 3 * scale), body, 2.8)
+  const lens = () => ctx.roundRect(-20 * scale, -wide, 14 * scale, 2 * wide, [8 * scale, 1.5 * scale, 1.5 * scale, 8 * scale])
+  ink.shape(lens, lit > 0.5 ? '#ff3b34' : '#a3141d', 2.8)
+  // The ribs of the lens, and the lamp behind them.
+  for (const y of [-0.5, 0, 0.5]) ink.line([{ x: -17 * scale, y: y * wide }, { x: -8 * scale, y: y * wide }], 1.3 * scale, lit > 0.5 ? detail : '#7d0d15')
+  if (lit > 0.5) ink.shape(() => ctx.ellipse(-14 * scale, 0, 3.4 * scale, 0.5 * wide, 0, 0, 7), '#fff1d6', 0)
+  else ink.line([{ x: -16 * scale, y: -0.6 * wide }, { x: -11 * scale, y: -0.7 * wide }], 1.8 * scale, '#e98d8d')
+  ink.shape(() => ctx.roundRect(-7.5 * scale, -1.12 * wide, 4.5 * scale, 2.24 * wide, 1.5 * scale), body, 2.4)
+}
+
 /** A filter lying along the x axis around the origin, 32 units long. Its left end is the mouth end. */
-export function drawFilterShape(ink: Ink, { art, body, detail }: Filter, scale: number, radius = 8) {
+export function drawFilterShape(ink: Ink, filter: Filter, scale: number, radius = 8) {
+  const { art, body, detail } = filter
   const { ctx } = ink
   const r = radius * scale
+  if (art === 'light') return drawBicycleLight(ink, filter, scale, r)
   if (art === 'ticket') {
     // Folded over a few times and still not round.
     const corners = [[-16, -0.85], [-3, -1.1], [16, -0.9], [16, 0.95], [1, 1.1], [-16, 0.9]] as const

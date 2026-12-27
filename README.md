@@ -30,7 +30,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
 - `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code. `sleeve: null` gives them bare forearms.
 - `src/portraits/`: the Portraits, one folder per Character with one picture for each face. `index.ts` decides which face they make (`faceOf`), and which titles are terrible enough for a face of their own is `TERRIBLE` in `src/verdict/comments.ts`. A Character without a Portrait shows their hands on the choosing screen.
-- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. Karezs and Kisrácz borrow the Bags of the old Characters for now, at the end of the file. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
+- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. A Bag can have more than one lighter; they need no choice. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
 - `src/texts.ts`: the other Hungarian text.
 
 ## Places

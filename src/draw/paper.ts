@@ -23,11 +23,45 @@ const PITCH = 1.5
 /** How far the finished roll is turned: this decides which rows of print are in front, clear of the seam. */
 const RESTING = 2.2
 
+/** An unreadable word: strokes along x from 0 to 1, mostly up to 1 high either way. */
+function scribble(seed: number, strokes: number): Point[] {
+  const word: Point[] = []
+  let x = 0
+  for (let stroke = 0; stroke < strokes; stroke++) {
+    const wide = 0.35 + noise(seed + stroke) * 1.3
+    // It starts full of hope, with a tall letter now and then, and runs out into a line.
+    const high = (0.25 + noise(seed + stroke + 20) * 0.5) * mix(1.2, 0.35, stroke / strokes) * (stroke % 3 ? 1 : 1.9)
+    for (let i = 0; i < 9; i++) {
+      const turn = (i / 9) * Math.PI * 2
+      const y = -high * Math.cos(turn + 0.5)
+      // Slanted, and some of it loops.
+      word.push({ x: x + (i / 9) * wide + noise(seed + stroke + 40) * 0.6 * Math.sin(turn) - y * 0.35, y })
+    }
+    x += wide
+  }
+  word.push({ x: x + 1.4, y: -0.15 })
+  const [from, long] = [word[0]!.x, x + 1.4 - word[0]!.x]
+  return word.map((point) => ({ x: (point.x - from) / long, y: point.y }))
+}
+
+const FORM_FONT = 'italic bold 10px Georgia, "Times New Roman", serif'
+/** The handwriting on the flat form: where each word starts, how wide it is and how high. */
+const WORDS = [
+  { word: scribble(3, 7), across: 0.3, down: 0.34, wide: 0.42, high: 0.085 },
+  { word: scribble(47, 11), across: 0.13, down: 0.56, wide: 0.66, high: 0.07 },
+  { word: scribble(80, 5), across: 0.55, down: 0.82, wide: 0.36, high: 0.1 },
+]
+/** The same around the roll: the slice it starts at, its length in slices, and where around the paper it is. */
+const ROLLED_WORDS = [
+  { word: scribble(3, 9), from: 16, long: 26, around: 0.9 },
+  { word: scribble(47, 11), from: 8, long: 34, around: 0.4 },
+]
+
 /**
  * Creases, stains and print on rolled paper, around the curve of it. Call it clipped to the paper.
  * `turn` says how far each slice is turned, in radians.
  */
-export function drawPaperMarks(ink: Ink, { print, worn, shade }: Paper, slices: Slice[], turn: (slice: number) => number = () => RESTING) {
+export function drawPaperMarks(ink: Ink, { print, worn, shade, scribble: pen }: Paper, slices: Slice[], turn: (slice: number) => number = () => RESTING) {
   const { ctx } = ink
   /** Where something on the paper is seen, or null when it is round the back. */
   const facing = (slice: number, around: number) => {
@@ -57,6 +91,45 @@ export function drawPaperMarks(ink: Ink, { print, worn, shade }: Paper, slices: 
       if (!from || !to || !seen) continue
       ink.line([beside(from, seen.across), beside(to, clamp(seen.across + noise(i + 130) * 1.6 - 0.8, -0.95, 0.95))], 1.7 * ink.unit, shade)
     }
+
+  if (pen) {
+    /** Draws a line around the roll, as far as it is in front. */
+    const follow = (points: { slice: number; around: number }[], width: number, colour: string) => {
+      let run: Point[] = []
+      for (const point of [...points, null]) {
+        const slice = point && slices[Math.floor(point.slice)]
+        const seen = slice && facing(point.slice, point.around)
+        if (seen) {
+          const next = slices[Math.floor(point.slice) + 1] ?? slice
+          const t = point.slice % 1
+          run.push(beside({ ...slice, x: mix(slice.x, next.x, t), y: mix(slice.y, next.y, t) }, seen.across))
+        } else {
+          if (run.length > 1) ink.line(run, width, colour)
+          run = []
+        }
+      }
+    }
+    const thick = (slices[slices.length >> 1] ?? slices[0]!).radius
+    for (const around of [0.03, 0.28, 0.53, 0.78]) follow(slices.map((_, slice) => ({ slice, around })), thick * 0.09, print.colour)
+    // "Rp." at the start, as large as fits.
+    ;[...'Rp.'].forEach((letter, i) => {
+      const at = 8 + i * 2.4
+      const slice = slices[Math.floor(at)]
+      const next = slices[Math.floor(at) + 1]
+      const seen = slice && next && facing(at, 0.9)
+      if (!seen) return
+      ink.inside(beside(slice, seen.across), slice.angle, () => {
+        ctx.scale((Math.hypot(next.x - slice.x, next.y - slice.y) * 3.4) / 10, (slice.radius * 1.5 * seen.front) / 10)
+        ctx.font = FORM_FONT
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = print.colour
+        ctx.fillText(letter, 0, 0)
+      })
+    })
+    for (const { word, from, long, around } of ROLLED_WORDS)
+      follow(word.map(({ x, y }) => ({ slice: from + x * long, around: around + y * 0.12 })), thick * 0.17, pen)
+  }
 
   ctx.save()
   ctx.font = PRINT_FONT
@@ -90,7 +163,7 @@ export function drawPaperMarks(ink: Ink, { print, worn, shade }: Paper, slices: 
  * The same on a flat sheet. `at` gives the place on screen of a spot on the sheet, both ways from 0
  * to 1, and `letter` is how high the print is, as a part of the depth. Call it clipped to the sheet.
  */
-export function drawSheetMarks(ink: Ink, { print, worn, shade }: Paper, at: (across: number, down: number) => Point, letter = 0.1) {
+export function drawSheetMarks(ink: Ink, { print, worn, shade, scribble: pen }: Paper, at: (across: number, down: number) => Point, letter = 0.1) {
   const { ctx } = ink
   if (worn === 'stained')
     for (let i = 0; i < 7; i++) {
@@ -107,6 +180,23 @@ export function drawSheetMarks(ink: Ink, { print, worn, shade }: Paper, at: (acr
       const bend = at(x + noise(i + 130) * 0.2 - 0.1, y + 0.12)
       ink.line([at(x, y), bend, at(x + noise(i + 160) * 0.4 - 0.2, y + 0.2 + noise(i + 190) * 0.1)], 1.7 * ink.unit, shade)
     }
+
+  if (pen) {
+    const wide = (down: number) => at(1, down).x - at(0, down).x
+    for (const down of [0.17, 0.45, 0.67, 0.93]) ink.line([at(down > 0.9 ? 0.5 : 0.08, down), at(0.92, down)], wide(down) * 0.006, print.colour)
+    const middle = at(0.18, 0.33)
+    ctx.save()
+    ctx.translate(middle.x, middle.y)
+    ctx.scale((wide(0.33) * 0.13) / 10, (at(0.5, 0.45).y - at(0.5, 0.2).y) / 10)
+    ctx.font = FORM_FONT
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = print.colour
+    ctx.fillText('Rp.', 0, 0)
+    ctx.restore()
+    for (const { word, across, down, wide: long, high } of WORDS)
+      ink.line(word.map(({ x, y }) => at(across + x * long, down + y * high)), wide(down) * 0.012, pen)
+  }
 
   ctx.save()
   ctx.font = PRINT_FONT

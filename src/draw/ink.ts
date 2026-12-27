@@ -7,6 +7,8 @@ export class Ink {
   readonly ctx: CanvasRenderingContext2D
   /** Pixels per unit; outlines grow with it. */
   unit = 1
+  /** Seconds, for whatever moves or blinks by itself. A picture that stands still is drawn at 0. */
+  time = 0
   private redraw = 0
 
   constructor(ctx: CanvasRenderingContext2D) {
@@ -16,6 +18,7 @@ export class Ink {
   /** Call at the start of every frame. */
   begin(unit: number, time: number) {
     this.unit = unit
+    this.time = time
     this.redraw = Math.floor(time * 6)
     this.ctx.lineCap = this.ctx.lineJoin = 'round'
   }

@@ -1,10 +1,13 @@
 /** The items worth a comment of their own in a Verdict. The comments are in `verdict/comments.ts`. */
 export type RemarkableItem =
-  // A Veterán, and for now Kisrácz: the yellowed Rizla from 1994, the neat cardboard tip, Golden Virginia in its leather pouch.
+  // Karezs: the sheet from the prescription pad. Kisrácz: the bicycle light.
+  | 'prescription'
+  | 'bicycleLight'
+  // A Veterán: the yellowed Rizla from 1994, the neat cardboard tip, Golden Virginia in its leather pouch.
   | 'liquoricePaper'
   | 'cardboardTip'
   | 'leatherPouch'
-  // A Lejmoló, and for now Karezs: the crumpled OCB, the blokk, the BKV-jegy, the filter with pocket fluff, someone
+  // A Lejmoló: the crumpled OCB, the blokk, the BKV-jegy, the filter with pocket fluff, someone
   // else's Camel, and what was left in old butts.
   | 'crumpledPaper'
   | 'receipt'
@@ -35,8 +38,8 @@ export interface Print {
 
 export interface Paper extends Item {
   /** How it lies in the Bag. */
-  art: 'packet' | 'crumpled' | 'receipt'
-  /** What it is pulled out of. Without a name that is a pocket. */
+  art: 'packet' | 'crumpled' | 'receipt' | 'pad'
+  /** What it is pulled out of. Without a name that is a pocket, or the binding of a pad. */
   packet: { colour: string; side: string; name: string | null; small?: string; ink: string }
   /** Colours of the flat sheet and its glue, and of the rolled paper with its shading and its seam. */
   sheet: string
@@ -46,15 +49,17 @@ export interface Paper extends Item {
   seam: string
   print: Print
   worn?: 'creased' | 'stained'
+  /** Colour of a doctor's handwriting, on a form with `Rp.` and a few lines in the colour of the print. */
+  scribble?: string
 }
 
 export interface Filter extends Item {
-  art: 'slim' | 'cardboard' | 'ticket' | 'fluffy'
+  art: 'slim' | 'cardboard' | 'ticket' | 'fluffy' | 'light'
   body: string
-  /** Colour of the stripe, the fold or the fluff. */
+  /** Colour of the stripe, the fold, the fluff or the lens. */
   detail: string
-  /** The brand on its box. */
-  label?: string
+  /** What slim ones come in. */
+  box?: { colour: string; band: string; ink: string; label: string }
 }
 
 export interface Tobacco extends Item {
@@ -75,17 +80,23 @@ export interface Lighter {
   colour: string
   /** Engraved or scratched into it. Can be empty. */
   writing: string
+  /** A counterfeit: crooked, with the gold coming off. */
+  fake?: boolean
+  /** Has a picture of a cat on it. */
+  cat?: boolean
+  /** How full it is, from 0 to 1, where that can be seen. */
+  gas?: number
 }
 
 /**
  * Everything a Character has with them, in the order it is offered. The first of each is chosen until
- * the player picks something else. A slot has room for 10. The lighter always comes along.
+ * the player picks something else. A slot has room for 10. The lighters always come along.
  */
 export interface Bag {
   papers: Paper[]
   filters: Filter[]
   tobaccos: Tobacco[]
-  lighter: Lighter
+  lighters: Lighter[]
 }
 
 /** What one cigarette is rolled from. Only the filter can be left out. */
@@ -100,6 +111,8 @@ const OCB_PRINT: Print = {
   sheet: ['OCB    OCB    OCB', 'OCB    OCB', 'OCB    OCB    OCB', 'OCB    OCB'],
   rolled: ['OCB     OCB     OCB     OCB', '    OCB     OCB     OCB     OCB', 'OCB     OCB     OCB     OCB'],
 }
+
+const MASCOTTE_BOX = { colour: '#2e6d58', band: '#e0a53a', ink: '#fffdf4', label: 'MASCOTTE' }
 
 export const VETERAN_BAG: Bag = {
   papers: [
@@ -161,7 +174,7 @@ export const VETERAN_BAG: Bag = {
       art: 'slim',
       body: '#fffdf4',
       detail: '#e0a53a',
-      label: 'MASCOTTE',
+      box: MASCOTTE_BOX,
     },
     {
       id: 'cardboard',
@@ -206,7 +219,7 @@ export const VETERAN_BAG: Bag = {
       length: 1.15,
     },
   ],
-  lighter: { name: 'gravírozott Zippo', art: 'zippo', colour: '#b9c0c6', writing: '1987' },
+  lighters: [{ name: 'gravírozott Zippo', art: 'zippo', colour: '#b9c0c6', writing: '1987' }],
 }
 
 const POCKET = { colour: '#7f8cbd', side: '#5a6595', name: null, ink: '#d7ddf5' }
@@ -291,42 +304,142 @@ export const BORROWER_BAG: Bag = {
       length: 0.8,
     },
   ],
-  lighter: { name: 'rózsaszín BIC. Gabié', art: 'bic', colour: '#ff7eb6', writing: 'GABI' },
+  lighters: [{ name: 'rózsaszín BIC. Gabié', art: 'bic', colour: '#ff7eb6', writing: 'GABI' }],
 }
 
-/** The same items with other words. `words` goes by the `id` of the item. */
-const reworded = <T extends Item>(items: T[], words: Record<string, Partial<T>>) => items.map((item) => ({ ...item, ...words[item.id] }))
-
-/*
- * What Karezs and Kisrácz have until their real Bags are known: what the old Characters have, without
- * the words that only fit those. A real Bag is written out like the two above and simply takes the place
- * of one of these.
- */
-
-const KAREZS_POCKET = { colour: '#69ad93', side: '#2f7a6d', name: null, ink: '#f7f0d2' }
-
 export const KAREZS_BAG: Bag = {
-  papers: reworded(BORROWER_BAG.papers, {
-    'crumpled-ocb': { about: 'Valakié volt. Még nem keresi.', packet: KAREZS_POCKET },
-    receipt: { packet: KAREZS_POCKET },
-  }),
-  filters: BORROWER_BAG.filters,
-  tobaccos: BORROWER_BAG.tobaccos,
-  lighter: { name: 'rózsaszín BIC', art: 'bic', colour: '#ff7eb6', writing: '' },
+  papers: [
+    {
+      id: 'ocb',
+      name: 'OCB',
+      about: 'Még kettő van benne. Az egyik a tiéd.',
+      art: 'packet',
+      packet: { colour: '#23211f', side: '#0f0e0d', name: 'OCB', ink: '#f3e3b0' },
+      sheet: '#fbfaf4',
+      glue: '#ecd09a',
+      rolled: '#fffefa',
+      shade: '#c9c3b8',
+      seam: '#b3a894',
+      print: OCB_PRINT,
+    },
+    {
+      id: 'prescription',
+      name: 'Recepttömb',
+      about: 'Ha elfogy az OCB, ez is csak papír.',
+      remarkable: 'prescription',
+      art: 'pad',
+      // The binding along its far edge.
+      packet: { colour: '#3f8f86', side: '#b9cfc8', name: null, ink: '#f4fbf6' },
+      sheet: '#e6f3ec',
+      glue: '#d6c795',
+      rolled: '#ebf6f0',
+      shade: '#b3c9bf',
+      seam: '#93aba1',
+      print: { colour: '#5f9a8c', sheet: [], rolled: [] },
+      scribble: '#27459c',
+    },
+  ],
+  filters: [
+    {
+      id: 'mascotte',
+      name: 'Mascotte slim',
+      about: 'Félig üres a doboz. De a másik fele tele van.',
+      art: 'slim',
+      body: '#fffdf4',
+      detail: '#e0a53a',
+      box: MASCOTTE_BOX,
+    },
+    {
+      id: 'ocb-slim',
+      name: 'OCB slim',
+      about: 'Ez a tartalék. Nemsokára ennek is kell egy.',
+      art: 'slim',
+      body: '#dcc096',
+      detail: '#23211f',
+      box: { colour: '#23211f', band: '#b98d4f', ink: '#f3e3b0', label: 'OCB' },
+    },
+  ],
+  tobaccos: [
+    {
+      id: 'marlboro',
+      name: 'Marlboro',
+      about: 'Csak ez van. De ebből is alig.',
+      art: 'pouch',
+      pack: { colour: '#f8f3ea', flap: '#cf2a2a', ink: '#23201f', label: 'MARLBORO' },
+      strands: ['#a4622a', '#8a4d1e', '#bd7c3c'],
+      dark: '#55300f',
+      length: 1,
+    },
+  ],
+  lighters: [
+    { name: 'Zipppo', art: 'zippo', colour: '#dcb64e', writing: 'ZIPPPO', fake: true },
+    { name: 'cicás', art: 'bic', colour: '#5cc0d6', writing: '', cat: true },
+  ],
 }
 
 export const KISRACZ_BAG: Bag = {
-  papers: reworded(VETERAN_BAG.papers, {
-    ocb: { about: 'Vékony. Mellette ne sóhajts.' },
-    liquorice: { about: 'Édesgyökeres. A színe már csak ráadás.' },
-  }),
-  filters: reworded(VETERAN_BAG.filters, {
-    mascotte: { about: 'Filter. Fehér. Ennyit tudok róla.' },
-  }),
-  tobaccos: reworded(VETERAN_BAG.tobaccos, {
-    'golden-virginia': { about: 'Bőrtasakban. Ettől még csak dohány.' },
-  }),
-  lighter: { name: 'Zippo', art: 'zippo', colour: '#b9c0c6', writing: '' },
+  papers: [
+    {
+      id: 'primus',
+      name: 'Primus',
+      about: 'Primus. Egyfajta van, ne keresgélj.',
+      art: 'packet',
+      packet: { colour: '#e9dcbc', side: '#b5a27a', name: 'PRIMUS', ink: '#7a2a22' },
+      sheet: '#f8f3e6',
+      glue: '#e3c993',
+      rolled: '#fbf7ec',
+      shade: '#cbc0aa',
+      seam: '#b5a78c',
+      print: {
+        colour: '#c79a90',
+        sheet: ['PRIMUS     PRIMUS', 'PRIMUS', 'PRIMUS     PRIMUS', 'PRIMUS'],
+        rolled: ['PRIMUS     PRIMUS     PRIMUS', '     PRIMUS     PRIMUS', 'PRIMUS     PRIMUS     PRIMUS'],
+      },
+    },
+  ],
+  filters: [
+    {
+      id: 'mascotte',
+      name: 'Mascotte slim',
+      about: 'Filter. Fehér. Ennyit tudok róla.',
+      art: 'slim',
+      body: '#fffdf4',
+      detail: '#e0a53a',
+      box: MASCOTTE_BOX,
+    },
+    {
+      id: 'bicycle-light',
+      name: 'Bicikli lámpa',
+      about: 'Hogy hátulról is látsszon, milyen rossz ötlet.',
+      remarkable: 'bicycleLight',
+      art: 'light',
+      body: '#3a3436',
+      detail: '#e3202a',
+    },
+  ],
+  tobaccos: [
+    {
+      id: 'blue-camel',
+      name: 'Kék Camel',
+      about: 'Kék. A teve ettől se vidámabb.',
+      art: 'pouch',
+      pack: { colour: '#2f74bd', flap: '#1f5390', ink: '#f6e2a4', label: 'CAMEL', emblem: 'camel' },
+      strands: ['#7a4419', '#6a3913'],
+      dark: '#4f2a0e',
+      length: 1,
+    },
+    {
+      id: 'golden-virginia',
+      name: 'Golden Virginia',
+      about: 'Golden. Aranyat ne keress benne.',
+      art: 'pouch',
+      pack: { colour: '#22633f', flap: '#17482d', ink: '#f0c96a', label: 'GOLDEN VIRGINIA' },
+      strands: ['#b9761f', '#cf9034', '#a5651a'],
+      dark: '#6a3b0d',
+      length: 1,
+    },
+  ],
+  lighters: [{ name: 'ez volt a legolcsóbb', art: 'bic', colour: 'rgba(255, 158, 84, 0.62)', writing: '', gas: 0.12 }],
 }
 
 export const remarkableItems = ({ paper, filter, tobacco }: Supplies): RemarkableItem[] =>

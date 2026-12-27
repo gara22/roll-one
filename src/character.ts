@@ -182,7 +182,7 @@ export const KAREZS: Character = {
   bag: KAREZS_BAG,
   bagLook: { colour: '#2f7a6d', pocket: '#69ad93', stitches: '#f7f0d2' },
   lines: {
-    bag: 'Vegyél, amit találsz. Egyik se az enyém.',
+    bag: 'Vegyél, amit találsz. Öngyújtó van, cigi nincs.',
     noFilter: 'Nem kell filter? Akkor azt elteszem.',
     paper: 'Húzz ki egyet lefelé. Majd megadom.',
     filter: 'Tedd be a filtert a bal végére. A földön volt, de jó az.',

@@ -105,13 +105,21 @@ export class RollingScene {
     const tip = view.at(PACKET.x + 16, PACKET.y + PACKET.depth * 0.55, 8)
     const hand = this.hand(-1, tip, tip.scale)
     drawFingers(ink, hands, hand)
+    const pad = this.supplies.paper.art === 'pad'
+    // Out from under a packet, but off the top of a pad.
+    if (pad) this.drawPad(0)
     this.drawSheet(rolling, SHEET_START + rolling.pull, () => SHEET_START + rolling.pull + PAPER.depth)
-    this.drawPacket(0)
+    if (pad) this.drawBinding(0)
+    else this.drawPacket(0)
     drawThumb(ink, hands, hand)
   }
 
   /** What the sheet is pulled out of: its packet, or a pocket when it has none. */
   private drawPacket(away: number) {
+    if (this.supplies.paper.art === 'pad') {
+      this.drawPad(away)
+      return this.drawBinding(away)
+    }
     const { ink, view } = this
     const { ctx } = ink
     const { colour, side, name, small, ink: print } = this.supplies.paper.packet
@@ -145,6 +153,33 @@ export class RollingScene {
       ctx.fillText(small, 0, 26)
     }
     ctx.restore()
+  }
+
+  /** A pad of sheets, with the next one on top. */
+  private drawPad(away: number) {
+    const { ink, view } = this
+    const { ctx } = ink
+    const { paper } = this.supplies
+    const [left, right] = [PAPER.x - 5, RIGHT + 5]
+    const top = PACKET.y - away
+    const near = SHEET_START + PAPER.depth + 5 - away
+    ink.polygon([view.at(left, top), view.at(right, top), view.at(right, near + 7), view.at(left, near + 7)], paper.packet.side)
+    const sheet = [view.at(left, top), view.at(right, top), view.at(right, near), view.at(left, near)]
+    ink.polygon(sheet, paper.sheet, 2.4)
+    ctx.save()
+    ctx.beginPath()
+    for (const point of sheet) ctx.lineTo(point.x, point.y)
+    ctx.clip()
+    drawSheetMarks(ink, paper, (across, down) => view.at(PAPER.x + across * PAPER.width, SHEET_START - away + down * PAPER.depth))
+    ctx.restore()
+  }
+
+  /** What holds the pad together along its far edge. */
+  private drawBinding(away: number) {
+    const { ink, view } = this
+    const { colour } = this.supplies.paper.packet
+    const top = PACKET.y - away
+    ink.polygon([view.at(PAPER.x - 9, top - 4, 6), view.at(RIGHT + 9, top - 4, 6), view.at(RIGHT + 9, top + 26, 6), view.at(PAPER.x - 9, top + 26, 6)], colour)
   }
 
   /** The sheet from its far edge to a near edge that may follow the roll. Rips start at the far edge. */
@@ -266,6 +301,14 @@ export class RollingScene {
       if (i === 0 && rolling.filterIsIn && rolling.filter.x < PAPER.x + 45) continue
       for (let j = 0; j < 7; j++)
         this.strand({ ...end, x: end.x + (i ? 4 : -4) * end.scale, y: end.y + Math.sin(j * 2.4 + turn) * end.radius * 0.7 }, Math.sin(j * 4 + turn) * 0.6, 14, j)
+    }
+    // Once the roll has gone over the filter, its end sticks out.
+    const { filter } = rolling
+    const item = this.supplies.filter
+    if (item && rolling.filterIsIn && filter.x < PAPER.x + 45) {
+      const end = tube[0]!
+      const out = clamp((filter.y + 10 - near(0)) / 25, 0, 1)
+      if (out) ink.inside({ x: end.x + (6 - 16 * out) * end.scale, y: end.y }, filter.angle, () => drawFilterShape(ink, item, end.scale, Math.max(8, (end.radius / end.scale) * 0.88)))
     }
     const upper = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y - slice.radius }, i, 0.4))
     const lower = tube.map((slice, i) => ink.wobble({ x: slice.x, y: slice.y + slice.radius }, i + 100, 0.4))

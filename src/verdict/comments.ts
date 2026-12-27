@@ -357,29 +357,9 @@ export const KAREZS_COMMENTS: Comments = {
     ],
   },
   items: {
-    crumpledPaper: [
-      'Ezt a papírt valaki elejtette. A saját zsebébe.',
-      'Ezt kölcsönkértem. Csak a gazdája még nem tudja.',
-    ],
-    receipt: [
-      'Két zsemle, egy sör. Most már nem tudom visszavinni.',
-      'A blokkon egy sör van. Egy. Ki itta meg a többit?',
-    ],
-    busTicket: [
-      'BKV-jegy. Ha jön az ellenőr, gyorsan elszívom.',
-      'Ezzel a jeggyel akartam hazamenni. Akkor ma nálad alszom.',
-    ],
-    fluffyFilter: [
-      'Szöszös a filter. Így duplán szűr.',
-      'Megsimogattam a filtert. Olyan puha. Hogy hívják?',
-    ],
-    camelDregs: [
-      'Ez Camel. Csak az alja, de az is Camel.',
-      'Ez Camel. Látom a tevét. Integet.',
-    ],
-    oldButts: [
-      'Öt csikkből van. Olyan, mint egy válogatáslemez.',
-      'Öt csikkből van. Mindegyiknek volt gazdája. Erre igyunk.',
+    prescription: [
+      'Elolvasni nem lehet. De elszívni el lehet.',
+      'Most már el tudom olvasni. Azt írja: még egy sör.',
     ],
   },
 }
@@ -473,17 +453,9 @@ export const KISRACZ_COMMENTS: Comments = {
     ],
   },
   items: {
-    liquoricePaper: [
-      'Ez a papír 1994 óta vár valakire. Nem rád.',
-      'Ez a papír harminc évet kibírt. Téged nem.',
-    ],
-    cardboardTip: [
-      'A kartont én hajtogattam. A többihez semmi közöm.',
-      'A kartonon rajta a száma. Add a telefont, felhívom. Most.',
-    ],
-    leatherPouch: [
-      'Ennek a dohánynak bőrtasak jár. Nem ez.',
-      'Ez a dohány bőrtasakban lakott. Most meg itt van. Veled.',
+    bicycleLight: [
+      'Elöl ég, hátul villog. A többi szabálytalan.',
+      'Villog. Vagy én pislogok. Egyikünk hagyja abba.',
     ],
   },
 }

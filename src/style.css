@@ -529,6 +529,11 @@ button.nudge {
   height: 54px;
 }
 
+/* A lighter fills only the middle of its picture, so two of them can stand closer together. */
+#lighter canvas + canvas {
+  margin-left: -20px;
+}
+
 #go {
   flex: none;
   padding: 0 20px;
@@ -828,6 +833,16 @@ button.nudge {
 }
 
 @media (max-width: 359px) {
+  /* Two lighters leave no room for more than their names. */
+  #lighter:has(canvas + canvas) {
+    margin-left: -8px;
+    font-size: 14px;
+  }
+
+  #lighter:has(canvas + canvas) b {
+    display: none;
+  }
+
   #go {
     padding: 0 12px;
     font-size: 17px;
