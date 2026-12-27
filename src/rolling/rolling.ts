@@ -23,6 +23,8 @@ export type RollingEvent =
   | 'rolled'
   | 'sealing'
   | 'finished'
+  /** Only a tekerő does this. */
+  | 'jam'
 
 export interface Strand extends Point {
   angle: number
@@ -104,7 +106,7 @@ export class Rolling {
   /** Set once the cigarette is finished. */
   cigarette: Cigarette | null = null
 
-  private readonly emit: (event: RollingEvent) => void
+  protected readonly emit: (event: RollingEvent) => void
   private velocity: Point = { x: 0, y: 0 }
   private targetLeft = 0
   private targetRight = 0
@@ -175,10 +177,15 @@ export class Rolling {
     const grip = this.grip
     this.grip = null
     if (grip === 'filter') this.dropFilter()
-    if (grip === 'lick' && this.wetness.filter((wet) => wet > 0.02).length > SLICES * LICKED) {
+    if (grip === 'lick' && this.isLicked) {
       this.seal = 0.001
       this.emit('sealing')
     }
+  }
+
+  /** Whether enough of the glue is wet to shut it. */
+  protected get isLicked() {
+    return this.wetness.filter((wet) => wet > 0.02).length > SLICES * LICKED
   }
 
   /** Moves the finger. `elapsed` is the real time since the last move; `dt` is the same, but capped. */
@@ -225,7 +232,7 @@ export class Rolling {
     }
   }
 
-  private goTo(step: Step) {
+  protected goTo(step: Step) {
     this.step = step
     this.grip = null
   }
@@ -251,7 +258,7 @@ export class Rolling {
     this.emit('rip')
   }
 
-  private moveFilter(dt: number) {
+  protected moveFilter(dt: number) {
     const { filter, finger } = this
     const y = finger.y - this.lift
     const near = Math.abs(finger.x - FILTER_HOME_X) < SNAP && y > PAPER.y - 12 && y < PAPER.y + PAPER.depth + 12
@@ -264,7 +271,7 @@ export class Rolling {
   }
 
   /** Letting go gently leaves it straight. Letting go in full swing leaves it crooked. */
-  private dropFilter() {
+  protected dropFilter() {
     const { x, y } = this.velocity
     const speed = Math.hypot(x, y)
     const direction = Math.abs(x) > Math.abs(y) ? Math.sign(x) : -Math.sign(y)
@@ -300,7 +307,7 @@ export class Rolling {
     }
   }
 
-  private pushRoll(dy: number, dt: number) {
+  protected pushRoll(dy: number, dt: number) {
     const u = clamp((this.finger.x - PAPER.x) / PAPER.width, 0, 1)
     const forward = -dy / ROLL_TRAVEL
     this.targetLeft = clamp(this.targetLeft + forward * (1.5 - u), 0, 1)
@@ -332,7 +339,7 @@ export class Rolling {
     }
   }
 
-  private tickRoll(dt: number) {
+  protected tickRoll(dt: number) {
     if (!this.grip) {
       // Left alone, it slowly unrolls.
       this.targetLeft = Math.max(0, this.targetLeft - dt * 0.06)
@@ -359,7 +366,7 @@ export class Rolling {
     }
   }
 
-  private finish() {
+  protected finish() {
     this.seal = 0
     this.cigarette = {
       tobacco: [...this.tobacco],

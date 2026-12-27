@@ -12,6 +12,7 @@ const POPS: Record<RollingEvent, [number, number, number]> = {
   rolled: [240, 520, 0.12],
   sealing: [260, 620, 0.16],
   finished: [200, 900, 0.2],
+  jam: [700, 60, 0.35],
 }
 
 const RUSTLE: Record<Step, { pitch: number; volume: number }> = {

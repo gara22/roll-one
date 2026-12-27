@@ -34,7 +34,8 @@ export const TEXTS = {
   choosePlace: 'Hol ülünk le?',
   chooseCharacter: 'Ki sodor?',
   chooseItems: 'Miből sodorsz?',
-  slots: { paper: 'Papír', filter: 'Filter', tobacco: 'Dohány' },
+  slots: { paper: 'Papír', filter: 'Filter', tobacco: 'Dohány', tekero: 'Tekerő' },
+  byHand: 'kézzel',
   noFilter: 'nem kell',
   lighter: 'Öngyújtó',
   /** The button that closes the Bag. */
@@ -53,6 +54,9 @@ export const MOVE_WORDS: Record<Lesson, string> = {
   roll: 'Sodord!',
   lick: 'Nyald!',
 }
+
+/** The same for turning the rollers of a tekerő. */
+export const TURN_WORD = 'Tekerd!'
 
 export interface SoundWord {
   text: string
@@ -77,6 +81,9 @@ export const SOUND_WORDS: Partial<Record<MouthEvent, SoundWord>> = {
   smoked: { text: 'elfogyott', size: 30, aside: -60, at: 0.55 },
   burntFingers: { text: 'AÚ!', size: 54, aside: -60, at: 0.55 },
 }
+
+/** When a tekerő jams. */
+export const JAM_WORD: SoundWord = { text: 'KRRCS!', size: 56, aside: 0, at: 0.42 }
 
 /** When something is stepped on. */
 export const STEP_WORD: SoundWord = { text: 'TOPP!', size: 50, aside: -40, at: 0.62 }

@@ -16,7 +16,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
 ## Where things are
 
-- `src/rolling/`: the rules of Rolling, in table units, without drawing or input.
+- `src/rolling/`: the rules of Rolling, in table units, without drawing or input. `machine.ts` has those for a Tekerő, drawn by `src/draw/machineScene.ts`.
 - `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
 - `src/ashtray.ts`: what smoking leaves at the table: ash and stubs in the ashtray, and ash that fell next to it.
 - `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones, and the last items from each Bag.
@@ -31,7 +31,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
 - `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code, once they have a Portrait, a Bag and comments for the Verdict. Everybody has bare forearms.
 - `src/portraits/`: the Portraits, one folder per Character with one picture for each face. `index.ts` decides which face they make (`faceOf`), and which titles are terrible enough for a face of their own is `TERRIBLE` in `src/verdict/comments.ts`. `portraitOf` in `index.ts` finds the four pictures, `everyday`, `drunk`, `craving` and `terrible`, which all have the frame of the ones there.
-- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. A Bag can have more than one lighter; they need no choice. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
+- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. A Bag can have more than one lighter; they need no choice. A Bag with a `tekero` gets a fourth pocket. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
 - `src/texts.ts`: the other Hungarian text.
 
 ## Places

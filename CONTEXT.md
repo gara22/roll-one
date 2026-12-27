@@ -25,8 +25,12 @@ The rolling supplies a Character has with them, from which the player chooses be
 _Avoid_: Inventory, backpack
 
 **Rolling**:
-Making a cigarette by hand from what was chosen from the Bag. The main activity of the game.
+Making a cigarette from what was chosen from the Bag, by hand or with a Tekerő. The main activity of the game.
 _Avoid_: Crafting
+
+**Tekerő**:
+A small machine with two rollers that makes Rolling easy, for a Character who has one in their Bag. Now and then it jams and ruins the cigarette.
+_Avoid_: Roller, hand roller, sodrógép
 
 **Verdict**:
 The silly judgement given to a finished cigarette before it is smoked: an official title and a comment from the Character.

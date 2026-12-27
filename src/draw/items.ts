@@ -1,7 +1,9 @@
 import { noise, type Point } from '../maths'
-import type { Filter, Lighter, Paper, Tobacco } from '../supplies'
+import type { Filter, Lighter, Paper, Tekero, Tobacco } from '../supplies'
 import { drawFilterShape } from './cigarette'
+import { drawPointing } from './hands'
 import type { Ink } from './ink'
+import type { HandLook } from '../character'
 import { drawPrimusFront, drawPrimusLines, drawSheetMarks } from './paper'
 
 /*
@@ -176,4 +178,28 @@ export function drawLighter(ink: Ink, { art, colour, writing = '', cat, gas }: L
     ink.line(points([[-11, -12], [-11, gas === undefined && !cat ? 30 : 4]], u), 4 * u, 'rgba(255, 255, 255, 0.55)')
     if (cat) ink.inside({ x: 0, y: 17 * u }, 0, () => drawCat(ink, 14.5 * u))
   })
+}
+
+/** The tekerő: two rollers in a metal frame. */
+export function drawTekeroItem(ink: Ink, { name }: Tekero, u: number) {
+  const { ctx } = ink
+  ink.inside({ x: 0, y: 0 }, -0.08, () => {
+    ink.polygon(points([[-44, 8], [44, 8], [48, 24], [-48, 24]], u), '#7b848b', 3)
+    for (const y of [-11, 6]) {
+      ink.shape(() => ctx.roundRect(-39 * u, (y - 11) * u, 78 * u, 22 * u, 5 * u), '#fbfdfe', 3)
+      ctx.save()
+      ctx.beginPath()
+      ctx.roundRect(-39 * u, (y - 11) * u, 78 * u, 22 * u, 5 * u)
+      ctx.clip()
+      for (const x of [-26, 0, 26]) ink.inside({ x: (x + (y < 0 ? 9 : 0)) * u, y: (y - 1) * u }, -0.4, () => label(ink, name, 0, 0, 11 * u, 26 * u, '#2ba0e2'))
+      ctx.restore()
+    }
+    for (const side of [-1, 1]) ink.polygon(points([[side * 39, -26], [side * 47, -26], [side * 50, 26], [side * 40, 26]], u), '#b4bbc0', 3)
+    ink.polygon(points([[-50, 20], [50, 20], [50, 29], [-50, 29]], u), '#a3abb1', 3)
+  })
+}
+
+/** No tekerő: the player's own hand. */
+export function drawByHand(ink: Ink, look: HandLook, u: number) {
+  drawPointing(ink, look, { x: -22 * u, y: -34 * u }, 46 * u)
 }

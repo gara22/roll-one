@@ -17,11 +17,11 @@ const sliceX = (slice: number) => PAPER.x + (slice + 0.5) * SLICE
 
 /** Draws everything on the table that has to do with rolling one cigarette, until it is finished. */
 export class RollingScene {
-  private readonly ink: Ink
-  private readonly view: View
-  private readonly character: Character
-  private readonly supplies: Supplies
-  private tongueX: number | null = null
+  protected readonly ink: Ink
+  protected readonly view: View
+  protected readonly character: Character
+  protected readonly supplies: Supplies
+  protected tongueX: number | null = null
 
   constructor(ink: Ink, view: View, character: Character, supplies: Supplies) {
     this.ink = ink
@@ -47,12 +47,7 @@ export class RollingScene {
     const t = Math.min(1, cycle / 0.75)
     const go = t * t * (3 - 2 * t)
     const { lift } = rolling
-    let tip: Point
-    if (lesson === 'paper') tip = { x: 200, y: mix(PACKET.y + PACKET.depth + 55, PACKET.y + PACKET.depth + 160, go) }
-    else if (lesson === 'filter') tip = { x: mix(rolling.filter.x, FILTER_HOME_X, go), y: mix(rolling.filter.y, PAPER.y + PAPER.depth * 0.54, go) + lift }
-    else if (lesson === 'tobacco') tip = { x: 200 + Math.sin(idle * 2.6) * PAPER.width * 0.38, y: PAPER.y + PAPER.depth / 2 + lift }
-    else if (lesson === 'roll') tip = { x: 200, y: cycle < 0.5 ? PAPER.y + PAPER.depth - 24 + Math.sin(cycle * 50) * 18 : mix(PAPER.y + PAPER.depth - 14, PAPER.y + 38, (cycle - 0.5) * 2) }
-    else tip = { x: mix(PAPER.x + 8, RIGHT - 8, go), y: PAPER.y + 12 }
+    const tip = this.tipFor(rolling, lesson, idle, cycle, go)
     const at = this.view.at(tip.x, tip.y)
     const held = this.view.at(tip.x, tip.y - lift)
     const { filter, tobacco } = this.supplies
@@ -68,14 +63,24 @@ export class RollingScene {
     return 0.66 * clamp(Math.min(repeats ? (1 - cycle) * 6 : 1, repeats && idle > 2 ? cycle * 8 : 1, (idle - 0.5) * 4), 0, 1)
   }
 
+  /** Where on the table the finger of the see-through hand is. `cycle` runs from 0 to 1 in each repeat, and `go` is how far the move is. */
+  protected tipFor(rolling: Rolling, lesson: Lesson, idle: number, cycle: number, go: number): Point {
+    const { lift } = rolling
+    if (lesson === 'paper') return { x: 200, y: mix(PACKET.y + PACKET.depth + 55, PACKET.y + PACKET.depth + 160, go) }
+    if (lesson === 'filter') return { x: mix(rolling.filter.x, FILTER_HOME_X, go), y: mix(rolling.filter.y, PAPER.y + PAPER.depth * 0.54, go) + lift }
+    if (lesson === 'tobacco') return { x: 200 + Math.sin(idle * 2.6) * PAPER.width * 0.38, y: PAPER.y + PAPER.depth / 2 + lift }
+    if (lesson === 'roll') return { x: 200, y: cycle < 0.5 ? PAPER.y + PAPER.depth - 24 + Math.sin(cycle * 50) * 18 : mix(PAPER.y + PAPER.depth - 14, PAPER.y + 38, (cycle - 0.5) * 2) }
+    return { x: mix(PAPER.x + 8, RIGHT - 8, go), y: PAPER.y + 12 }
+  }
+
   /** `i` picks one of the colours of the mix. */
-  private strand(at: Spot, angle: number, length: number, i: number) {
+  protected strand(at: Spot, angle: number, length: number, i: number) {
     const { strands, length: usual } = this.supplies.tobacco
     this.ink.strand(at.x, at.y, angle, length * usual * at.scale, strands[i % strands.length]!, 2.4 * at.scale)
   }
 
   /** Loose strands, drawn as one path per colour because there can be hundreds. */
-  private strands(list: Strand[]) {
+  protected strands(list: Strand[]) {
     const { ctx } = this.ink
     const { strands: colours, length } = this.supplies.tobacco
     colours.forEach((colour, i) => {
@@ -95,7 +100,7 @@ export class RollingScene {
     })
   }
 
-  private hand(side: Side, tip: Point, scale: number) {
+  protected hand(side: Side, tip: Point, scale: number) {
     return { side, tip, size: 100 * scale, floor: this.view.height }
   }
 
@@ -241,11 +246,14 @@ export class RollingScene {
     }
     if (rolling.hasFilter) this.drawFilter(rolling, 1.1 * (1 + (held ? 0.3 : 0) + Math.sin(filter.bounce * 9) * filter.bounce * 0.25))
     this.strands(rolling.strands.filter((strand) => strand.height))
-    if (rolling.grip === 'sprinkle') {
-      const pinch = view.at(rolling.finger.x, rolling.finger.y - rolling.lift, 52)
-      for (let i = 0; i < 18; i++)
-        this.strand({ ...pinch, x: pinch.x + Math.sin(i * 3.3) * 14 * pinch.scale, y: pinch.y + Math.cos(i * 5.1) * 9 * pinch.scale }, i, 12, i)
-    }
+    if (rolling.grip === 'sprinkle') this.drawPinch(rolling)
+  }
+
+  /** The tobacco between the player's fingers. */
+  protected drawPinch({ finger, lift }: Rolling) {
+    const pinch = this.view.at(finger.x, finger.y - lift, 52)
+    for (let i = 0; i < 18; i++)
+      this.strand({ ...pinch, x: pinch.x + Math.sin(i * 3.3) * 14 * pinch.scale, y: pinch.y + Math.cos(i * 5.1) * 9 * pinch.scale }, i, 12, i)
   }
 
   private drawFilter({ filter }: Rolling, size: number) {
@@ -354,13 +362,18 @@ export class RollingScene {
     return Math.max(radius, FILTER.radius + 1) + (rolling.filter.x > FILTER_EDGE ? 7 * Math.exp(-(distance ** 2)) : 0)
   }
 
-  private drawTongue(rolling: Rolling, time: number) {
+  /** Where the glue is. */
+  protected get tongueY() {
+    return PAPER.y
+  }
+
+  protected drawTongue(rolling: Rolling, time: number) {
     const { ink, view } = this
     const licking = rolling.grip === 'lick'
     const target = clamp(licking ? rolling.finger.x : PAPER.x + 20, PAPER.x - 8, RIGHT + 8)
     // Straight to the finger while licking, so it never lags behind.
     this.tongueX = this.tongueX === null || licking ? target : mix(this.tongueX, target, 0.2)
-    const tip = view.at(this.tongueX, PAPER.y + (licking ? Math.sin(time * 22) * 2 : 30))
+    const tip = view.at(this.tongueX, this.tongueY + (licking ? Math.sin(time * 22) * 2 : 30))
     const u = tip.scale
     const root = { x: view.width / 2 + (tip.x - view.width / 2) * 0.4, y: view.height + 60 * u }
     const start = { x: tip.x, y: tip.y + 30 * u }

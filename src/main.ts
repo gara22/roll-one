@@ -18,6 +18,7 @@ import { drawHaze } from './draw/haze'
 import { drawHeadlights } from './draw/headlights'
 import { drawHoldIcon } from './draw/holdIcons'
 import { Ink } from './draw/ink'
+import { MachineScene } from './draw/machineScene'
 import { MouthScene } from './draw/mouthScene'
 import { drawAshtray, drawHeaps } from './draw/props'
 import { RollingScene } from './draw/rollingScene'
@@ -31,12 +32,13 @@ import type { Place, Sight, Surprise } from './places/place'
 import { Pointer } from './pointer'
 import { faceOf } from './portraits'
 import { currentLesson, Teacher } from './rolling/lesson'
-import { Rolling } from './rolling/rolling'
+import { MachineRolling } from './rolling/machine'
+import { Rolling, type RollingEvent } from './rolling/rolling'
 import { Sender } from './sender'
 import { slur } from './slur'
 import { Sound } from './sound'
 import type { Supplies } from './supplies'
-import { MOVE_WORDS } from './texts'
+import { MOVE_WORDS, TURN_WORD } from './texts'
 import { giveVerdict, type Verdict } from './verdict/verdict'
 import { MOST_SWAY, View } from './view'
 
@@ -123,9 +125,9 @@ let begging = 0
 // Out of sight behind the choices until the player has made them.
 const anyone = Object.values(CHARACTERS)[0]!
 let table = sitDown(Object.values(PLACES)[0]!, anyone)
-let supplies: Supplies = { paper: anyone.bag.papers[0]!, filter: null, tobacco: anyone.bag.tobaccos[0]! }
-let scene = new RollingScene(ink, view, anyone, supplies)
-let rolling = new Rolling(false, (event) => sound.play(event))
+let supplies: Supplies = { paper: anyone.bag.papers[0]!, filter: null, tobacco: anyone.bag.tobaccos[0]!, tekero: null }
+let scene: RollingScene = new RollingScene(ink, view, anyone, supplies)
+let rolling: Rolling = new Rolling(false, (event) => sound.play(event))
 let teacher = new Teacher(true)
 /** The holds the player has found out about. */
 const tried = new Set<Hold>()
@@ -325,12 +327,13 @@ function openBag() {
 
 function rollFrom(picked: Supplies) {
   supplies = picked
-  scene = new RollingScene(ink, view, table.character, supplies)
+  const { tekero } = supplies
+  scene = new (tekero ? MachineScene : RollingScene)(ink, view, table.character, supplies)
   overlay.speakAs(table.character)
   const { lift } = rolling
   // The first cigarette ever is the one to learn on.
   teacher = new Teacher(!hasRolled)
-  rolling = new Rolling(supplies.filter !== null, (event) => sound.play(event))
+  rolling = new (tekero ? MachineRolling : Rolling)(supplies.filter !== null, onRolling)
   rolling.lift = lift
   table.mouth.throwAway()
   holds.releaseAll()
@@ -340,6 +343,13 @@ function rollFrom(picked: Supplies) {
   judging = 0
   held = { ...HELD_AT }
   swing = 3
+}
+
+function onRolling(event: RollingEvent) {
+  sound.play(event)
+  if (event !== 'jam') return
+  table.effects.jam()
+  remark = { line: supplies.tekero!.lines.jam, left: ROUND_LINE }
 }
 
 let last: Point = { x: 0, y: 0 }
@@ -497,7 +507,7 @@ function updateOverlay() {
   const { mouth, outdoors } = table
   const { lines } = table.character
   const lesson = currentLesson(rolling)
-  if (lesson) overlay.say(smallTalk() ?? lines[lesson])
+  if (lesson) overlay.say(smallTalk() ?? { ...lines, ...supplies.tekero?.lines }[lesson])
   else if (now === 'finished' && !outdoors) overlay.say(verdict && verdict.comment, busy || !hasVerdict())
   else if (busy) overlay.say(null)
   else overlay.say(smallTalk() ?? idleTalk())
@@ -531,7 +541,7 @@ function updateOverlay() {
 
 function drawGhost() {
   const lesson = teacher.showing(rolling)
-  overlay.shout(lesson && MOVE_WORDS[lesson])
+  overlay.shout(lesson && (lesson === 'roll' && supplies.tekero ? TURN_WORD : MOVE_WORDS[lesson]))
   if (!lesson) return
   const { width, height } = ghostCanvas
   ghostInk.ctx.save()

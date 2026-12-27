@@ -1,6 +1,6 @@
 import type { Character } from './character'
 import { Ink } from './draw/ink'
-import { drawFilterItem, drawLighter, drawNoFilter, drawPaperItem, drawTobaccoItem } from './draw/items'
+import { drawByHand, drawFilterItem, drawLighter, drawNoFilter, drawPaperItem, drawTekeroItem, drawTobaccoItem } from './draw/items'
 import { recall, remember } from './memory'
 import { type Face, RoundPortrait } from './portraits'
 import type { Item, Supplies } from './supplies'
@@ -8,13 +8,15 @@ import { TEXTS } from './texts'
 
 /** What is remembered, and picked, when the filter is left out. */
 const NO_FILTER = 'none'
+/** The same for the tekerő. */
+const BY_HAND = 'none'
 /** The screen ignores the button this many milliseconds, so a double tap does not skip it. */
 const SETTLING = 300
 const FADING = 250
 /** Items are drawn this many times a second, which makes their outlines live. */
 const REDRAWS = 6
 
-type Slot = 'paper' | 'filter' | 'tobacco'
+type Slot = 'paper' | 'filter' | 'tobacco' | 'tekero'
 type Draw = (ink: Ink, u: number) => void
 
 /** One item as it is offered. */
@@ -25,7 +27,7 @@ interface Offer {
   draw: Draw
 }
 
-/** The open Bag: the player picks paper, filter and tobacco before each cigarette. */
+/** The open Bag: the player picks paper, filter and tobacco before each cigarette, and whether to use a tekerő. */
 export class BagScreen {
   /** Whether the player is choosing now. */
   open = false
@@ -78,7 +80,11 @@ export class BagScreen {
     const paper = this.slot(character, 'paper', offer(bag.papers, drawPaperItem))
     const filter = this.slot(character, 'filter', [...offer(bag.filters, drawFilterItem), without])
     const tobacco = this.slot(character, 'tobacco', offer(bag.tobaccos, drawTobaccoItem))
-    this.slots.replaceChildren(paper.element, filter.element, tobacco.element)
+    // Rolling by hand comes first, because that is the game.
+    const tekero =
+      bag.tekero &&
+      this.slot(character, 'tekero', [{ id: BY_HAND, name: TEXTS.byHand, about: bag.tekero.byHand, draw: (ink, u) => drawByHand(ink, character.hands, u) }, ...offer([bag.tekero], drawTekeroItem)])
+    this.slots.replaceChildren(paper.element, filter.element, tobacco.element, ...(tekero ? [tekero.element] : []))
 
     const caption = document.createElement('span')
     caption.append(bold(TEXTS.lighter), ' ', bag.lighters.map(({ name }) => name).join(' + '))
@@ -90,6 +96,7 @@ export class BagScreen {
         paper: chosen(bag.papers, paper.picked())!,
         filter: chosen(bag.filters, filter.picked()) ?? null,
         tobacco: chosen(bag.tobaccos, tobacco.picked())!,
+        tekero: (tekero && tekero.picked() !== BY_HAND && bag.tekero) || null,
       })
     }
     // One press of Enter repeats the last choices, like one tap.

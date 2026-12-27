@@ -1,6 +1,6 @@
 import { between, clamp, noise, type Point } from '../maths'
 import type { Mouth, MouthEvent } from '../mouth/mouth'
-import { DOOR_WORDS, SOUND_WORDS, STEP_WORD, type SoundWord } from '../texts'
+import { DOOR_WORDS, JAM_WORD, SOUND_WORDS, STEP_WORD, type SoundWord } from '../texts'
 import type { View } from '../view'
 import { INK, type Ink } from './ink'
 import type { MouthScene } from './mouthScene'
@@ -77,6 +77,12 @@ export class Effects {
   bump() {
     this.shake = 1
     this.shout(DOOR_WORDS.bump)
+  }
+
+  /** The tekerő jams. */
+  jam() {
+    this.shake = 1
+    this.shout(JAM_WORD)
   }
 
   /** The player steps on what has just been dropped. */

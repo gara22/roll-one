@@ -4,7 +4,7 @@ export type RemarkableItem =
   | 'prescription'
   | 'bicycleLight'
 
-/** Something the player can choose from a Bag. Items differ in looks only, never in handling. */
+/** Something the player can choose from a Bag. Apart from a tekerő they differ in looks only, never in handling. */
 export interface Item {
   /** What the browser remembers. Different from the others in the same slot. */
   id: string
@@ -61,6 +61,13 @@ export interface Tobacco extends Item {
   length: number
 }
 
+/** A rolling machine. The only item that changes how a cigarette is rolled, and not just its looks. */
+export interface Tekero extends Item {
+  /** What the owner says when it is left out, while teaching its moves, and when it has jammed. */
+  byHand: string
+  lines: Record<'filter' | 'tobacco' | 'roll' | 'lick' | 'jam', string>
+}
+
 export interface Lighter {
   name: string
   /** The Zippo is a counterfeit: crooked, with the gold coming off. */
@@ -83,13 +90,17 @@ export interface Bag {
   filters: Filter[]
   tobaccos: Tobacco[]
   lighters: Lighter[]
+  /** Not everybody has one. */
+  tekero?: Tekero
 }
 
-/** What one cigarette is rolled from. Only the filter can be left out. */
+/** What one cigarette is rolled from. The filter and the tekerő can be left out. */
 export interface Supplies {
   paper: Paper
   filter: Filter | null
   tobacco: Tobacco
+  /** What it is rolled with, or null for by hand. */
+  tekero: Tekero | null
 }
 
 const OCB_PRINT: Print = {
@@ -167,6 +178,19 @@ export const KAREZS_BAG: Bag = {
     { name: 'Zipppo', art: 'fake zippo', colour: '#dcb64e', writing: 'ZIPPPO' },
     { name: 'cicás', art: 'bic', colour: '#5cc0d6', cat: true },
   ],
+  tekero: {
+    id: 'ocb',
+    name: 'OCB',
+    about: 'Egy haveré volt. Most is az övé, csak nálam van.',
+    byHand: 'Kézzel. Az ujjaim legalább a sajátjaim.',
+    lines: {
+      filter: 'Dobd be a filtert. A tekerő majd helyre teszi.',
+      tobacco: 'Szórd a hengerek közé. A tiédből nyugodtan többet.',
+      roll: 'Húzd lefelé a hengert, párszor. Ez dolgozik helyettünk.',
+      lick: 'Nyald végig. Ezt még nem tudja helyetted.',
+      jam: 'Megette. Visszaadni már nem tudom.',
+    },
+  },
 }
 
 export const KISRACZ_BAG: Bag = {
