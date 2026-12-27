@@ -180,7 +180,7 @@ export const KAREZS_BAG: Bag = {
   ],
   tekero: {
     id: 'ocb',
-    name: 'OCB',
+    name: 'tekerő',
     about: 'Egy haveré volt. Most is az övé, csak nálam van.',
     byHand: 'Kézzel. Az ujjaim legalább a sajátjaim.',
     lines: {

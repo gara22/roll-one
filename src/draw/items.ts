@@ -181,7 +181,7 @@ export function drawLighter(ink: Ink, { art, colour, writing = '', cat, gas }: L
 }
 
 /** The tekerő: two rollers in a metal frame. */
-export function drawTekeroItem(ink: Ink, { name }: Tekero, u: number) {
+export function drawTekeroItem(ink: Ink, _: Tekero, u: number) {
   const { ctx } = ink
   ink.inside({ x: 0, y: 0 }, -0.08, () => {
     ink.polygon(points([[-44, 8], [44, 8], [48, 24], [-48, 24]], u), '#7b848b', 3)
@@ -191,7 +191,7 @@ export function drawTekeroItem(ink: Ink, { name }: Tekero, u: number) {
       ctx.beginPath()
       ctx.roundRect(-39 * u, (y - 11) * u, 78 * u, 22 * u, 5 * u)
       ctx.clip()
-      for (const x of [-26, 0, 26]) ink.inside({ x: (x + (y < 0 ? 9 : 0)) * u, y: (y - 1) * u }, -0.4, () => label(ink, name, 0, 0, 11 * u, 26 * u, '#2ba0e2'))
+      for (const x of [-26, 0, 26]) ink.inside({ x: (x + (y < 0 ? 9 : 0)) * u, y: (y - 1) * u }, -0.4, () => label(ink, 'OCB', 0, 0, 11 * u, 26 * u, '#2ba0e2'))
       ctx.restore()
     }
     for (const side of [-1, 1]) ink.polygon(points([[side * 39, -26], [side * 47, -26], [side * 50, 26], [side * 40, 26]], u), '#b4bbc0', 3)

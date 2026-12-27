@@ -34,7 +34,7 @@ export const TEXTS = {
   choosePlace: 'Hol ülünk le?',
   chooseCharacter: 'Ki sodor?',
   chooseItems: 'Miből sodorsz?',
-  slots: { paper: 'Papír', filter: 'Filter', tobacco: 'Dohány', tekero: 'Tekerő' },
+  slots: { paper: 'Papír', filter: 'Filter', tobacco: 'Dohány', tekero: 'Tekerés' },
   byHand: 'kézzel',
   noFilter: 'nem kell',
   lighter: 'Öngyújtó',
