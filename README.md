@@ -18,6 +18,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
 - `src/rolling/`: the rules of Rolling, in table units, without drawing or input.
 - `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
+- `src/ashtray.ts`: what smoking leaves at the table: ash and stubs in the ashtray, and ash that fell next to it.
 - `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones, and the last items from each Bag.
 - `src/bag.ts`: the open Bag, where the player picks paper, filter and tobacco before each cigarette.
 - `src/body.ts`: how drunk the Character is and how full the Craving is. `src/daze.ts` turns that into what happens to the view, and `src/draw/haze.ts` draws the double vision and the warm colours. `src/slur.ts` makes a line sound drunk.

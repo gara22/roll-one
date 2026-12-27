@@ -16,7 +16,7 @@ const BACK = { x: 292, y: -32 }
 const GAPS = [0, 0.5, 0.25, 0.75]
 /** More than this cannot be told apart. */
 const MOST = ROW.length * ROWS.count * GAPS.length
-const EMPTY = { level: 0, foam: 0 }
+const EMPTY = { level: 0, foam: 0, ash: 0 }
 
 /** Where on the table each empty glass stands: behind everything that Rolling needs. */
 function emptyPlace(i: number) {

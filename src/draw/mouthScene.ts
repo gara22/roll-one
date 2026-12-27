@@ -2,6 +2,7 @@ import type { Character } from '../character'
 import { type Cigarette, DRY, SLICES } from '../cigarette'
 import { clamp, ease, mix, type Point } from '../maths'
 import type { Mouth } from '../mouth/mouth'
+import type { Smoking } from '../mouth/smoking'
 import type { Vessel } from '../places/place'
 import type { Supplies } from '../supplies'
 import type { View } from '../view'
@@ -68,8 +69,8 @@ export class MouthScene {
     drawHeldGlass(this.ink, this.view, this.character.hands, this.view.at(place.x, place.y), drinking, smoking?.raised ?? 0, time, vessel)
   }
 
-  /** `held` is where the player holds the finished cigarette up, in units from the middle. */
-  drawCigarette(mouth: Mouth, cigarette: Cigarette, supplies: Supplies, held: Point, swing: number, time: number, dt: number) {
+  /** `held` is where the player holds the finished cigarette up, in units from the middle, and `ashtray` where that is on the screen, if there is one. */
+  drawCigarette(mouth: Mouth, cigarette: Cigarette, supplies: Supplies, held: Point, ashtray: Point | null, swing: number, time: number, dt: number) {
     const { ink, view, character } = this
     const { smoking } = mouth
     this.tip = null
@@ -83,6 +84,7 @@ export class MouthScene {
     this.sinceTry += dt
     const trying = this.sinceTry < TRY ? Math.sin((this.sinceTry / TRY) * Math.PI) * 0.6 : 0
     const pose = this.pose(mouth, held, trying)
+    if (smoking?.reach) this.reachOut(pose, smoking, cigarette, ashtray)
     pose.at.y += gone + (smoking ? Math.sin(time * 1.7) * 2 * view.closeUp : 0)
     const placement = { ...pose, swing }
     const spine = traceCigarette(cigarette, placement)
@@ -91,7 +93,9 @@ export class MouthScene {
     const hold = alongSpine(spine, Math.min(pose.hold, left - 3))
     const hand = { side: -1 as const, tip: hold, size: pose.hand, floor: view.height }
     drawFingers(ink, character.hands, hand, 'grip')
-    drawCigarette(ink, cigarette, placement, supplies, time, smoking ?? undefined)
+    // A stub stays in the ashtray. Without one it falls to the ground.
+    if (smoking?.isStub && !ashtray) placement.at = { x: pose.at.x, y: pose.at.y - gone + 2600 * view.closeUp * smoking.over! ** 2 }
+    if (!smoking?.isStub || !ashtray) drawCigarette(ink, cigarette, placement, supplies, time, smoking ?? undefined)
     drawThumb(ink, character.hands, hand)
 
     if (!smoking || smoking.over !== null) return
@@ -100,6 +104,27 @@ export class MouthScene {
     const holes = cigarette.wetness.flatMap((wet, i) => (wet < DRY ? [i] : []))
     for (const rip of cigarette.rips) holes.push(rip.at * SLICES)
     this.leaks = holes.filter((slice) => slice < left).map((slice) => alongSpine(spine, slice))
+  }
+
+  /** Moves the hand from where it rests towards the ashtray, or out to one side where there is none, and makes it tap or press there. */
+  private reachOut(pose: Pose, { task, reach, atWork, left }: Smoking, cigarette: Cigarette, ashtray: Point | null) {
+    const { width, height, closeUp: u } = this.view
+    const there = { ...pose, angle: ashtray ? -2.35 : -2.6, hand: 66 * u }
+    let target = ashtray ?? { x: width / 2 - 150 * u, y: height * 0.62 }
+    if (task === 'putOut') {
+      // Pressed down and turned to and fro, or held out and let go.
+      const press = Math.min(1, atWork * 5)
+      if (ashtray) there.angle += Math.sin(atWork * 19) * 0.16 * press
+      target = { x: target.x + Math.sin(atWork * 19) * 3 * u * press, y: target.y + (press * 4 - 6) * u }
+    } else {
+      const knock = atWork > 0 ? Math.abs(Math.sin(Math.min(atWork, 0.5) * 2 * Math.PI * 2)) : 0
+      there.angle -= knock * 0.13
+      target = { x: target.x, y: target.y - 12 * u }
+    }
+    // The lit end goes to the target, so the other end depends on how the cigarette lies.
+    const tip = alongSpine(traceCigarette(cigarette, { ...there, at: { x: 0, y: 0 } }), left)
+    there.at = { x: target.x - tip.x, y: target.y - tip.y }
+    Object.assign(pose, mixPose(pose, there, smooth(reach)))
   }
 
   /** With a full Craving, the hand that holds nothing drums on the table. `still` keeps its fingers down. */

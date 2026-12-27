@@ -270,6 +270,14 @@ function drawAsh(ink: Ink, whole: SpinePoint[], { left, ash }: Burning) {
   // Ash is a little shorter than what it was.
   const run = whole.slice(from, from + 1 + Math.max(1, Math.round(ash * 0.8)))
   if (run.length < 2) return
+  // The longer it gets, the more it hangs down.
+  const hang = clamp((ash - 3) / 7, 0, 1) * 0.3
+  for (let i = 1; i < run.length; i++) {
+    const [last, slice] = [run[i - 1]!, whole[from + i]!]
+    const long = Math.hypot(slice.x - whole[from + i - 1]!.x, slice.y - whole[from + i - 1]!.y)
+    const angle = last.angle + (Math.cos(last.angle) < 0 ? -hang : hang)
+    run[i] = { ...slice, angle, x: last.x + Math.cos(angle) * long, y: last.y + Math.sin(angle) * long }
+  }
   const upper = run.map((slice, i) => ink.wobble(beside(slice, -0.86), i + 200, 0.4))
   const lower = run.map((slice, i) => ink.wobble(beside(slice, 0.86), i + 230, 0.4))
   ink.polygon([...upper, ...lower.reverse()], '#a7a2a8', 3)

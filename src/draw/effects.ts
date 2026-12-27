@@ -1,6 +1,6 @@
 import { between, clamp, noise, type Point } from '../maths'
 import type { Mouth, MouthEvent } from '../mouth/mouth'
-import { DOOR_WORDS, SOUND_WORDS, type SoundWord } from '../texts'
+import { DOOR_WORDS, SOUND_WORDS, STEP_WORD, type SoundWord } from '../texts'
 import type { View } from '../view'
 import { INK, type Ink } from './ink'
 import type { MouthScene } from './mouthScene'
@@ -20,6 +20,8 @@ interface Puff extends Moving {
 
 interface Bit extends Moving {
   ash: boolean
+  /** How far down it falls. */
+  floor?: number
   angle: number
 }
 
@@ -44,6 +46,8 @@ export class Effects {
   private bits: Bit[] = []
   private drops: Drop[] = []
   private words: Word[] = []
+  /** Seconds until the foot comes down. */
+  private untilStep = Infinity
 
   private readonly ink: Ink
   private readonly view: View
@@ -75,6 +79,11 @@ export class Effects {
     this.shout(DOOR_WORDS.bump)
   }
 
+  /** The player steps on what has just been dropped. */
+  step() {
+    this.untilStep = 0.55
+  }
+
   /** Breath that shows in the cold. */
   shiver() {
     this.shout(DOOR_WORDS.cold)
@@ -88,7 +97,8 @@ export class Effects {
     for (let i = 0; i < 7; i++) this.puff(at, between(8, 40), between(-50, -20), between(9, 17), between(1.2, 2.1))
   }
 
-  play(event: MouthEvent, mouth: Mouth) {
+  /** `floor` is where ash lands on the screen, if that is in sight. */
+  play(event: MouthEvent, mouth: Mouth, floor?: number) {
     const { width, height, closeUp: u } = this.view
     const word = SOUND_WORDS[event]
     if (word) this.shout(word)
@@ -100,6 +110,7 @@ export class Effects {
     if (event === 'burp') this.shake = Math.max(this.shake, 0.6)
     if (event === 'drunkHiccup') this.shake = Math.max(this.shake, 0.35)
     if (event === 'burntFingers') this.shake = 0.7
+    if (event === 'putOut' && this.scene.tip) for (let i = 0; i < 6; i++) this.puff(this.scene.tip, between(-30, 30), between(-80, -40), between(6, 12), 1.4)
     if (event === 'splash')
       for (let i = 0; i < 22; i++)
         this.drops.push({ x: between(0, width), y: between(0, height * 0.8), vx: 0, vy: between(8, 40) * u, size: between(6, 20) * u, age: 0 })
@@ -107,9 +118,9 @@ export class Effects {
       for (let i = 0; i < 14; i++)
         this.bits.push({ ...this.crumb(i), vx: between(-260, 260) * u, vy: between(-620, -300) * u, ash: false, age: 0 })
     const { tip } = this.scene
-    if (event === 'ashFalls' && tip)
+    if ((event === 'ashFalls' || event === 'ashTapped') && tip)
       for (let i = 0; i < 9; i++)
-        this.bits.push({ x: tip.x + between(-8, 8) * u, y: tip.y, vx: between(-40, 40) * u, vy: between(-60, 60) * u, angle: 0, ash: true, age: 0 })
+        this.bits.push({ x: tip.x + between(-8, 8) * u, y: tip.y, vx: between(-40, 40) * u, vy: between(-60, 60) * u, angle: 0, ash: true, floor, age: 0 })
   }
 
   /** `touching` says whether a finger is on the table, which must not shake then. */
@@ -130,6 +141,12 @@ export class Effects {
       }
     }
 
+    this.untilStep -= dt
+    if (this.untilStep < 0) {
+      this.untilStep = Infinity
+      this.shake = 0.5
+      this.shout(STEP_WORD)
+    }
     if (mouth.strain > 0.7) this.shake = Math.max(this.shake, (mouth.strain - 0.7) * 0.6)
     this.shake = Math.max(0, this.shake - dt * 1.6)
     const far = this.calm.matches ? 0 : this.shake * 9
@@ -152,7 +169,7 @@ export class Effects {
     }
     for (const word of this.words) word.age += dt
     this.puffs = this.puffs.filter((puff) => puff.age < puff.life)
-    this.bits = this.bits.filter((bit) => bit.age < 1.6 && bit.y < height + 40)
+    this.bits = this.bits.filter((bit) => bit.age < 1.6 && bit.y < (bit.floor ?? height + 40))
     this.drops = this.drops.filter((drop) => drop.age < 4)
     this.words = this.words.filter((word) => word.age < 1.3)
   }

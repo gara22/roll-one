@@ -20,6 +20,7 @@ export const TEXTS = {
   closePicture: 'Vissza',
   /** What the picture shows, for people who cannot see it. */
   picture: 'Fénykép a cigiről',
+  putOut: 'Elnyomom',
   goOut: 'Kimegyek',
   goIn: 'Visszamegyek',
   /** On the door, seen from inside and from Outside. */
@@ -65,6 +66,8 @@ export interface SoundWord {
 export const SOUND_WORDS: Partial<Record<MouthEvent, SoundWord>> = {
   cough: { text: 'KÖHÖHÖ!', size: 54, aside: 0, at: 0.42 },
   splash: { text: 'PLACCS!', size: 44, aside: 40, at: 0.55 },
+  ashTapped: { text: 'pöcc', size: 28, aside: -110, at: 0.36 },
+  ashInBeer: { text: 'plutty', size: 36, aside: 50, at: 0.5 },
   spit: { text: 'ptü', size: 28, aside: 0, at: 0.68 },
   bubbles: { text: 'blblblbl', size: 36, aside: 50, at: 0.5 },
   burp: { text: 'BÖÖÖFF', size: 54, aside: 0, at: 0.4 },
@@ -74,6 +77,9 @@ export const SOUND_WORDS: Partial<Record<MouthEvent, SoundWord>> = {
   smoked: { text: 'elfogyott', size: 30, aside: -60, at: 0.55 },
   burntFingers: { text: 'AÚ!', size: 54, aside: -60, at: 0.55 },
 }
+
+/** When something is stepped on. */
+export const STEP_WORD: SoundWord = { text: 'TOPP!', size: 50, aside: -40, at: 0.62 }
 
 /** The loud words on the way through the door. */
 export const DOOR_WORDS = {

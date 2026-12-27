@@ -2,10 +2,12 @@ import '@fontsource/caveat/700.css'
 import '@fontsource/titan-one/400.css'
 import '@fontsource/nunito/700.css'
 import './style.css'
+import { Leavings } from './ashtray'
 import { BagScreen } from './bag'
 import { Camera } from './camera'
 import { type Character, CHARACTERS } from './character'
 import { Choice } from './choice'
+import { SLICES } from './cigarette'
 import { Daze } from './daze'
 import { Doorway, type DoorwayEvent } from './doorway'
 import { Backdrop, spotOn } from './draw/backdrop'
@@ -17,11 +19,11 @@ import { drawHeadlights } from './draw/headlights'
 import { drawHoldIcon } from './draw/holdIcons'
 import { Ink } from './draw/ink'
 import { MouthScene } from './draw/mouthScene'
-import { drawAshtray } from './draw/props'
+import { drawAshtray, drawHeaps } from './draw/props'
 import { RollingScene } from './draw/rollingScene'
 import { type Hold, Holds } from './holds'
-import { clamp, type Point } from './maths'
-import { Mouth } from './mouth/mouth'
+import { between, clamp, type Point } from './maths'
+import { Mouth, type MouthEvent } from './mouth/mouth'
 import { Outdoors, type OutsideEvent } from './outside'
 import { Overlay } from './overlay'
 import { PLACES } from './places'
@@ -85,7 +87,7 @@ function sitDown(place: Place, character: Character) {
   const effects = new Effects(ink, view, mouthScene)
   const mouth: Mouth = new Mouth((event) => {
     sound.playNoise(event)
-    effects.play(event, mouth)
+    effects.play(event, mouth, leaveBehind(event))
     if (event === 'beerCame') remark = { line: roundLine(mouth.drinking.beers), left: ROUND_LINE }
     if (event === 'empty' && table.outdoors) remark = { line: character.outside.cupEmpty, left: OUTSIDE_LINE }
   })
@@ -95,6 +97,7 @@ function sitDown(place: Place, character: Character) {
     mouthScene,
     effects,
     mouth,
+    leavings: new Leavings(),
     daze: new Daze(lean),
     /** What goes on around the player while Outside, or null while at the table. */
     outdoors: null as Outdoors | null,
@@ -142,7 +145,7 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, send: sendPicture, out: goThroughDoor, back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer })
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, send: sendPicture, out: goThroughDoor, putOut: () => table.mouth.smoking?.stubOut(), back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer })
 const sender = new Sender(wantsTouch)
 const choice = new Choice(() => sound.choose(), begin)
 const bag = new BagScreen(() => sound.choose())
@@ -260,6 +263,28 @@ function onOutside(event: OutsideEvent) {
 function companyMouth() {
   const { x, y, layer, tall } = table.place.outside!.company!
   return spotOn(view, { layer, x: x + 14, y: y - tall })
+}
+
+/** What falls off a cigarette stays at the table. Returns the height on the screen where it lands, if it lands in sight. */
+function leaveBehind(event: MouthEvent): number | undefined {
+  const { leavings, outdoors, place, mouth, mouthScene, effects } = table
+  if (event !== 'ashFalls' && event !== 'ashTapped' && event !== 'putOut') return
+  const { ash, left } = mouth.smoking!
+  if (outdoors) {
+    if (event === 'putOut' && !doorway) effects.step()
+    return
+  }
+  if (event === 'ashFalls') {
+    const tip = mouthScene.tip ?? view.centre
+    const spot = leavings.spill(ash, view.toTable(tip.x + between(-40, 40) * view.closeUp, tip.y + between(10, 60) * view.closeUp))
+    return view.at(spot.x, spot.y).y
+  }
+  leavings.ash += ash
+  if (event === 'putOut') {
+    const isFiltered = rolling.cigarette!.filter !== null
+    leavings.addStub({ left: left / SLICES, paper: supplies.paper.rolled, filter: isFiltered && supplies.filter ? supplies.filter.body : null })
+  }
+  return view.at(place.ashtray.x, place.ashtray.y).y
 }
 
 /** "Még egyet!" */
@@ -493,6 +518,7 @@ function updateOverlay() {
     light: now === 'finished' && !busy && hasVerdict(),
     send: now === 'finished' && !busy && hasVerdict() && !camera.failed,
     out: !maySmoke() && !busy && (isDone || isStuck),
+    putOut: now === 'smoking' && !busy && mouth.smoking!.lit && mouth.smoking!.task !== 'putOut',
     back: outdoors !== null && !busy,
     again: !outdoors && !busy && (isDone || isStuck),
     nudgeStart: teacher.idle > 3,
@@ -585,16 +611,23 @@ function tickDoorway(dt: number) {
   if (table.outdoors) table.effects.shiver()
 }
 
+/** The middle of what lies in the ashtray, on the screen. */
+function overAshtray() {
+  const { x, y, scale } = view.at(table.place.ashtray.x, table.place.ashtray.y)
+  return { x, y: y - 5 * scale }
+}
+
 /** Everything there is to see where the player is now. */
 function drawScene(smokes: boolean, drinks: boolean, dt: number) {
-  const { place, mouthScene, effects, mouth, daze, outdoors, surprise } = table
+  const { place, mouthScene, effects, mouth, daze, outdoors, surprise, leavings } = table
   const outside = outdoors && place.outside
   const onTable: Sight | null = surprise && { ...surprise, layer: 'near' }
   backdrop.draw(ink.ctx, view, daze, outdoors?.figures ?? (onTable && !surprise!.leaves ? [onTable] : []))
   if (outside) drawBeerOutside(ink, view, mouth.drinking, outside)
   else {
     drawEmpties(ink, view, mouth.drinking)
-    drawAshtray(ink, view, place.ashtray)
+    drawHeaps(ink, view, leavings)
+    drawAshtray(ink, view, place.ashtray, leavings)
     drawBeer(ink, view, mouth.drinking, place)
   }
   drawHaze(ink.ctx, view, daze)
@@ -604,7 +637,7 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
   else if (outside.beer) mouthScene.drawGlass(mouth, outside.beerAt, time, outside.beer)
   // There is no table to drum on Outside.
   if (rolling.cigarette && !outside) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)
-  if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, supplies, held, Math.sin(time * 13) * swing, time, dt)
+  if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, supplies, held, outside ? null : overAshtray(), Math.sin(time * 13) * swing, time, dt)
   drawGhost()
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)
   mouthScene.drawFace(mouth)

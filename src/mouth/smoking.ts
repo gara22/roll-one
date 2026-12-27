@@ -1,7 +1,7 @@
 import { type Cigarette, average, DRY, FILTER_END, SLICES } from '../cigarette'
 import { between, clamp, ease } from '../maths'
 
-export type SmokingEvent = 'lightUp' | 'exhale' | 'cough' | 'spit' | 'ashFalls' | 'smoked' | 'burntFingers'
+export type SmokingEvent = 'lightUp' | 'exhale' | 'cough' | 'spit' | 'ashFalls' | 'ashTapped' | 'putOut' | 'smoked' | 'burntFingers'
 
 /** How much of the way to the mouth the hand travels per second. */
 const RAISE_SPEED = 3.4
@@ -11,7 +11,15 @@ const FILL_SPEED = 0.36
 const BURN_SPEED = 3.1
 const EXHALE_SPEED = 0.5
 /** Slices of ash that hold before they drop. */
-const MOST_ASH = 6
+const MOST_ASH = 10
+/** Slices of ash worth tapping off. */
+const WORTH_TAPPING = 2.5
+/** Seconds the hand rests before it goes to tap them off. */
+const REST = 0.35
+/** How much of the way to the ashtray the hand travels per second. */
+const REACH_SPEED = 2.6
+/** Seconds that both take once the hand is there, and when in that time it happens. */
+const TASKS = { tap: { takes: 0.62, happens: 0.22 }, putOut: { takes: 1, happens: 1 } }
 const MOST_CRUMBS = 14
 /** Open slices of seam that leak as much as a cigarette can. */
 const WIDE_OPEN = 9
@@ -44,7 +52,14 @@ export class Smoking {
   leaking = 0
   /** Strands of tobacco stuck around the mouth. */
   crumbs = 0
-  /** Seconds since it was smoked to the end, or null while there is some left. */
+  /** What the hand does at the ashtray, or null. */
+  task: 'tap' | 'putOut' | null = null
+  /** Where the hand is, from 0 (at rest) to 1 (at the ashtray), and for how many seconds it has been there. */
+  reach = 0
+  atWork = 0
+  /** Whether the player put it out for good before its end. */
+  isStub = false
+  /** Seconds since it was smoked to the end or put out for good, or null while there is some left. */
   over: number | null = null
   /** Whether it burns. A cigarette that was put out is lit again by the next inhale. */
   lit = true
@@ -57,6 +72,7 @@ export class Smoking {
   /** The slice where it is over. */
   private readonly end: number
   private exhaling = false
+  private resting = 0
 
   constructor(cigarette: Cigarette, emit: (event: SmokingEvent) => void) {
     this.cigarette = cigarette
@@ -66,11 +82,13 @@ export class Smoking {
     this.end = this.filtered ? 8 : 4
   }
 
-  tick(dt: number, held: boolean) {
+  /** `free` says whether the player has their eyes and hands free for the ashtray. */
+  tick(dt: number, held: boolean, free: boolean) {
     if (!held) this.mustLetGo = false
-    const wants = held && !this.mustLetGo && this.over === null
+    const wants = held && !this.mustLetGo && this.over === null && this.task !== 'putOut'
     this.raised += clamp((wants ? 1 : 0) - this.raised, -dt * RAISE_SPEED, dt * RAISE_SPEED)
     this.inhaling += ((wants && this.raised > 0.86 ? 1 : 0) - this.inhaling) * ease(7, dt)
+    this.work(dt, wants, free)
     if (wants && !this.lit && this.raised === 1) {
       this.lit = true
       this.emit('lightUp')
@@ -90,8 +108,17 @@ export class Smoking {
     if (this.raised > 0.8 || this.lungs <= 0) this.exhaling = false
   }
 
+  /** Puts it out for good. Takes a moment. */
+  stubOut() {
+    if (this.over !== null || !this.lit) return
+    this.task = 'putOut'
+    this.atWork = 0
+  }
+
   /** Puts it out, to be smoked on later. */
   putOut() {
+    if (this.task === 'putOut') return this.finish()
+    this.task = null
     if (this.ash > 0) this.dropAsh()
     this.lit = false
   }
@@ -102,6 +129,39 @@ export class Smoking {
     this.lungs = 0
     this.spit()
     return smoke
+  }
+
+  /** Everything the hand does at the ashtray. */
+  private work(dt: number, wants: boolean, free: boolean) {
+    // Smoking on comes first.
+    if (this.task === 'tap' && (wants || !free)) this.task = null
+    const rests = !wants && free && this.raised === 0 && this.reach === 0 && this.lit && this.over === null
+    this.resting = rests ? this.resting + dt : 0
+    if (!this.task && this.resting > REST && this.ash > WORTH_TAPPING) {
+      this.task = 'tap'
+      this.atWork = 0
+    }
+    const goes = this.task !== null && this.raised < 0.3
+    this.reach += clamp((goes ? 1 : 0) - this.reach, -dt * REACH_SPEED, dt * REACH_SPEED)
+    if (!this.task || this.reach < 1) return
+    const { takes, happens } = TASKS[this.task]
+    const before = this.atWork
+    this.atWork += dt
+    if (before < happens && this.atWork >= happens) {
+      if (this.task === 'putOut') return this.finish()
+      this.emit('ashTapped')
+      this.ash = 0
+    }
+    if (this.atWork >= takes) this.task = null
+  }
+
+  private finish() {
+    this.task = null
+    this.isStub = true
+    this.over = 0
+    this.lit = false
+    this.emit('putOut')
+    this.ash = 0
   }
 
   private inhale(dt: number, damp: number) {
@@ -115,7 +175,7 @@ export class Smoking {
     if (!this.filtered && this.crumbs < MOST_CRUMBS && Math.random() < dt * 2.6 * this.inhaling) this.crumbs++
     if (this.lungs >= 1) {
       this.mustLetGo = true
-      this.dropAsh()
+      if (this.ash > 0) this.dropAsh()
       this.emit('cough')
       this.empty()
     }
@@ -143,8 +203,8 @@ export class Smoking {
   }
 
   private dropAsh() {
-    this.ash = 0
     this.emit('ashFalls')
+    this.ash = 0
   }
 
   /** The slices around the burning end. */

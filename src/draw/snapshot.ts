@@ -133,7 +133,7 @@ function drawGlasses(ink: Ink, beers: number) {
         y: middle + 45 * scale + ((row - (rows - 1) / 2) * behind + noise(i + 50) * 12 - 6) * scale,
         scale,
       },
-      { level: 0, foam: 0 },
+      { level: 0, foam: 0, ash: 0 },
     )
   }
 }

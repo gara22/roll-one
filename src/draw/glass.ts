@@ -5,6 +5,7 @@ import type { Vessel } from '../places/place'
 import type { Spot, View } from '../view'
 import { drawArm, drawWrist } from './hands'
 import { INK, type Ink } from './ink'
+import { ASH } from './props'
 
 const FOAM = '#fff8ea'
 const HANDLE = '#d7e6e8'
@@ -53,8 +54,19 @@ function drawFoam(ink: Ink, left: number, right: number, y: number, size: number
   }
 }
 
+/** Ash that floats on the beer. */
+function drawFloating(ink: Ink, left: number, right: number, y: number, size: number, ash: number) {
+  const { ctx } = ink
+  for (let i = 0; i < Math.min(16, 3 + ash); i++)
+    ink.shape(
+      () => ctx.ellipse(mix(left, right, 0.08 + 0.84 * noise(i + 11)), y + noise(i + 90) * 2.6 * size, (0.6 + noise(i + 50) * 0.7) * size, 0.55 * size, 0, 0, 7),
+      i % 3 ? ASH.light : ASH.dark,
+      1.2,
+    )
+}
+
 /** The glass standing on the table. */
-export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Drinking, 'level' | 'foam'>, vessel: Vessel = 'glass') {
+export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam, ash }: Pick<Drinking, 'level' | 'foam' | 'ash'>, vessel: Vessel = 'glass') {
   const { bottom, rim, side } = SHAPES[vessel]
   const { ctx } = ink
   const { x, y, scale: u } = spot
@@ -93,6 +105,7 @@ export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Dr
   )
   // A full glass has its foam above the rim, any other one inside it.
   if (level > 0 && level < 0.95) drawFoam(ink, x - half(top) + 6 * u, x + half(top) - 12 * u, top, 6 * u, () => 0)
+  if (level > 0 && ash) drawFloating(ink, x - half(top) + 3 * u, x + half(top) - 3 * u, top + 3 * u, 3 * u, ash)
   ink.polygon(outline, 'rgba(0, 0, 0, 0)', 3.5)
   if (vessel === 'plastic cup') {
     for (const ridge of RIDGES) {
@@ -184,7 +197,7 @@ export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, 
 function drawBody(
   ink: Ink,
   view: View,
-  { level, foam, sipping }: Drinking,
+  { level, foam, ash, sipping }: Drinking,
   bottom: Ring,
   rim: Ring,
   at: (x: number, y: number) => Point,
@@ -227,6 +240,7 @@ function drawBody(
     }
     const size = (5 + foam * 20) * s * mix(1, 0.8, q)
     drawFoam(ink, left, right, surface, size, (i) => Math.sin(time * 6 + i) * foam * 2 * u)
+    if (ash) drawFloating(ink, left, right, surface + size * 0.5, mix(3 * s, 5.5 * u, q), ash)
   }
   ctx.restore()
 

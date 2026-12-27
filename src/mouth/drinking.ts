@@ -26,6 +26,8 @@ export class Drinking {
   gas = 0
   /** Foam on top, from 0 (the usual) to 1.5 (all over the place). */
   foam = 0
+  /** Slices of ash in it. */
+  ash = 0
   /** How far the current gulp is, from 0 to 1. */
   gulp = 0
   /** Beer drunk since the last tick, in glasses. Spilling does not count. */
@@ -139,7 +141,7 @@ export class Drinking {
     this.serving += dt / SERVICE
     if (before < SERVED.cleared && this.serving >= SERVED.cleared) {
       this.level = 1
-      this.foam = 0
+      this.foam = this.ash = 0
     }
     if (before < SERVED.there && this.serving >= SERVED.there) this.emit('beerCame')
     if (this.serving >= 1) this.serving = null

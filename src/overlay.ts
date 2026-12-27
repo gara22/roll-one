@@ -20,6 +20,7 @@ export class Overlay {
   private readonly light = find<HTMLButtonElement>('light')
   private readonly send = find<HTMLButtonElement>('send')
   private readonly out = find<HTMLButtonElement>('out')
+  private readonly putOut = find<HTMLButtonElement>('putOut')
   private readonly back = find<HTMLButtonElement>('in')
   private readonly again = find<HTMLButtonElement>('again')
   private readonly leave = find<HTMLButtonElement>('leave')
@@ -32,12 +33,13 @@ export class Overlay {
   private readonly lung = find<HTMLCanvasElement>('lung')
   private readonly lungInk = new Ink(this.lung.getContext('2d')!)
 
-  constructor(on: { start(): void; light(): void; send(): void; out(): void; back(): void; again(): void; leave(): void; more(): void }) {
+  constructor(on: { start(): void; light(): void; send(): void; out(): void; putOut(): void; back(): void; again(): void; leave(): void; more(): void }) {
     find('authority').textContent = TEXTS.stamp
     this.start.textContent = TEXTS.startRolling
     this.light.textContent = TEXTS.lightUp
     this.send.textContent = TEXTS.send
     this.out.textContent = TEXTS.goOut
+    this.putOut.textContent = TEXTS.putOut
     this.back.textContent = TEXTS.goIn
     this.again.textContent = TEXTS.rollAnother
     this.leave.textContent = TEXTS.chooseAgain
@@ -47,6 +49,7 @@ export class Overlay {
     this.light.addEventListener('click', on.light)
     this.send.addEventListener('click', on.send)
     this.out.addEventListener('click', on.out)
+    this.putOut.addEventListener('click', on.putOut)
     this.back.addEventListener('click', on.back)
     this.again.addEventListener('click', on.again)
     this.leave.addEventListener('click', on.leave)
@@ -130,13 +133,14 @@ export class Overlay {
   }
 
   /** Shows the buttons that can be used now. Leaving goes with `again`. A nudged button bounces. */
-  buttons(shown: { start: boolean; light: boolean; send: boolean; out: boolean; back: boolean; again: boolean; nudgeStart: boolean; nudgeOut: boolean }) {
+  buttons(shown: { start: boolean; light: boolean; send: boolean; out: boolean; putOut: boolean; back: boolean; again: boolean; nudgeStart: boolean; nudgeOut: boolean }) {
     this.start.hidden = !shown.start
     this.start.classList.toggle('nudge', shown.nudgeStart)
     this.light.hidden = !shown.light
     this.send.hidden = !shown.send
     this.out.hidden = !shown.out
     this.out.classList.toggle('nudge', shown.nudgeOut)
+    this.putOut.hidden = !shown.putOut
     this.back.hidden = !shown.back
     this.again.hidden = this.leave.hidden = !shown.again
     this.again.classList.toggle('second', shown.light || shown.out)

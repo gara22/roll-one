@@ -4,7 +4,7 @@ import { between, clamp, ease } from '../maths'
 import { Drinking, type DrinkingEvent } from './drinking'
 import { Smoking, type SmokingEvent } from './smoking'
 
-export type MouthEvent = SmokingEvent | DrinkingEvent | 'splash' | 'puff' | 'drunkHiccup'
+export type MouthEvent = SmokingEvent | DrinkingEvent | 'ashInBeer' | 'splash' | 'puff' | 'drunkHiccup'
 
 /** Drunk enough for hiccups that come by themselves. */
 const HICCUPS = 2
@@ -37,10 +37,16 @@ export class Mouth {
 
   /** Any cigarette can be lit, however badly it was rolled. */
   lightUp(cigarette: Cigarette) {
-    this.smoking = new Smoking(cigarette, (event) => {
+    const smoking = new Smoking(cigarette, (event) => {
+      const { drinking } = this
+      if (event === 'ashFalls' && drinking.atMouth && drinking.level > 0) {
+        drinking.ash += smoking.ash
+        return this.emit('ashInBeer')
+      }
       this.emit(event)
-      if (event === 'cough' && this.drinking.atMouth && this.drinking.splash()) this.emit('splash')
+      if (event === 'cough' && drinking.atMouth && drinking.splash()) this.emit('splash')
     })
+    this.smoking = smoking
     this.emit('lightUp')
   }
 
@@ -52,7 +58,7 @@ export class Mouth {
   /** `smoke` and `drink` say whether the player holds each of them down. */
   tick(dt: number, smoke: boolean, drink: boolean) {
     const { body, drinking, smoking } = this
-    smoking?.tick(dt, smoke)
+    smoking?.tick(dt, smoke, drinking.raised === 0 && !drink)
     drinking.tick(dt, drink)
     if (smoking && drinking.atMouth && smoking.breath > 0) drinking.blowInto(smoking.breath)
 
