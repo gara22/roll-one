@@ -9,7 +9,7 @@ import type { Spot, View } from '../view'
 import { drawFilterShape, drawTobaccoThrough } from './cigarette'
 import { drawFingers, drawPointing, drawThumb, type Side } from './hands'
 import { INK, type Ink } from './ink'
-import { drawPaperMarks, drawSheetMarks } from './paper'
+import { drawPaperMarks, drawPrimusFront, drawPrimusLines, drawSheetMarks } from './paper'
 
 const RIGHT = PAPER.x + PAPER.width
 const SLICE = PAPER.width / SLICES
@@ -122,7 +122,8 @@ export class RollingScene {
     }
     const { ink, view } = this
     const { ctx } = ink
-    const { colour, side, name, small, ink: print } = this.supplies.paper.packet
+    const { packet } = this.supplies.paper
+    const { colour, side, name, small, ink: print } = packet
     const top = PACKET.y - away
     const near = top + PACKET.depth
     const right = PACKET.x + PACKET.width
@@ -139,10 +140,16 @@ export class RollingScene {
       ctx.setLineDash([])
       return
     }
+    if (packet.front) drawPrimusLines(ink, (across, down) => view.at(PACKET.x + across * PACKET.width, top + down * PACKET.depth, thick))
     const middle = view.at(PACKET.x + PACKET.width / 2, top + PACKET.depth / 2, thick)
     ctx.save()
     ctx.translate(middle.x, middle.y)
     ctx.scale(middle.scale, middle.scale * 0.8)
+    if (packet.front) {
+      // Smaller than the packet is deep, because it is seen at a slant.
+      drawPrimusFront(ink, packet, PACKET.depth * 0.84)
+      return ctx.restore()
+    }
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = print

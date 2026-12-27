@@ -217,3 +217,51 @@ export function drawSheetMarks(ink: Ink, { print, worn, shade, scribble: pen }: 
   })
   ctx.restore()
 }
+
+const SERIF = 'Georgia, "Times New Roman", serif'
+
+/** The lines on a Primus packet. `at` gives the place on screen of a spot on it, both ways from 0 to 1. */
+export function drawPrimusLines(ink: Ink, at: (across: number, down: number) => Point) {
+  const wide = at(1, 0.5).x - at(0, 0.5).x
+  for (let i = 1; i < 10; i++) ink.line([at(0.015, i / 10), at(0.985, i / 10)], wide * 0.004, '#dfd2b9')
+  for (const across of [0.045, 0.08, 0.92, 0.955]) ink.line([at(across, 0.05), at(across, 0.95)], wide * 0.013, '#e9b765')
+}
+
+/** The picture in the middle of a Primus packet, around the origin: an oval with leaves, a "1" and a ribbon. `high` is the height of the packet. */
+export function drawPrimusFront(ink: Ink, { name, small, ink: dark }: Paper['packet'], high: number) {
+  const { ctx } = ink
+  const scaled = (corners: (readonly [number, number])[]) => corners.map(([x, y]) => ({ x: x * high, y: y * high }))
+  ink.shape(() => ctx.ellipse(0, -0.05 * high, 0.82 * high, 0.41 * high, 0, 0, 7), '#e6a044', 1.4)
+  for (const side of [-1, 1])
+    ink.inside({ x: side * 0.4 * high, y: -0.12 * high }, side * -0.45, () => {
+      const long = 0.33 * high
+      ink.shape(
+        () => {
+          ctx.moveTo(-long, 0)
+          ctx.quadraticCurveTo(0, -0.8 * long, long, 0)
+          ctx.quadraticCurveTo(0, 0.8 * long, -long, 0)
+        },
+        '#d08a30',
+        0,
+      )
+      const veins = 0.02 * high
+      ink.line([{ x: -long, y: 0 }, { x: long, y: 0 }], veins, '#b06f22')
+      for (const x of [-0.4, 0, 0.4]) ink.line([{ x: (x + side * 0.3) * long, y: -0.28 * long }, { x: x * long, y: 0 }, { x: (x + side * 0.3) * long, y: 0.28 * long }], veins, '#b06f22')
+    })
+  const one = scaled([[-0.17, -0.29], [0.02, -0.42], [0.1, -0.42], [0.1, 0.1], [0.18, 0.1], [0.18, 0.2], [-0.18, 0.2], [-0.18, 0.1], [-0.07, 0.1], [-0.07, -0.24], [-0.17, -0.2]])
+  ink.line([...one, one[0]!], 0.07 * high, dark)
+  ink.polygon(one, '#fffaf0', 0)
+  const red = '#b5202c'
+  for (const side of [-1, 1]) ink.polygon(scaled([[side * 0.7, 0.13], [side * 1.02, 0.13], [side * 0.93, 0.255], [side * 1.02, 0.38], [side * 0.7, 0.38]]), '#8c1721', 1.4)
+  ink.polygon(scaled([[-0.82, 0.03], [0.82, 0.03], [0.82, 0.31], [-0.82, 0.31]]), red, 1.4)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#fffaf0'
+  ctx.font = `bold ${0.3 * high}px ${SERIF}`
+  ctx.fillText(name ?? '', 0, 0.18 * high, 1.5 * high)
+  // Too small to read, it would only be dirt.
+  if (!small || high < 40) return
+  ctx.fillStyle = dark
+  ctx.font = `${0.11 * high}px ${SERIF}`
+  ctx.fillText(small, 0, 0.43 * high, 1.3 * high)
+}

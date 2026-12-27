@@ -39,8 +39,9 @@ export interface Print {
 export interface Paper extends Item {
   /** How it lies in the Bag. */
   art: 'packet' | 'crumpled' | 'receipt' | 'pad'
-  /** What it is pulled out of. Without a name that is a pocket, or the binding of a pad. */
-  packet: { colour: string; side: string; name: string | null; small?: string; ink: string }
+  /** What it is pulled out of. Without a name that is a pocket, or the binding of a pad.
+   * With a `front`, that picture takes the place of the name. */
+  packet: { colour: string; side: string; name: string | null; small?: string; ink: string; front?: 'primus' }
   /** Colours of the flat sheet and its glue, and of the rolled paper with its shading and its seam. */
   sheet: string
   glue: string
@@ -384,7 +385,7 @@ export const KISRACZ_BAG: Bag = {
       name: 'Primus',
       about: 'Primus. Egyfajta van, ne keresgélj.',
       art: 'packet',
-      packet: { colour: '#e9dcbc', side: '#b5a27a', name: 'PRIMUS', ink: '#7a2a22' },
+      packet: { colour: '#f3ecdf', side: '#cdbf9f', name: 'PRIMUS', small: 'CIGARETTAPAPÍR', ink: '#8c1f26', front: 'primus' },
       sheet: '#f8f3e6',
       glue: '#e3c993',
       rolled: '#fbf7ec',
