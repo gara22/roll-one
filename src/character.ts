@@ -32,7 +32,7 @@ export interface Character {
    * What they say about going Outside: about beer in a plastic cup, coming out without a cigarette,
    * an empty cup, a cigarette that is gone there, and one that came back inside unfinished. Where beer
    * has to stay inside: how to smoke there (by touch or with keys and mouse), and what they say when they
-   * reach for a beer and find nothing. They also go through `slur.ts`.
+   * want to drink there. They also go through `slur.ts`.
    */
   outside: Record<'plasticCup' | 'emptyHanded' | 'cupEmpty' | 'over' | 'unfinished' | 'smokeByTouch' | 'smokeByKeys' | 'noBeer', string>
   /**

@@ -345,9 +345,10 @@ const holds = new Holds(canvas, (hold, by) => {
   // Beer goes with everything but Rolling, when touching the screen means handling paper.
   if (hold === 'drink') {
     if (now !== 'finished' && now !== 'smoking' && now !== 'over') return false
-    // The hand comes up all the same where the beer had to stay inside: see `drawEmptyHand`.
-    if (!hasBeer()) remark = { line: table.character.outside.noBeer, left: OUTSIDE_LINE }
-    return true
+    if (hasBeer()) return true
+    // The beer had to stay inside. Nothing moves, but the player hears why.
+    remark = { line: table.character.outside.noBeer, left: OUTSIDE_LINE }
+    return false
   }
   // Before it is lit, a finger or the mouse waves the cigarette about.
   if (now === 'finished' && by === 'key') lightUp()
@@ -541,7 +542,7 @@ function frame(now: number) {
 
   const smokes = holds.has('smoke')
   const drinks = holds.has('drink')
-  mouth.tick(dt, smokes, drinks && hasBeer())
+  mouth.tick(dt, smokes, drinks)
   sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
   if (!isBusy()) remark.left -= dt
   sinceWarning += dt
@@ -603,7 +604,6 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
   else if (outside.beer) mouthScene.drawGlass(mouth, outside.beerAt, time, outside.beer)
   // There is no table to drum on Outside.
   if (rolling.cigarette && !outside) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)
-  mouthScene.drawEmptyHand(drinks && !hasBeer(), time, dt)
   if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, supplies, held, Math.sin(time * 13) * swing, time, dt)
   drawGhost()
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)

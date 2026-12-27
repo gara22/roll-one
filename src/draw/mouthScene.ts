@@ -7,7 +7,7 @@ import type { Supplies } from '../supplies'
 import type { View } from '../view'
 import { alongSpine, type CigarettePlacement, drawCigarette, traceCigarette } from './cigarette'
 import { drawHeldGlass } from './glass'
-import { drawFingers, drawGrasp, drawOpenHand, drawThumb } from './hands'
+import { drawFingers, drawOpenHand, drawThumb } from './hands'
 import type { Ink } from './ink'
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -47,8 +47,6 @@ export class MouthScene {
   private lowered = 0
   /** How far the free hand has come onto the table, from 0 to 1. */
   private drumming = 0
-  /** How far a hand that found no beer has come up, from 0 to 1. */
-  private reaching = 0
   /** Seconds since the player tried to light up where that is not allowed. */
   private sinceTry = Infinity
 
@@ -76,7 +74,7 @@ export class MouthScene {
     const { smoking } = mouth
     this.tip = null
     this.leaks = []
-    const target = smoking || mouth.drinking.raised > 0 || this.reaching > 0.02 ? 1 : 0
+    const target = smoking || mouth.drinking.raised > 0 ? 1 : 0
     this.lowered += (target - this.lowered) * ease(6, dt)
     // The butt and the hand sink out of sight.
     const gone = smoking?.over ? smoking.over * 420 * view.closeUp : 0
@@ -116,17 +114,6 @@ export class MouthScene {
     const y = height - Math.max(190 * u, 110 + 1.4 * size)
     const at = { x: width / 2 + Math.min(width / 2 - 84 * u, 270 * u), y: mix(height + 2 * size, y, this.drumming) }
     drawOpenHand(ink, character.hands, at, size, 1, height, still ? null : time)
-  }
-
-  /** Where beer may not come along, the hand comes up all the same and closes on nothing, while `wanted`. */
-  drawEmptyHand(wanted: boolean, time: number, dt: number) {
-    const { ink, view, character } = this
-    const { width, height, closeUp: u } = view
-    this.reaching += ((wanted ? 1 : 0) - this.reaching) * ease(6, dt)
-    if (this.reaching < 0.02) return
-    const size = 78 * u
-    const at = { x: width / 2 + 86 * u, y: mix(height + 2 * size, height * 0.62, this.reaching) }
-    drawGrasp(ink, character.hands, at, size, height, 0.5 + 0.5 * Math.sin(time * 5))
   }
 
   /** Draw this on top of everything: the player's own cheeks, puffed up, and the strain in their eyes. */
