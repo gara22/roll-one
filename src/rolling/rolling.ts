@@ -43,15 +43,23 @@ type Grip = 'paper' | 'filter' | 'sprinkle' | 'roll' | 'lick'
 
 // Finger speeds in table units per second. The table is seen at a slant, so moves up and down the
 // screen cover more table than moves across it.
-const RIP_SPEED = 2000
-const HARD_RIP_SPEED = 3800
-const FLING_SPEED = 1700
-const FLICK_SPEED = 600
+const RIP_SPEED = 2400
+const HARD_RIP_SPEED = 4200
+const FLING_SPEED = 2100
+const FLICK_SPEED = 900
 
 /** How much a unit of rolling to and fro packs, so that rolling up the whole sheet packs the same whatever its size. */
 const PACKING = 139 / ROLL_TRAVEL
 /** How far to each side the tongue wets the glue, in slices. */
-const TONGUE = (15 / PAPER.width) * SLICES
+const TONGUE = (20 / PAPER.width) * SLICES
+/** How wet licking along it makes the glue, however fast and however often. Only staying in one place soaks it. */
+const WELL_LICKED = 1.2
+/** Part of the glue that has to be licked before it can be shut. */
+const LICKED = 0.6
+/** How much a unit of rolling to and fro evens out the tobacco. */
+const EVENING = 0.006
+/** How close to its place the filter snaps to it. */
+const SNAP = 34
 
 const MAX_STRANDS = 420
 const MAX_RIPS = 4
@@ -167,7 +175,7 @@ export class Rolling {
     const grip = this.grip
     this.grip = null
     if (grip === 'filter') this.dropFilter()
-    if (grip === 'lick' && this.wetness.filter((wet) => wet > 0.02).length > SLICES * 0.45) {
+    if (grip === 'lick' && this.wetness.filter((wet) => wet > 0.02).length > SLICES * LICKED) {
       this.seal = 0.001
       this.emit('sealing')
     }
@@ -246,7 +254,7 @@ export class Rolling {
   private moveFilter(dt: number) {
     const { filter, finger } = this
     const y = finger.y - this.lift
-    const near = Math.abs(finger.x - FILTER_HOME_X) < 26 && y > PAPER.y - 12 && y < PAPER.y + PAPER.depth + 12
+    const near = Math.abs(finger.x - FILTER_HOME_X) < SNAP && y > PAPER.y - 12 && y < PAPER.y + PAPER.depth + 12
     if (near && !filter.near) this.emit('filterNear')
     filter.near = near
     const follow = ease(28, dt)
@@ -261,6 +269,7 @@ export class Rolling {
     const speed = Math.hypot(x, y)
     const direction = Math.abs(x) > Math.abs(y) ? Math.sign(x) : -Math.sign(y)
     this.filter.angle = speed > FLICK_SPEED ? direction * clamp((speed - FLICK_SPEED) / 1500, 0.35, 0.9) : 0
+    if (this.filter.near) this.filter.x = FILTER_HOME_X
     this.filter.bounce = 1
     this.emit('filterDown')
   }
@@ -297,6 +306,9 @@ export class Rolling {
     this.targetLeft = clamp(this.targetLeft + forward * (1.5 - u), 0, 1)
     this.targetRight = clamp(this.targetRight + forward * (0.5 + u), 0, 1)
     this.squash = Math.min(1, this.squash + Math.abs(dy) * 0.015)
+
+    const evened = Math.min(0.4, Math.abs(dy) * PACKING * EVENING)
+    this.tobacco = this.tobacco.map((own, i, all) => own + evened * (((all[i - 1] ?? own) + (all[i + 1] ?? own)) / 2 - own))
 
     const packed = Math.abs(dy) * PACKING * (dy > 0 ? 0.007 : 0.003)
     const tooFast = this.velocity.y < -FLING_SPEED
@@ -340,7 +352,9 @@ export class Rolling {
     for (let part = 0; part < parts; part++) {
       const middle = ((this.finger.x - (dx * part) / parts - PAPER.x) / PAPER.width) * SLICES
       for (let i = Math.max(0, Math.ceil(middle - TONGUE)); i <= Math.min(SLICES - 1, middle + TONGUE); i++) {
-        this.wetness[i]! += (dt / parts) * 4.2 * this.spit[i]!
+        const wet = this.wetness[i]!
+        const licked = (Math.abs(dx) / parts) * 0.045 * Math.max(0, 1 - wet / WELL_LICKED)
+        this.wetness[i] = wet + (licked + (dt / parts) * 1.5) * this.spit[i]!
       }
     }
   }

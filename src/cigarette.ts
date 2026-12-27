@@ -4,6 +4,9 @@ export const SLICES = 50
 /** A filter whose middle is within this part of the length sits at the mouth end, where it belongs. */
 export const FILTER_END = 0.15
 
+/** The part of the length that a filter takes up. */
+export const FILTER_PART = 2 / 11
+
 export interface Rip {
   /** Where along the length, from 0 (mouth end) to 1 (lit end). */
   at: number
@@ -60,8 +63,10 @@ export const average = (list: number[]) => list.reduce((sum, value) => sum + val
 
 export function measure(cigarette: Cigarette): Measurements {
   const { tobacco, packing, wetness, filter } = cigarette
-  const mean = average(tobacco)
-  const spread = Math.sqrt(average(tobacco.map((value) => (value - mean) ** 2)))
+  // There is no room for tobacco where the filter is, so nobody is blamed for that.
+  const room = filter && filter.at < FILTER_END ? tobacco.slice(Math.ceil(FILTER_PART * SLICES)) : tobacco
+  const mean = average(room)
+  const spread = Math.sqrt(average(room.map((value) => (value - mean) ** 2)))
   return {
     ripped: cigarette.rips.reduce((sum, rip) => sum + rip.depth, 0),
     hasFilter: filter !== null,

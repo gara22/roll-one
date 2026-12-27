@@ -53,16 +53,16 @@ const SCALES: Record<Flaw, Scale> = {
   misplacedFilter: { value: (of) => (of.filterAt < FILTER_END ? 0 : of.filterAt), flawless: 0, acceptable: 0, extreme: 0.8 },
   // It only shows when the filter sticks out of the end.
   crookedFilter: { value: (of) => (of.filterAt < FILTER_END ? of.filterCrooked : 0), flawless: 0.05, acceptable: 0.1, extreme: 0.8 },
-  tooLittle: { value: (of) => of.tobacco, flawless: 1.6, acceptable: TOO_LITTLE, extreme: 0.2 },
-  tooMuch: { value: (of) => of.tobacco, flawless: 3.8, acceptable: 4.8, extreme: 8 },
+  tooLittle: { value: (of) => of.tobacco, flawless: 1.5, acceptable: TOO_LITTLE, extreme: 0.2 },
+  tooMuch: { value: (of) => of.tobacco, flawless: 5, acceptable: 6.2, extreme: 9.5 },
   // A few strands can never lie evenly, so that is not held against them.
-  lumpy: { value: (of) => (of.tobacco < TOO_LITTLE ? 0 : of.lumpiness), flawless: 0.4, acceptable: 0.62, extreme: 2 },
-  loose: { value: (of) => of.packing, flawless: 0.6, acceptable: 0.42, extreme: 0.2 },
-  tight: { value: (of) => of.packing, flawless: 1.4, acceptable: 1.9, extreme: 6 },
-  cone: { value: (of) => Math.abs(of.cone), flawless: 0.05, acceptable: 0.12, extreme: 0.6 },
+  lumpy: { value: (of) => (of.tobacco < TOO_LITTLE ? 0 : of.lumpiness), flawless: 0.45, acceptable: 0.65, extreme: 2 },
+  loose: { value: (of) => of.packing, flawless: 0.45, acceptable: 0.3, extreme: 0.1 },
+  tight: { value: (of) => of.packing, flawless: 3.2, acceptable: 4.5, extreme: 8 },
+  cone: { value: (of) => Math.abs(of.cone), flawless: 0.08, acceptable: 0.18, extreme: 0.6 },
   flung: { value: (of) => of.flung, flawless: 1, acceptable: 4, extreme: 50 },
-  dry: { value: (of) => of.dry, flawless: 0.02, acceptable: 0.15, extreme: 0.9 },
-  soggy: { value: (of) => of.soggy, flawless: 0.02, acceptable: 0.12, extreme: 0.9 },
+  dry: { value: (of) => of.dry, flawless: 0.06, acceptable: 0.2, extreme: 0.9 },
+  soggy: { value: (of) => of.soggy, flawless: 0.06, acceptable: 0.14, extreme: 0.9 },
 }
 
 const COMBINATIONS: { title: Title; flaws: [Flaw, Flaw] }[] = [

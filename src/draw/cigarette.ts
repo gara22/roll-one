@@ -126,7 +126,7 @@ export function drawCigarette(
     ink.strand(at.x, at.y, angle, length * tobacco.length * scale, tobacco.strands[i % tobacco.strands.length]!, 2.4 * scale)
 
   // Tobacco sticking out of the lit end, more of it when packed too hard.
-  const squeezed = clamp(average(cigarette.packing) - 1.5, 0, 2)
+  const squeezed = clamp(average(cigarette.packing) - 3.2, 0, 2)
   if (!burning && average(cigarette.tobacco) > 0.2)
     for (let i = 0; i < 4 + squeezed * 16; i++) {
       const across = noise(i) * 2 - 1

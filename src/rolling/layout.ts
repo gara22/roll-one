@@ -1,4 +1,4 @@
-import { FILTER_END } from '../cigarette'
+import { FILTER_END, FILTER_PART } from '../cigarette'
 import type { Point } from '../maths'
 
 /**
@@ -18,7 +18,7 @@ export const PULL_LENGTH = 104
 /** How far the roll travels from the near edge. It stops short of the glue, which must stay in sight. */
 export const ROLL_TRAVEL = PAPER.depth - 50
 
-export const FILTER = { length: 40, radius: 8 }
+export const FILTER = { length: PAPER.width * FILTER_PART, radius: 8 }
 export const FILTER_START: Point = { x: 200, y: 396 }
 
 /** Where the filter sits when it snaps to the left end: level with the edge of the paper. */
