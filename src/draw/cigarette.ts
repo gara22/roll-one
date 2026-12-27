@@ -1,7 +1,7 @@
 import { type Cigarette, average, DRY, FILTER_END, SLICES } from '../cigarette'
 import { clamp, mix, noise, type Point } from '../maths'
 import type { Filter, Supplies, Tobacco } from '../supplies'
-import { INK, type Ink } from './ink'
+import { type Ink } from './ink'
 import { beside, drawPaperMarks, type Slice } from './paper'
 
 /** Flaws are drawn this much worse than they are. */
@@ -318,39 +318,7 @@ export function drawFilterShape(ink: Ink, filter: Filter, scale: number, radius 
   const { ctx } = ink
   const r = radius * scale
   if (art === 'light') return drawBicycleLight(ink, filter, scale, r)
-  if (art === 'ticket') {
-    // Folded over a few times and still not round.
-    const corners = [[-16, -0.85], [-3, -1.1], [16, -0.9], [16, 0.95], [1, 1.1], [-16, 0.9]] as const
-    ink.polygon(corners.map(([x, y]) => ({ x: x * scale, y: y * r })), body, 2.8)
-    ink.line([{ x: -14 * scale, y: -0.55 * r }, { x: -3 * scale, y: -0.75 * r }, { x: 14 * scale, y: -0.6 * r }], 0.42 * r, detail)
-    ctx.font = `${1.05 * r}px "Titan One", system-ui, sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = detail
-    ctx.fillText('BKV', -4 * scale, 0.35 * r, 20 * scale)
-    return
-  }
-  ink.shape(() => ctx.roundRect(-16 * scale, -r, 32 * scale, 2 * r, (art === 'cardboard' ? 1.5 : 4) * scale), body, 2.8)
-  if (art === 'cardboard') {
-    // Seen a little from the end: the card is rolled up inside.
-    ink.line([{ x: -8 * scale, y: -0.35 * r }, { x: 15 * scale, y: -0.35 * r }], 1.6 * scale, detail)
-    ink.shape(() => ctx.ellipse(-15 * scale, 0, 0.42 * r, r, 0, 0, 7), body, 2.4)
-    const spiral = Array.from({ length: 22 }, (_, i) => {
-      const out = 1 - i / 24
-      return { x: -15 * scale + Math.cos(i * 0.65) * 0.32 * r * out, y: Math.sin(i * 0.65) * 0.8 * r * out }
-    })
-    return ink.line(spiral, 1.4 * scale, detail)
-  }
-  ctx.fillStyle = art === 'slim' ? detail : INK
-  ctx.globalAlpha = art === 'slim' ? 1 : 0.25
+  ink.shape(() => ctx.roundRect(-16 * scale, -r, 32 * scale, 2 * r, 4 * scale), body, 2.8)
+  ctx.fillStyle = detail
   ctx.fillRect(-11 * scale, -r + 1.4 * ink.unit, 2.6 * scale, 2 * r - 2.8 * ink.unit)
-  ctx.globalAlpha = 1
-  if (art !== 'fluffy') return
-  for (let i = 0; i < 26; i++) {
-    const x = (noise(i + 300) * 34 - 18) * scale
-    const y = (noise(i + 330) * 2.2 - 1.1) * r
-    ink.strand(x, y, noise(i + 360) * 6, (6 + noise(i + 20) * 8) * scale, i % 4 ? detail : '#b4574f', 1.3 * scale)
-  }
-  // And a crumb of something.
-  ink.shape(() => ctx.arc(-6 * scale, 0.35 * r, 2 * scale, 0, 7), '#c98a3a', 1.2)
 }

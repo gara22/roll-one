@@ -3,7 +3,7 @@ import type { PlaceSettings } from '../place'
 export default {
   name: 'Mártély',
   about: 'Itt mindent lehet.',
-  order: 4,
+  order: 2,
   permitsSmoking: true,
   outside: null,
   beer: { x: 352, y: 12 },

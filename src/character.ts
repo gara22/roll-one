@@ -1,7 +1,7 @@
 import type { Lesson } from './rolling/lesson'
 import { type Portrait, portraitOf } from './portraits'
-import { type Bag, BORROWER_BAG, KAREZS_BAG, KISRACZ_BAG, VETERAN_BAG } from './supplies'
-import { BORROWER_COMMENTS, type Comments, KAREZS_COMMENTS, KISRACZ_COMMENTS, VETERAN_COMMENTS } from './verdict/comments'
+import { type Bag, KAREZS_BAG, KISRACZ_BAG } from './supplies'
+import { type Comments, KAREZS_COMMENTS, KISRACZ_COMMENTS } from './verdict/comments'
 
 /** How a Character's hands and arms are drawn. */
 export interface HandLook {
@@ -9,18 +9,6 @@ export interface HandLook {
   nail: string
   /** Colour of the smoking fingers' tips. */
   stain: string
-  /** Null for bare forearms. */
-  sleeve: Sleeve | null
-  ring: string | null
-}
-
-export interface Sleeve {
-  colour: string
-  fold: string
-  cuff: string
-  /** A chewed cuff has a ragged edge and hangs over the hand. */
-  cuffStyle: 'neat' | 'chewed'
-  zip: string | null
 }
 
 export interface Character {
@@ -31,8 +19,7 @@ export interface Character {
   about: string
   /** Stripes behind them on the choosing screen. The first is also behind their Portrait everywhere else. */
   colours: [string, string]
-  /** Their face, or null for somebody who only shows their hands. */
-  portrait: Portrait | null
+  portrait: Portrait
   hands: HandLook
   bag: Bag
   bagLook: { colour: string; pocket: string; stitches: string }
@@ -59,113 +46,7 @@ export interface Character {
   comments: Comments
 }
 
-export const VETERAN: Character = {
-  id: 'veteran',
-  name: 'A Veterán',
-  about: '1987 óta sodor. Semmi sem hatja meg.',
-  colours: ['#c47a45', '#b5673a'],
-  portrait: null,
-  hands: {
-    skin: '#d98f62',
-    nail: '#ffe3cd',
-    stain: '#c9862f',
-    sleeve: { colour: '#4b2d22', fold: '#2e1a13', cuff: '#5d3a2c', cuffStyle: 'neat', zip: '#cfd3d6' },
-    ring: '#ffcf4a',
-  },
-  bag: VETERAN_BAG,
-  bagLook: { colour: '#5d3420', pocket: '#96603a', stitches: '#e0b070' },
-  lines: {
-    bag: 'Válassz. Az öngyújtó nálam marad.',
-    noFilter: 'Filter nélkül. Végre egy felnőtt.',
-    paper: 'Húzd ki a papírt. Lefelé. Lassan.',
-    filter: 'Tedd be a filtert a bal végére. Ha nagyon muszáj.',
-    tobacco: 'Szórd bele a dohányt. Egyenletesen.',
-    roll: 'Dörzsöld fel-le, aztán told fel. 1987 óta így megy.',
-    lick: 'Nyald végig. Ne nézz közben rám.',
-    smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Nyomva kell tartani.',
-    smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Nyomva kell tartani.',
-    over: 'Ennyi volt. Sodorhatod a következőt.',
-  },
-  outside: {
-    plasticCup: 'Műanyag pohár. Idáig jutottunk.',
-    emptyHanded: 'Cigi nélkül jöttem ki. Ez a levegőzés. Nem ajánlom.',
-    cupEmpty: 'Üres. A pult bent van.',
-    over: 'Ennyi volt. Sodorni bent szoktunk.',
-    unfinished: 'Elnyomtam. Kint folytatom, ahol abbahagytam.',
-    smokeByTouch: 'Bal oldalt a cigi. Nyomva kell tartani. A sör bent maradt.',
-    smokeByKeys: 'F vagy bal gomb: cigi. Nyomva kell tartani. A sör bent maradt.',
-    noBeer: 'Sört nem lehet kihozni. Ezt is megértük.',
-  },
-  rounds: [
-    'A második. Az elsőt csak kóstoltam.',
-    'A harmadik. Innentől nem számolom.',
-    'Ez hányadik? Ne mondd meg.',
-    'Ezt már nem is én kértem. De vissza nem küldöm.',
-    'Még ez az egy, aztán megyek. 1987 óta mondom.',
-  ],
-  begging: [
-    'Egy cigit. Ez nem kérés. Közlöm.',
-    'Nem remeg a kezem. Dobolok.',
-    'Mindenhol cigit látok. Ez már nem a sör.',
-    'Sose kértem senkitől. Most se kérek. Csak nézlek.',
-  ],
-  comments: VETERAN_COMMENTS,
-}
-
-export const BORROWER: Character = {
-  id: 'borrower',
-  name: 'A Lejmoló',
-  about: 'Sosincs saját cigije. Majd megadja.',
-  colours: ['#4f8f86', '#447f77'],
-  portrait: null,
-  hands: {
-    skin: '#f7bd98',
-    nail: '#ffe3cd',
-    stain: '#e79f78',
-    sleeve: { colour: '#8e9bc9', fold: '#6f7bab', cuff: '#9dabd8', cuffStyle: 'chewed', zip: null },
-    ring: null,
-  },
-  bag: BORROWER_BAG,
-  bagLook: { colour: '#5a6595', pocket: '#8e9bc9', stitches: '#d7ddf5' },
-  lines: {
-    bag: 'Vegyél, amit találsz. Egyik se az enyém.',
-    noFilter: 'Nem kell filter? Akkor azt elteszem.',
-    paper: 'Húzz ki egyet lefelé. Majd megadom.',
-    filter: 'Tedd be a filtert a bal végére. A földön volt, de jó az.',
-    tobacco: 'Szórj rá dohányt. Lehet a tiédből?',
-    roll: 'Dörzsöld fel-le, aztán told fel. Asszem.',
-    lick: 'Nyald végig a szélét. Bocsi.',
-    smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Tartsd nyomva. Én csak egy slukkot kérek.',
-    smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Tartsd nyomva, mintha a tiéd lenne.',
-    over: 'Máris vége? Sodorj még egyet, ezt alig éreztem.',
-  },
-  outside: {
-    plasticCup: 'Műanyag pohár. Ezt legalább hazavihetem.',
-    emptyHanded: 'Kijöttem, hátha valaki megkínál.',
-    cupEmpty: 'Kiürült. Bemész te, vagy menjek veled?',
-    over: 'Máris vége? Bent sodrunk még egyet? Mármint te.',
-    unfinished: 'Eltettem a maradékot. Az már félig az enyém.',
-    smokeByTouch: 'Bal oldalt a cigi. Tartsd nyomva. A söröd bent maradt, szegény.',
-    smokeByKeys: 'F vagy bal gomb: cigi. Tartsd nyomva. A söröd bent maradt, szegény.',
-    noBeer: 'Sört nem engednek ki. Pedig szépen kértem.',
-  },
-  rounds: [
-    'Ezt te állod, ugye? Egészség.',
-    'A következőt én fizetem. Mindig a következőt.',
-    'Felírattam a nevedre. Szép neved van.',
-    'Az üres poharak a tieid. A teli az enyém.',
-    'Ha összeöntöm az üresek alját, kijön még egy.',
-  ],
-  begging: [
-    'Van egy cigid? Egy fél? Egy olyan, ami volt?',
-    'Megadom. Most tényleg megadom. Csak adj egyet.',
-    'Az ott nem egy cigi? És az?',
-    'Szagold meg az ujjam. Van rajta még egy kicsi.',
-  ],
-  comments: BORROWER_COMMENTS,
-}
-
-/** A real person, who agreed to this. For now they talk like A Lejmoló, without what only fits that one. */
+/** A real person, who agreed to this. For now they borrow whatever they can: these lines are not how they really talk. */
 export const KAREZS: Character = {
   id: 'karezs',
   name: 'Karezs',
@@ -176,8 +57,6 @@ export const KAREZS: Character = {
     skin: '#f3bd92',
     nail: '#ffe3cd',
     stain: '#dc9f78',
-    sleeve: null,
-    ring: null,
   },
   bag: KAREZS_BAG,
   bagLook: { colour: '#2f7a6d', pocket: '#69ad93', stitches: '#f7f0d2' },
@@ -219,7 +98,7 @@ export const KAREZS: Character = {
   comments: KAREZS_COMMENTS,
 }
 
-/** A real person, who agreed to this. For now they talk like A Veterán, without what only fits that one. */
+/** A real person, who agreed to this. For now they are hard to impress: these lines are not how they really talk. */
 export const KISRACZ: Character = {
   id: 'kisracz',
   name: 'Kisrácz',
@@ -230,8 +109,6 @@ export const KISRACZ: Character = {
     skin: '#f2c19c',
     nail: '#ffe6d2',
     stain: '#dca37e',
-    sleeve: null,
-    ring: null,
   },
   bag: KISRACZ_BAG,
   // Like the strap across their chest in the Portrait.
@@ -275,6 +152,4 @@ export const KISRACZ: Character = {
 }
 
 /** Everyone the player can choose to be, in the order they are offered. */
-export const CHARACTERS: Record<string, Character> = Object.fromEntries(
-  [VETERAN, BORROWER, KAREZS, KISRACZ].map((character) => [character.id, character]),
-)
+export const CHARACTERS: Record<string, Character> = Object.fromEntries([KAREZS, KISRACZ].map((character) => [character.id, character]))

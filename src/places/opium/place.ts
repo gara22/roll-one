@@ -3,7 +3,7 @@ import type { PlaceSettings } from '../place'
 export default {
   name: 'Ópium barlang',
   about: 'Bent tilos rágyújtani.',
-  order: 3,
+  order: 1,
   permitsSmoking: false,
   outside: {
     beer: null,

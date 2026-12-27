@@ -115,7 +115,6 @@ export function drawStandingGlass(ink: Ink, spot: Spot, { level, foam }: Pick<Dr
  * from 0 to 1 when a cigarette needs room next to it.
  */
 export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, drinking: Drinking, aside: number, time: number, vessel: Vessel) {
-  const { ctx } = ink
   const { width, height, closeUp: u } = view
   const shape = SHAPES[vessel]
   const { level, foam, sipping } = drinking
@@ -165,30 +164,17 @@ export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, 
   // Tall enough for all four fingers to grow out of it.
   const tall = Math.max(30 * finger, Math.abs(at(0, -68).y - at(0, -17).y) / 2 + 12 * finger)
   const elbow = { x: Math.max(middle + 215 * u, wrist.x + 30 * u), y: height + 130 * u }
-  const long = Math.hypot(elbow.x - heel.x, elbow.y - heel.y)
-  const along = { x: (elbow.x - heel.x) / long, y: (elbow.y - heel.y) / long }
-  const size = 53 * finger
-  const down = 0.62 / Math.hypot(along.x / (mix(17, 32, q) * finger), along.y / tall)
-  const end = { x: heel.x + along.x * down, y: heel.y + along.y * down }
-  const arm = { palm: heel, wrist: { x: end.x + along.x * size * 0.5, y: end.y + along.y * size * 0.5 }, elbow, width: size }
-
-  // A bare arm grows out of the bottom of the palm, but a sleeve comes over it.
   const round = mix(17, 32, q) * finger
   const half = Math.max(0, tall - round)
-  if (!look.sleeve) {
-    arm.palm = { x: heel.x, y: heel.y + half }
-    arm.width *= 1.3
-    drawArm(ink, look, arm)
-  }
+  // The arm grows out of the bottom of the palm.
+  const arm = { palm: { x: heel.x, y: heel.y + half }, elbow, width: 53 * finger * 1.3 }
+  drawArm(ink, look, arm)
   for (const points of fingers) ink.limb(points, thick, look.skin)
-  if (look.sleeve) ink.shape(() => ctx.ellipse(heel.x, heel.y, round, tall, 0, 0, 7), look.skin, 4)
-  // There is no cuff to hide how long the palm gets on a wide screen, so this one is as wide at every finger.
-  else ink.limb([{ x: heel.x, y: heel.y - half }, arm.palm], 2 * round, look.skin)
+  // The palm gets long on a wide screen, so it is as wide at every finger.
+  ink.limb([{ x: heel.x, y: heel.y - half }, arm.palm], 2 * round, look.skin)
   // Without the outline in between, so the fingers belong to the palm.
   for (const [root] of fingers) ink.line([root!, { x: root!.x - 6 * finger, y: root!.y }], thick, look.skin)
-  if (look.sleeve) drawArm(ink, look, arm)
-  const across = { x: -along.y * size * 0.55, y: along.x * size * 0.55 }
-  drawWrist(ink, look, arm, { x: end.x + across.x, y: end.y + across.y }, { x: end.x - across.x, y: end.y - across.y }, size * 1.2)
+  drawWrist(ink, look, arm)
 
   // Foam that has had enough climbs over the rim.
   if (foam > 0.25 && level > 0 && q < 0.5)

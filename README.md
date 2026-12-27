@@ -28,8 +28,8 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/camera.ts`: takes the snapshot of each finished cigarette and has the file ready before the player taps "Elküldöm". `src/draw/snapshot.ts` draws it and `src/png.ts` makes the file, in a worker. `src/sender.ts` opens the share menu, or shows the picture to save or copy where there is none. Sharing needs https. The link is the address the game was opened from.
 - `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
-- `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code. `sleeve: null` gives them bare forearms.
-- `src/portraits/`: the Portraits, one folder per Character with one picture for each face. `index.ts` decides which face they make (`faceOf`), and which titles are terrible enough for a face of their own is `TERRIBLE` in `src/verdict/comments.ts`. A Character without a Portrait shows their hands on the choosing screen.
+- `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code, once they have a Portrait, a Bag and comments for the Verdict. Everybody has bare forearms.
+- `src/portraits/`: the Portraits, one folder per Character with one picture for each face. `index.ts` decides which face they make (`faceOf`), and which titles are terrible enough for a face of their own is `TERRIBLE` in `src/verdict/comments.ts`. `portraitOf` in `index.ts` finds the four pictures, `everyday`, `drunk`, `craving` and `terrible`, which all have the frame of the ones there.
 - `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. A Bag can have more than one lighter; they need no choice. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
 - `src/texts.ts`: the other Hungarian text.
 
@@ -39,7 +39,7 @@ A folder in `src/places/` is a Place. Adding one needs no other code. It holds:
 
 - `place.ts`: its name, its line on the choosing screen and its settings, described in `src/places/place.ts`.
 - `far`, `middle` and `near`: three pictures (`.svg`, `.webp`, `.png` or `.jpg`) that lie behind each other. The near one is the table, seen from the player's seat. Everything but the far one needs a see-through background.
-- `mirages/`, optional: small pictures of what a drunk or desperate Character sees there, such as a grinning moon. `mirages` in `place.ts` says where each one stands, with the middle of its foot at that spot, and when it shows. One unit is one unit of its `width` and `height`.
+- `mirages/`, optional: small pictures of what a drunk or desperate Character sees there, such as a car with eyes. `mirages` in `place.ts` says where each one stands, with the middle of its foot at that spot, and when it shows. One unit is one unit of its `width` and `height`.
 - `outside/`, only if smoking is not permitted: the same three pictures for its Outside, see below.
 - `surprises/`, optional: small pictures of what may have changed at the table while the player was Outside, named under `surprises` in the settings of the Outside.
 

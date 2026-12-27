@@ -47,11 +47,10 @@ export class RoundPortrait {
     this.element = element
   }
 
-  /** Shows the Portrait on a background of `colour`, or nothing for somebody without one. */
-  show(portrait: Portrait | null, colour: string) {
+  /** Shows the Portrait on a background of `colour`. */
+  show(portrait: Portrait, colour: string) {
     const { element } = this
-    element.hidden = !portrait
-    if (!portrait || portrait === this.shown) return
+    if (portrait === this.shown) return
     this.shown = portrait
     this.face = null
     element.style.backgroundColor = colour
