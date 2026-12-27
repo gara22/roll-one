@@ -1,10 +1,10 @@
 /** The items worth a comment of their own in a Verdict. The comments are in `verdict/comments.ts`. */
 export type RemarkableItem =
-  // A Veterán: the yellowed Rizla from 1994, the neat cardboard tip, Golden Virginia in its leather pouch.
+  // A Veterán, and for now Kisrácz: the yellowed Rizla from 1994, the neat cardboard tip, Golden Virginia in its leather pouch.
   | 'liquoricePaper'
   | 'cardboardTip'
   | 'leatherPouch'
-  // A Lejmoló: the crumpled OCB, the blokk, the BKV-jegy, the filter with pocket fluff, someone
+  // A Lejmoló, and for now Karezs: the crumpled OCB, the blokk, the BKV-jegy, the filter with pocket fluff, someone
   // else's Camel, and what was left in old butts.
   | 'crumpledPaper'
   | 'receipt'
@@ -73,7 +73,7 @@ export interface Lighter {
   name: string
   art: 'zippo' | 'bic'
   colour: string
-  /** Engraved or scratched into it. */
+  /** Engraved or scratched into it. Can be empty. */
   writing: string
 }
 
@@ -292,6 +292,41 @@ export const BORROWER_BAG: Bag = {
     },
   ],
   lighter: { name: 'rózsaszín BIC. Gabié', art: 'bic', colour: '#ff7eb6', writing: 'GABI' },
+}
+
+/** The same items with other words. `words` goes by the `id` of the item. */
+const reworded = <T extends Item>(items: T[], words: Record<string, Partial<T>>) => items.map((item) => ({ ...item, ...words[item.id] }))
+
+/*
+ * What Karezs and Kisrácz have until their real Bags are known: what the old Characters have, without
+ * the words that only fit those. A real Bag is written out like the two above and simply takes the place
+ * of one of these.
+ */
+
+const KAREZS_POCKET = { colour: '#69ad93', side: '#2f7a6d', name: null, ink: '#f7f0d2' }
+
+export const KAREZS_BAG: Bag = {
+  papers: reworded(BORROWER_BAG.papers, {
+    'crumpled-ocb': { about: 'Valakié volt. Még nem keresi.', packet: KAREZS_POCKET },
+    receipt: { packet: KAREZS_POCKET },
+  }),
+  filters: BORROWER_BAG.filters,
+  tobaccos: BORROWER_BAG.tobaccos,
+  lighter: { name: 'rózsaszín BIC', art: 'bic', colour: '#ff7eb6', writing: '' },
+}
+
+export const KISRACZ_BAG: Bag = {
+  papers: reworded(VETERAN_BAG.papers, {
+    ocb: { about: 'Vékony. Mellette ne sóhajts.' },
+    liquorice: { about: 'Édesgyökeres. A színe már csak ráadás.' },
+  }),
+  filters: reworded(VETERAN_BAG.filters, {
+    mascotte: { about: 'Filter. Fehér. Ennyit tudok róla.' },
+  }),
+  tobaccos: reworded(VETERAN_BAG.tobaccos, {
+    'golden-virginia': { about: 'Bőrtasakban. Ettől még csak dohány.' },
+  }),
+  lighter: { name: 'Zippo', art: 'zippo', colour: '#b9c0c6', writing: '' },
 }
 
 export const remarkableItems = ({ paper, filter, tobacco }: Supplies): RemarkableItem[] =>

@@ -2,11 +2,13 @@ import type { Character } from '../character'
 import { type Cigarette, FILTER_END, measure, type Measurements } from '../cigarette'
 import { slur } from '../slur'
 import { remarkableItems, type Supplies } from '../supplies'
-import { type Title, TITLES } from './comments'
+import { TERRIBLE, type Title, TITLES } from './comments'
 
 /** The judgement on a finished cigarette, ready to be shown anywhere. */
 export interface Verdict {
   title: string
+  /** Whether it is one of the worst titles. */
+  terrible: boolean
   comment: string
   /** The name of the Character who said it. */
   character: string
@@ -74,8 +76,8 @@ const COMBINATIONS: { title: Title; flaws: [Flaw, Flaw] }[] = [
 /** This many flaws are beyond any single title. */
 const HOPELESS = 5
 
-/** Beers from which the comments get sloppy. The title never does. */
-const SLOPPY = 2
+/** The step of drunkenness from which the comments get sloppy. The title never does. */
+export const SLOPPY = 2
 
 /** How often a remarkable item is commented on instead of the cigarette. */
 const ABOUT_ITEM = 1 / 3
@@ -114,5 +116,5 @@ export function giveVerdict(cigarette: Cigarette, character: Character, supplies
   const aboutItems = remarkableItems(used).flatMap((item) => (comments.items[item] ? [comments.items[item]] : []))
   const aboutItem = random() < ABOUT_ITEM ? aboutItems[Math.floor(random() * aboutItems.length)] : undefined
   const [sober, drunk] = aboutItem ?? comments.titles[title]
-  return { title: TITLES[title], comment: slur(step < SLOPPY ? sober : drunk, step), character: name }
+  return { title: TITLES[title], terrible: TERRIBLE.has(title), comment: slur(step < SLOPPY ? sober : drunk, step), character: name }
 }

@@ -3,7 +3,7 @@ import { clamp, mix, noise, type Point } from '../maths'
 import type { Drinking } from '../mouth/drinking'
 import type { Vessel } from '../places/place'
 import type { Spot, View } from '../view'
-import { drawCuff } from './hands'
+import { drawArm, drawWrist } from './hands'
 import { INK, type Ink } from './ink'
 
 const FOAM = '#fff8ea'
@@ -160,26 +160,35 @@ export function drawHeldGlass(ink: Ink, view: View, look: HandLook, spot: Spot, 
     const y = -68 + i * 17
     return [at(38, y + 3), at(mix(10, 28, q), y), at(mix(-11 + i * 3, 14 + i * 2, q), y + 2)].map((point) => ({ x: point.x + away, y: point.y }))
   })
-  for (const points of fingers) ink.limb(points, thick, look.skin)
-  const palm = at(42, -38)
+  const heel = at(42, -38)
+  heel.x += away
   // Tall enough for all four fingers to grow out of it.
   const tall = Math.max(30 * finger, Math.abs(at(0, -68).y - at(0, -17).y) / 2 + 12 * finger)
-  ink.shape(() => ctx.ellipse(palm.x + away, palm.y, mix(17, 32, q) * finger, tall, 0, 0, 7), look.skin, 4)
-  // Without the outline in between, so the fingers belong to the palm.
-  for (const [root] of fingers) ink.line([root!, { x: root!.x - 6 * finger, y: root!.y }], thick, look.skin)
-
-  // The sleeve comes over the palm, on the side where the arm is.
   const elbow = { x: Math.max(middle + 215 * u, wrist.x + 30 * u), y: height + 130 * u }
-  const heel = { x: palm.x + away, y: palm.y }
   const long = Math.hypot(elbow.x - heel.x, elbow.y - heel.y)
   const along = { x: (elbow.x - heel.x) / long, y: (elbow.y - heel.y) / long }
   const size = 53 * finger
   const down = 0.62 / Math.hypot(along.x / (mix(17, 32, q) * finger), along.y / tall)
   const end = { x: heel.x + along.x * down, y: heel.y + along.y * down }
-  const start = { x: end.x + along.x * size * 0.5, y: end.y + along.y * size * 0.5 }
-  ink.limb([start, elbow], size, look.sleeve)
+  const arm = { palm: heel, wrist: { x: end.x + along.x * size * 0.5, y: end.y + along.y * size * 0.5 }, elbow, width: size }
+
+  // A bare arm grows out of the bottom of the palm, but a sleeve comes over it.
+  const round = mix(17, 32, q) * finger
+  const half = Math.max(0, tall - round)
+  if (!look.sleeve) {
+    arm.palm = { x: heel.x, y: heel.y + half }
+    arm.width *= 1.3
+    drawArm(ink, look, arm)
+  }
+  for (const points of fingers) ink.limb(points, thick, look.skin)
+  if (look.sleeve) ink.shape(() => ctx.ellipse(heel.x, heel.y, round, tall, 0, 0, 7), look.skin, 4)
+  // There is no cuff to hide how long the palm gets on a wide screen, so this one is as wide at every finger.
+  else ink.limb([{ x: heel.x, y: heel.y - half }, arm.palm], 2 * round, look.skin)
+  // Without the outline in between, so the fingers belong to the palm.
+  for (const [root] of fingers) ink.line([root!, { x: root!.x - 6 * finger, y: root!.y }], thick, look.skin)
+  if (look.sleeve) drawArm(ink, look, arm)
   const across = { x: -along.y * size * 0.55, y: along.x * size * 0.55 }
-  drawCuff(ink, look, { x: end.x + across.x, y: end.y + across.y }, { x: end.x - across.x, y: end.y - across.y }, heel, size * 1.2)
+  drawWrist(ink, look, arm, { x: end.x + across.x, y: end.y + across.y }, { x: end.x - across.x, y: end.y - across.y }, size * 1.2)
 
   // Foam that has had enough climbs over the rim.
   if (foam > 0.25 && level > 0 && q < 0.5)

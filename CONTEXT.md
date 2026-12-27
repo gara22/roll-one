@@ -17,7 +17,7 @@ The person the player chooses to be, after choosing a Place. Each has their own 
 _Avoid_: Avatar, player, skin
 
 **Portrait**:
-The cartoon face of a Character, shown when choosing one and beside what they say. In the scene itself only their hands and sleeves are seen.
+The cartoon face of a Character, shown when choosing one and beside what they say. Their face there goes with how they are doing. In the scene itself only their hands and arms are seen.
 _Avoid_: Avatar, photo, icon
 
 **Bag**:

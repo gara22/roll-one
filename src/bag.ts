@@ -2,6 +2,7 @@ import type { Character } from './character'
 import { Ink } from './draw/ink'
 import { drawFilterItem, drawLighter, drawNoFilter, drawPaperItem, drawTobaccoItem } from './draw/items'
 import { recall, remember } from './memory'
+import { type Face, RoundPortrait } from './portraits'
 import type { Item, Supplies } from './supplies'
 import { TEXTS } from './texts'
 
@@ -30,6 +31,7 @@ export class BagScreen {
   open = false
 
   private readonly screen = document.getElementById('bag') as HTMLFormElement
+  private readonly portrait = new RoundPortrait(document.getElementById('ownerPortrait')!)
   private readonly speaker = document.getElementById('owner')!
   private readonly speech = document.getElementById('remark')!
   private readonly slots = document.getElementById('slots')!
@@ -67,6 +69,7 @@ export class BagScreen {
     this.screen.style.setProperty('--pocket', character.bagLook.pocket)
     this.screen.style.setProperty('--stitches', character.bagLook.stitches)
     this.speaker.textContent = character.name
+    this.portrait.show(character.portrait, character.colours[0])
     this.speech.textContent = character.lines.bag
 
     const offer = <T extends Item>(items: T[], draw: (ink: Ink, item: T, u: number) => void): Offer[] =>
@@ -93,8 +96,9 @@ export class BagScreen {
     this.go.focus({ preventScroll: true })
   }
 
-  /** Call every frame while open. `time` is in seconds. */
-  draw(time: number) {
+  /** Call every frame while open. `time` is in seconds, and `face` is what the Character looks like. */
+  draw(time: number, face: Face) {
+    this.portrait.look(face)
     const redraw = Math.floor(time * REDRAWS)
     if (redraw === this.drawnAt) return
     this.drawnAt = redraw

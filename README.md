@@ -28,8 +28,9 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/camera.ts`: takes the snapshot of each finished cigarette and has the file ready before the player taps "Elküldöm". `src/draw/snapshot.ts` draws it and `src/png.ts` makes the file, in a worker. `src/sender.ts` opens the share menu, or shows the picture to save or copy where there is none. Sharing needs https. The link is the address the game was opened from.
 - `src/places/`: one folder per Place, see below.
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
-- `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code.
-- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
+- `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code. `sleeve: null` gives them bare forearms.
+- `src/portraits/`: the Portraits, one folder per Character with one picture for each face. `index.ts` decides which face they make (`faceOf`), and which titles are terrible enough for a face of their own is `TERRIBLE` in `src/verdict/comments.ts`. A Character without a Portrait shows their hands on the choosing screen.
+- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. Karezs and Kisrácz borrow the Bags of the old Characters for now, at the end of the file. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
 - `src/texts.ts`: the other Hungarian text.
 
 ## Places

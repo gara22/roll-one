@@ -10,7 +10,10 @@
   <body>
     <canvas id="game" role="img" aria-label="%VITE_GAME_NAME%"></canvas>
     <div id="top">
-      <p id="bubble" class="bubble" aria-live="polite"><b id="speaker" class="speaker"></b><span id="speech"></span></p>
+      <div class="says">
+        <div id="portrait" class="portrait" hidden></div>
+        <p id="bubble" class="bubble" aria-live="polite"><b id="speaker" class="speaker"></b><span id="speech"></span></p>
+      </div>
       <div id="word" aria-hidden="true"></div>
       <p id="stamp" aria-live="polite" hidden><small id="authority"></small><span id="title"></span></p>
     </div>
@@ -44,7 +47,10 @@
     <form id="bag" hidden>
       <header>
         <h2 id="contents"></h2>
-        <p class="bubble" aria-live="polite"><b id="owner" class="speaker"></b><span id="remark"></span></p>
+        <div class="says">
+          <div id="ownerPortrait" class="portrait" hidden></div>
+          <p class="bubble" aria-live="polite"><b id="owner" class="speaker"></b><span id="remark"></span></p>
+        </div>
       </header>
       <div id="slots"></div>
       <footer>

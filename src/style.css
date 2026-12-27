@@ -89,6 +89,57 @@ body {
   background: var(--paper);
 }
 
+/* A Portrait and the bubble beside it. */
+.says {
+  --portrait: 62px;
+  display: flex;
+  align-self: stretch;
+}
+
+/* Only the face, in a circle. */
+.portrait {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--portrait);
+  height: var(--portrait);
+  overflow: hidden;
+  border: 3.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.portrait img {
+  position: absolute;
+  height: auto;
+  visibility: hidden;
+}
+
+.portrait img.shown {
+  visibility: visible;
+}
+
+#portrait {
+  margin-left: 8px;
+}
+
+#portrait:not([hidden]) + #bubble {
+  width: min(380px, calc(100% - 12px - 66px - 8px - 14px - var(--portrait)));
+  min-height: var(--portrait);
+}
+
+/* Said by the face on the left. */
+.portrait:not([hidden]) + .bubble {
+  margin-left: 14px;
+}
+
+.portrait:not([hidden]) + .bubble::after {
+  left: -11px;
+  top: calc(var(--portrait) / 2 - 11px);
+  bottom: auto;
+  border-width: 0 0 3.5px 3.5px;
+  transform: rotate(45deg);
+}
+
 #bubble.silent,
 #stamp.silent {
   visibility: hidden;
@@ -337,9 +388,14 @@ button.nudge {
 
 /* Room for two lines, so that nothing moves when the Character says more. */
 #bag .bubble {
-  width: min(420px, 100%);
+  width: 100%;
   min-height: 90px;
   margin-bottom: 6px;
+}
+
+#bag .says {
+  align-self: center;
+  width: min(420px, 100%);
 }
 
 #slots {
@@ -530,7 +586,7 @@ button.nudge {
 .card {
   position: relative;
   flex: 1 0 0;
-  min-height: 130px;
+  min-height: 112px;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -552,7 +608,7 @@ button.nudge {
   transform: none;
 }
 
-.chosen .card:not(.this) > :not(.view, canvas) {
+.chosen .card:not(.this) > :not(.view, canvas, img) {
   visibility: hidden;
 }
 
@@ -573,6 +629,75 @@ button.nudge {
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* Somebody with a Portrait. In a tall card they stand behind their name as if it were a counter. */
+.card.face {
+  --stripe: 34px;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  background: repeating-linear-gradient(90deg, var(--one) 0 var(--stripe), var(--other) 0 calc(2 * var(--stripe)));
+}
+
+.card.face img {
+  min-height: 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+.card.face .label {
+  position: static;
+  flex: none;
+  max-width: none;
+  padding: 7px 16px calc(env(safe-area-inset-bottom) + 12px);
+  border-radius: 0;
+}
+
+/* In a wide card they stand on the right, and the words go on the left. */
+@container (min-aspect-ratio: 5 / 4) {
+  .card.face img {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 54cqw;
+    height: 100cqh;
+  }
+
+  .card.face .label {
+    position: absolute;
+    max-width: 52cqw;
+    padding: 7px 16px 9px;
+    border-radius: 16px;
+  }
+
+  .card.face small {
+    right: auto;
+    left: calc(env(safe-area-inset-left) + 12px);
+    transform: rotate(-3deg);
+  }
+}
+
+/* In a low one, the words make room for the note about last time above them. */
+@container (min-aspect-ratio: 5 / 4) and (max-height: 145px) {
+  .card.face .label {
+    bottom: 6px;
+    padding: 4px 12px 6px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .card.face b {
+    font-size: 22px;
+  }
+
+  .card.face small {
+    top: 6px;
+    padding: 0 9px 1px;
+    font-size: 13px;
+  }
 }
 
 /* As large as the screen, so that it stands still while its card grows. The pictures are 2900 by
@@ -667,9 +792,17 @@ button.nudge {
     left: calc(env(safe-area-inset-left) + 12px);
   }
 
-  #bubble {
+  #portrait {
     margin-left: 0;
+  }
+
+  #bubble,
+  #portrait:not([hidden]) + #bubble {
     width: min(340px, 27vw);
+  }
+
+  #portrait[hidden] + #bubble {
+    margin-left: 0;
   }
 
   #stamp:not([hidden]) {
@@ -702,6 +835,28 @@ button.nudge {
 
   .card .label {
     font-size: 15px;
+  }
+
+  .says {
+    --portrait: 52px;
+  }
+
+  #ownerPortrait:not([hidden]) + .bubble {
+    margin-left: 12px;
+    padding-inline: 12px 8px;
+    font-size: 15px;
+  }
+
+  #portrait {
+    margin-left: 6px;
+  }
+
+  #portrait:not([hidden]) + #bubble {
+    width: calc(100% - 6px - 66px - 6px - 12px - var(--portrait));
+    margin-left: 12px;
+    padding: 5px 10px 7px 12px;
+    font-size: 16px;
+    line-height: 1.2;
   }
 
   #stamp {
@@ -758,6 +913,10 @@ button.nudge {
     font-size: 23px;
   }
 
+  .says:has(> #portrait:not([hidden])) ~ #stamp:not([hidden]) {
+    left: calc(env(safe-area-inset-left) + 306px);
+  }
+
   #now button {
     padding: 0 10px;
     font-size: 17px;
@@ -778,8 +937,16 @@ button.nudge {
     font-size: 26px;
   }
 
-  #bag .bubble {
+  #bag .says {
+    align-self: auto;
     width: min(460px, 60%);
+  }
+
+  #bag .says:has(> .portrait:not([hidden])) {
+    width: min(540px, 68%);
+  }
+
+  #bag .bubble {
     min-height: 0;
     margin: 0;
     padding-block: 3px 5px;
@@ -816,6 +983,42 @@ button.nudge {
   #bottom {
     align-items: flex-end;
     right: calc(env(safe-area-inset-right) + 14px);
+  }
+}
+
+/* A small phone on its side, with narrow cards next to each other. */
+@media (max-width: 640px) and (orientation: landscape) {
+  .says {
+    --portrait: 52px;
+  }
+
+  .card .label,
+  .card.face .label {
+    padding: 5px 10px 7px;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  .card b {
+    font-size: 21px;
+  }
+
+  #portrait:not([hidden]) + #bubble {
+    padding: 4px 10px 6px 12px;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+
+  .says:has(> #portrait:not([hidden])) ~ #stamp:not([hidden]) {
+    left: calc(env(safe-area-inset-left) + 290px);
+    right: calc(env(safe-area-inset-right) + 74px);
+    padding: 4px;
+    font-size: 18px;
+  }
+
+  .says:has(> #portrait:not([hidden])) ~ #stamp small {
+    font-size: 10px;
+    letter-spacing: 0.06em;
   }
 }
 

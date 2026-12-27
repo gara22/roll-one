@@ -128,10 +128,21 @@ export class Choice {
   }
 
   private characterCard(character: Character): Card {
+    const { name, about, portrait, colours } = character
     return {
-      name: character.name,
-      about: character.about,
+      name,
+      about,
       picture: (into) => {
+        if (portrait) {
+          into.classList.add('face')
+          into.style.setProperty('--one', colours[0])
+          into.style.setProperty('--other', colours[1])
+          const image = new Image()
+          image.alt = ''
+          image.src = portrait.faces.everyday
+          into.append(image)
+          return
+        }
         const canvas = document.createElement('canvas')
         into.append(canvas)
         this.hands.push({ ink: new Ink(canvas.getContext('2d')!), character })

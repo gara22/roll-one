@@ -1,12 +1,15 @@
+import type { Character } from './character'
 import { drawLung } from './draw/lung'
 import { Ink } from './draw/ink'
 import { clamp, type Point } from './maths'
+import { type Face, RoundPortrait } from './portraits'
 import { TEXTS } from './texts'
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
 /** The words and buttons on top of the picture. */
 export class Overlay {
+  private readonly portrait = new RoundPortrait(find('portrait'))
   private readonly speaker = find('speaker')
   private readonly speech = find('speech')
   private readonly word = find('word')
@@ -51,10 +54,19 @@ export class Overlay {
   }
 
   /** Shows the words and buttons of a Character, or hides everything when null. */
-  speakAs(name: string | null) {
-    find('top').hidden = find('bottom').hidden = this.lung.hidden = name === null
-    if (name === null) this.more.hidden = this.other.hidden = true
-    if (name !== null) this.speaker.textContent = name
+  speakAs(character: Character | null) {
+    find('top').hidden = find('bottom').hidden = this.lung.hidden = character === null
+    if (!character) {
+      this.more.hidden = this.other.hidden = true
+      return
+    }
+    this.speaker.textContent = character.name
+    this.portrait.show(character.portrait, character.colours[0])
+  }
+
+  /** Changes the face on the Portrait, which stays in sight while the Character says nothing. */
+  look(face: Face) {
+    this.portrait.look(face)
   }
 
   /**

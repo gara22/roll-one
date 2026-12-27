@@ -27,6 +27,7 @@ import { Overlay } from './overlay'
 import { PLACES } from './places'
 import type { Place, Sight, Surprise } from './places/place'
 import { Pointer } from './pointer'
+import { faceOf } from './portraits'
 import { currentLesson, Teacher } from './rolling/lesson'
 import { Rolling } from './rolling/rolling'
 import { Sender } from './sender'
@@ -299,7 +300,7 @@ function openBag() {
 function rollFrom(picked: Supplies) {
   supplies = picked
   scene = new RollingScene(ink, view, table.character, supplies)
-  overlay.speakAs(table.character.name)
+  overlay.speakAs(table.character)
   const { lift } = rolling
   // The first cigarette ever is the one to learn on.
   teacher = new Teacher(!hasRolled)
@@ -474,7 +475,9 @@ function updateOverlay() {
   else if (busy) overlay.say(null)
   else overlay.say(smallTalk() ?? idleTalk())
   overlay.showCraving(mouth.body.craving, time, calm.matches)
-  overlay.stampTitle(now === 'finished' && !outdoors && judging >= STAMP_AFTER ? verdict!.title : null, busy)
+  const given = now === 'finished' && !outdoors && judging >= STAMP_AFTER ? verdict : null
+  overlay.stampTitle(given && given.title, busy)
+  overlay.look(faceOf(mouth.body, given))
   const { x, y, scale } = view.at(table.place.beer.x, table.place.beer.y)
   const isDone = now === 'finished' ? hasVerdict() : now === 'over' && mouth.smoking!.over! > 1
   // Somebody who may not smoke on here can also begin anew.
@@ -525,7 +528,7 @@ function frame(now: number) {
   if (bag.open) {
     // Beer wears off and the Craving grows while the player chooses, too.
     table.mouth.body.tick(dt)
-    return bag.draw(time)
+    return bag.draw(time, faceOf(table.mouth.body, null))
   }
   const { effects, mouth, daze } = table
 
@@ -576,7 +579,7 @@ function tickDoorway(dt: number) {
   passing.tick(dt, passing.covers && backdrop.prepare(view))
   if (!passing.isThrough) return
   doorway = null
-  overlay.speakAs(table.character.name)
+  overlay.speakAs(table.character)
   if (table.outdoors) table.effects.shiver()
 }
 
