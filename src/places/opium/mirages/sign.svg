@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="-18 -18 36 36">
+<title>The no-smoking sign, changing its mind</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<g transform="scale(.5)"><rect x="-33" y="-33" width="66" height="66" rx="5" fill="#fffdf4"/><g transform="translate(0 7) rotate(-14)"><rect x="-23" y="-7" width="42" height="14" rx="3" fill="#fff"/><path d="M-20 -7h9v14h-9q-3 0 -3 -3v-8q0 -3 3 -3z" fill="#e0953a"/><path d="M17 -7h3q3 0 3 3v8q0 3 -3 3h-3z" fill="#e2683c"/></g><path d="M18 -10q-6 -6 0 -11t0 -9" fill="none" stroke="#8a8490"/><path d="M-10 -10q-13 -8 -7 -14q5 -4 7 2q3 -6 8 -2q5 6 -8 14z" fill="#c4281c" stroke-width="2"/></g>
+</g>
+</svg>

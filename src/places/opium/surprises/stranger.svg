@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="560" viewBox="-165 -400 330 560">
+<title>Somebody in your seat, from behind</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<g id="stranger">
+<path d="M-150 160v-160q-14 -150 40 -190q50 -34 110 -34t110 34q54 40 40 190v160z" fill="#4c6a6a" stroke-width="5"/>
+<path d="M-92 158v-162q-6 -70 4 -110M92 158v-162q6 -70 -4 -110" fill="none" stroke-width="4"/>
+<path d="M-44 -214q44 26 88 0l-6 -34h-76z" fill="#d9a07a" stroke-width="4.4"/>
+<path d="M-60 -196q60 30 120 0l-8 -26q-52 26 -104 0z" fill="#39505a" stroke-width="4.4"/>
+<ellipse cx="0" cy="-300" rx="70" ry="76" fill="#d9a07a" stroke-width="5"/>
+<ellipse cx="-70" cy="-292" rx="12" ry="20" fill="#d9a07a" stroke-width="4.4"/>
+<ellipse cx="70" cy="-292" rx="12" ry="20" fill="#d9a07a" stroke-width="4.4"/>
+<path d="M-74 -300q-8 -86 74 -88t74 88q-14 34 -34 40q-40 14 -80 0q-22 -8 -34 -40z" fill="#6b4a2e" stroke-width="5"/>
+<path d="M-20 -368q20 -10 42 0M-38 -340q12 -8 24 -4M30 -330q14 -4 22 6" fill="none" stroke-width="3.4" opacity=".5"/>
+<ellipse cx="2" cy="-352" rx="22" ry="14" fill="#d9a07a" stroke-width="3.4"/>
+</g>
+</g>
+</svg>

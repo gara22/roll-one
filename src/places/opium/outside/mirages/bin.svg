@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="750" viewBox="-75 -130 150 750">
+<title>The bin, as one long cigarette</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-59 0L-51 620H51L59 0Z" fill="#fffdf4" stroke-width="4"/><path d="M-54.500 330L-51 620H51L54.500 330Z" fill="#e0953a" stroke-width="4"/><path d="M-34 395h.1M20 372h.1M-12 440h.1M34 455h.1M-30 500h.1" fill="none" stroke="#c47a25" stroke-width="9"/><path d="M36 60L34 300" fill="none" stroke="#cfc6b8" stroke-width="7"/><path d="M-59 34Q-50 48 -38 38T-12 42T14 38T38 44T58.500 34L64 0Q62 -27 0 -27T-64 0Z" fill="#8a8490" stroke-width="4"/><path d="M-59 34Q-50 48 -38 38T-12 42T14 38T38 44T58.500 34" fill="none" stroke="#f0642a" stroke-width="7"/><ellipse cx="0" cy="0" rx="50" ry="16" fill="#f0642a"/><ellipse cx="4" cy="1" rx="30" ry="8" fill="#ffcf4a" stroke="none"/><path d="M-6 -22q-22 -24 0 -48t0 -46" fill="none" stroke="#e8e4f0" stroke-width="9" opacity=".7"/>
+</g>
+</svg>

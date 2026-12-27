@@ -341,7 +341,12 @@ const holds = new Holds(canvas, (hold, by) => {
   sound.unlock()
   const now = phase()
   // Beer goes with everything but Rolling, when touching the screen means handling paper.
-  if (hold === 'drink') return (now === 'finished' || now === 'smoking' || now === 'over') && hasBeer()
+  if (hold === 'drink') {
+    if (now !== 'finished' && now !== 'smoking' && now !== 'over') return false
+    // The hand comes up all the same where the beer had to stay inside: see `drawEmptyHand`.
+    if (!hasBeer()) remark = { line: table.character.outside.noBeer, left: OUTSIDE_LINE }
+    return true
+  }
   // Before it is lit, a finger or the mouse waves the cigarette about.
   if (now === 'finished' && by === 'key') lightUp()
   if (now === 'smoking' && !maySmoke()) {
@@ -438,7 +443,10 @@ function idleTalk() {
   if (now === 'over') return outdoors ? slur(outside.over, step) : lines.over
   if (now === 'smoking' && !maySmoke()) return slur(outside.unfinished, step)
   const knowsHow = hasBeer() ? tried.size === 2 : tried.has('smoke')
-  if (now === 'smoking' && (!knowsHow || sinceHold > FORGOTTEN)) return lines[wantsTouch ? 'smokeByTouch' : 'smokeByKeys']
+  if (now === 'smoking' && (!knowsHow || sinceHold > FORGOTTEN)) {
+    const how = wantsTouch ? 'smokeByTouch' : 'smokeByKeys'
+    return hasBeer() ? lines[how] : slur(outside[how], step)
+  }
   return outdoors && hasBeer() && mouth.drinking.level === 0 ? slur(outside.cupEmpty, step) : null
 }
 
@@ -529,7 +537,7 @@ function frame(now: number) {
 
   const smokes = holds.has('smoke')
   const drinks = holds.has('drink')
-  mouth.tick(dt, smokes, drinks)
+  mouth.tick(dt, smokes, drinks && hasBeer())
   sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
   if (!isBusy()) remark.left -= dt
   sinceWarning += dt
@@ -591,6 +599,7 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
   else if (outside.beer) mouthScene.drawGlass(mouth, outside.beerAt, time, outside.beer)
   // There is no table to drum on Outside.
   if (rolling.cigarette && !outside) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)
+  mouthScene.drawEmptyHand(drinks && !hasBeer(), time, dt)
   if (rolling.cigarette) mouthScene.drawCigarette(mouth, rolling.cigarette, supplies, held, Math.sin(time * 13) * swing, time, dt)
   drawGhost()
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)

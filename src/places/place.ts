@@ -50,9 +50,9 @@ export interface Mirage extends Sight {
 
 /** Everything about an Outside. Its pictures go in a folder `outside` within the folder of the Place. */
 export interface OutsideSettings {
-  /** What the beer comes along in, or null when it has to stay inside. */
+  /** What the beer comes along in, or null when it has to stay inside. Whoever reaches for it then finds an empty hand. */
   beer: Vessel | null
-  /** Where it stands there, in table units. */
+  /** Where it stands there, in table units. Not used when it stays inside. */
   beerAt: Point
   colour: string
   mirages: Mirage[]

@@ -44,7 +44,7 @@ A folder in `src/places/` is a Place. Adding one needs no other code. It holds:
 
 An Outside needs no other code either. Everything about it is in `outside` in `place.ts`, including what the barman says to whoever lights up inside and what the other smoker says. Its folder holds:
 
-- `far`, `middle` and `near`, as above. The near one is whatever stands right in front of you. The beer stands on it at `beerAt`, in table units, which are not the units of the pictures: try it out.
+- `far`, `middle` and `near`, as above. The near one is whatever stands right in front of you. The beer stands on it at `beerAt`, in table units, which are not the units of the pictures: try it out. With `beer: null` it has to stay inside. Whoever reaches for it then brings up an empty hand and complains, with `noBeer` in `src/character.ts`.
 - `figures/`: small pictures of what comes and goes: `traffic`, which has to face the way it drives, and `company`, once as usual and once inhaling. Both are optional.
 - `mirages/`, optional, as above.
 

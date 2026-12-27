@@ -277,7 +277,7 @@
 <ellipse cx="-360.73" cy="-227.05" rx="1.88" ry="1.88" fill="#5aa0d8" stroke="none"/>
 <ellipse cx="-289.16" cy="-256.47" rx="6.39" ry="6.39" fill="none" stroke="#7a4fc0" stroke-width="2.6"/>
 <path d="M-148.23 -249.07q-10.26 -6.41 -5.13 -11.55q5.13 -3.85 5.13 3.20q0 -6.41 5.13 -3.20q5.13 5.13 -5.13 11.55" fill="#4f6fd6" stroke="none"/>
-<text x="-90" y="-211" font-size="42" fill="#fffaf0"  stroke="#2b0f0a" stroke-width="7" paint-order="stroke" transform="rotate(-2 -90 -211)" textLength="250" lengthAdjust="spacingAndGlyphs">ÓPIUM BARLANG</text>
+<text x="-70" y="-211" font-size="37" fill="#fffaf0"  stroke="#2b0f0a" stroke-width="7" paint-order="stroke" transform="rotate(-2 -70 -211)" textLength="208" lengthAdjust="spacingAndGlyphs">ÓPIUM BARLANG</text>
 <g transform="translate(-176 -296)">
 <rect x="-12" y="-26" width="24" height="26" rx="3" fill="#bfe0e4" />
 <path d="M-4 -26L4 -44" fill="none" stroke-width="4"/></g>

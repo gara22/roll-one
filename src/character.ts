@@ -35,10 +35,11 @@ export interface Character {
   lines: Record<'bag' | 'noFilter' | Lesson | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
   /**
    * What they say about going Outside: about beer in a plastic cup, coming out without a cigarette,
-   * an empty cup, a cigarette that is gone there, and one that came back inside unfinished. They
-   * also go through `slur.ts`.
+   * an empty cup, a cigarette that is gone there, and one that came back inside unfinished. Where beer
+   * has to stay inside: how to smoke there (by touch or with keys and mouse), and what they say when they
+   * reach for a beer and find nothing. They also go through `slur.ts`.
    */
-  outside: Record<'plasticCup' | 'emptyHanded' | 'cupEmpty' | 'over' | 'unfinished', string>
+  outside: Record<'plasticCup' | 'emptyHanded' | 'cupEmpty' | 'over' | 'unfinished' | 'smokeByTouch' | 'smokeByKeys' | 'noBeer', string>
   /**
    * What they say when a new beer comes: about the second one, the third and so on. The
    * last two are repeated in turns. They and `begging` also go through `slur.ts`.
@@ -86,6 +87,9 @@ export const VETERAN: Character = {
     cupEmpty: 'Üres. A pult bent van.',
     over: 'Ennyi volt. Sodorni bent szoktunk.',
     unfinished: 'Elnyomtam. Kint folytatom, ahol abbahagytam.',
+    smokeByTouch: 'Bal oldalt a cigi. Nyomva kell tartani. A sör bent maradt.',
+    smokeByKeys: 'F vagy bal gomb: cigi. Nyomva kell tartani. A sör bent maradt.',
+    noBeer: 'Sört nem lehet kihozni. Ezt is megértük.',
   },
   rounds: [
     'A második. Az elsőt csak kóstoltam.',
@@ -139,6 +143,9 @@ export const BORROWER: Character = {
     cupEmpty: 'Kiürült. Bemész te, vagy menjek veled?',
     over: 'Máris vége? Bent sodrunk még egyet? Mármint te.',
     unfinished: 'Eltettem a maradékot. Az már félig az enyém.',
+    smokeByTouch: 'Bal oldalt a cigi. Tartsd nyomva. A söröd bent maradt, szegény.',
+    smokeByKeys: 'F vagy bal gomb: cigi. Tartsd nyomva. A söröd bent maradt, szegény.',
+    noBeer: 'Sört nem engednek ki. Pedig szépen kértem.',
   },
   rounds: [
     'Ezt te állod, ugye? Egészség.',

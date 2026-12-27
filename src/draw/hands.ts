@@ -171,3 +171,28 @@ export function drawOpenHand(ink: Ink, look: HandLook, middle: Point, size: numb
   nail(ink, at(-0.95, 0.4), -side * 0.85, size, look.nail)
   drawCuff(ink, look, at(-0.46, 1.36), at(0.72, 1.22), palm, size * 1.25)
 }
+
+/** The right hand, held as if there were a glass in it. `closed` is how tightly, from 0 to 1. */
+export function drawGrasp(ink: Ink, look: HandLook, middle: Point, size: number, floor: number, closed: number) {
+  const at = (x: number, y: number): Point => ({ x: middle.x + x * size, y: middle.y + y * size })
+  const drop = Math.max(2, (floor - middle.y) / size + 1)
+  // Seen from above: the fingers go around the far side of what is not there, the thumb around the near side.
+  const fingers = [3, 2, 1, 0].map((i) => [
+    at(0.42, 0.1 + i * 0.08),
+    at(0.12 - i * 0.02, mix(-0.72, -0.56, closed) + i * 0.15),
+    at(mix(-0.5, -0.4, closed) + i * 0.03, mix(-0.84, -0.66, closed) + i * 0.17),
+    at(mix(-0.86, -0.7, closed) + i * 0.05, mix(-0.5, -0.36, closed) + i * 0.15),
+  ])
+  for (const points of fingers) ink.limb(points, 0.26 * size, look.skin)
+  const wrist = at(0.78, 1)
+  const elbow = at(0.78 + (drop - 1) * 0.2, drop)
+  ink.limb([at(0.86, 1.25), elbow], 0.94 * size, look.sleeve)
+  const palm = at(0.5, 0.28)
+  ink.shape(() => ink.ctx.ellipse(palm.x, palm.y, 0.44 * size, 0.72 * size, -0.25, 0, 7), look.skin)
+  for (const [root, next] of fingers) ink.line([root!, { x: mix(root!.x, next!.x, 0.35), y: mix(root!.y, next!.y, 0.35) }], 0.26 * size - 1, look.skin)
+  drawCuff(ink, look, at(0.34, 1.12), at(1.24, 0.92), { x: wrist.x, y: palm.y }, size * 1.15)
+  const tip = at(mix(-0.56, -0.44, closed), mix(0.5, 0.38, closed))
+  ink.limb([at(0.42, 0.55), at(-0.1, 0.72), tip], 0.29 * size, look.skin)
+  ink.line([at(0.5, 0.5), at(0.16, 0.63)], 0.29 * size - 1, look.skin)
+  nail(ink, tip, -1, size, look.nail)
+}
