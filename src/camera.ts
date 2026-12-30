@@ -1,5 +1,6 @@
 import type { Backdrop, Layers } from './draw/backdrop'
 import { Ink } from './draw/ink'
+import { imageOf } from './draw/paper'
 import { HANDWRITING, sceneSteps, type Shot, SIZE, snapshotSteps } from './draw/snapshot'
 import type { Place } from './places/place'
 import { toPng } from './png'
@@ -78,6 +79,8 @@ export class Camera {
 
   private async develop(shot: Shot): Promise<File | null> {
     await this.sceneDrawn
+    const { picture } = shot.supplies.paper
+    if (picture) await loaded(imageOf(picture))
     for (const step of snapshotSteps(this.sheet, this.scene.ctx.canvas, shot)) {
       await breather()
       // Another picture has been taken since, which is the one to wait for.

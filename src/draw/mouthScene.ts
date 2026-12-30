@@ -48,8 +48,8 @@ export class MouthScene {
   private lowered = 0
   /** How far the free hand has come onto the table, from 0 to 1. */
   private drumming = 0
-  /** How far both hands are busy with a Party trick, from 0 to 1. Until then whatever they hold is out of sight. */
-  busy = 0
+  /** How far both hands are up for a Party trick, from 0 to 1. Meanwhile whatever they held is out of sight. */
+  tricking = 0
   /** Seconds since the player tried to light up where that is not allowed. */
   private sinceTry = Infinity
 
@@ -80,7 +80,7 @@ export class MouthScene {
     const target = smoking || mouth.drinking.raised > 0 ? 1 : 0
     this.lowered += (target - this.lowered) * ease(6, dt)
     // The butt and the hand sink out of sight.
-    const gone = Math.max(smoking?.over ? smoking.over * 420 * view.closeUp : 0, this.busy * (view.height + 1))
+    const gone = Math.max(smoking?.over ? smoking.over * 420 * view.closeUp : 0, this.tricking * (view.height + 1))
     if (gone > view.height) return
 
     this.sinceTry += dt
@@ -133,7 +133,7 @@ export class MouthScene {
   drawFreeHand({ body, drinking }: Mouth, time: number, dt: number, still: boolean) {
     const { ink, view, character } = this
     const { width, height, closeUp: u } = view
-    const wanted = body.desperate && drinking.raised === 0 && !this.busy ? 1 : 0
+    const wanted = body.desperate && drinking.raised === 0 && !this.tricking ? 1 : 0
     this.drumming += (wanted - this.drumming) * ease(6, dt)
     if (this.drumming < 0.02) return
     const size = 62 * u

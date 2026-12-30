@@ -60,16 +60,22 @@ const ROLLED_WORDS = [
   { word: scribble(47, 11), from: 11, long: 34, around: 0.4 },
 ]
 
-const loaded = new Map<string, HTMLImageElement>()
+const images = new Map<string, HTMLImageElement>()
 
-/** The picture in a file, or null until it is there. Asking for it starts loading it. */
-export function pictureOf({ file }: Picture) {
-  let image = loaded.get(file)
-  if (!image) {
-    image = new Image()
-    image.src = file
-    loaded.set(file, image)
-  }
+/** The image in a file, which may still be loading. One that failed is tried again the next time. */
+export function imageOf({ file }: Picture) {
+  const known = images.get(file)
+  if (known) return known
+  const image = new Image()
+  image.addEventListener('error', () => setTimeout(() => images.delete(file), 1000), { once: true })
+  image.src = file
+  images.set(file, image)
+  return image
+}
+
+/** The same, or null until it can be drawn. */
+export function pictureOf(picture: Picture) {
+  const image = imageOf(picture)
   return image.complete && image.naturalWidth ? image : null
 }
 
@@ -89,16 +95,23 @@ function drawFlatPicture({ ctx }: Ink, picture: Picture, at: (across: number, do
   }
 }
 
-/** The same around a roll. Call it clipped to the paper, before the shading. `turn` is as for `drawPaperMarks`. */
+/**
+ * The same around a roll. Call it clipped to the paper, before the shading. `turn` says how far each slice is
+ * turned, in radians. Without it the `front` of the picture faces the player.
+ */
 export function drawRolledPicture({ ctx }: Ink, { picture }: Paper, slices: Slice[], turn?: (slice: number) => number) {
   const image = picture && pictureOf(picture)
   if (!image) return
   const { left, top, width, height } = picture.part
   const [wide, high] = [(image.naturalWidth * width) / SLICES, (image.naturalHeight * height) / STRIPS.around]
   const step = (Math.PI * 2) / STRIPS.around
+  let usual = 0
   for (let i = 0; i < slices.length - 1; i++) {
     const [slice, next] = [slices[i]!, slices[i + 1]!]
-    const long = Math.hypot(next.x - slice.x, next.y - slice.y) + 0.7
+    const long = Math.hypot(next.x - slice.x, next.y - slice.y)
+    // Where it burns, the last one is longer than a slice, and shows more of the picture.
+    const part = usual && i === slices.length - 2 ? Math.min(long / usual, SLICES - i) : 1
+    usual = long
     const turned = turn ? turn(i) : Math.PI / 2 - picture.front * Math.PI * 2
     ctx.save()
     ctx.translate(slice.x, slice.y)
@@ -107,7 +120,7 @@ export function drawRolledPicture({ ctx }: Ink, { picture }: Paper, slices: Slic
       const angle = turned + strip * step
       if (Math.sin(angle + step / 2) <= 0) continue
       const [from, to] = [-Math.cos(angle) * slice.radius, -Math.cos(angle + step) * slice.radius]
-      ctx.drawImage(image, left * image.naturalWidth + i * wide, top * image.naturalHeight + strip * high, wide, high, 0, from, long, to - from + 0.7)
+      ctx.drawImage(image, left * image.naturalWidth + i * wide, top * image.naturalHeight + strip * high, wide * part, high, 0, from, long + 0.7, to - from + 0.7)
     }
     ctx.restore()
   }

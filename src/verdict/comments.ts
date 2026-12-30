@@ -240,7 +240,7 @@ export const KISRACZ_COMMENTS: Comments = {
   },
 }
 
-/** Péter Úr says what is wrong and no more. All of it is a placeholder until he gets a voice of his own. */
+/** Péter Úr says plainly what is wrong. All of it is a placeholder until he gets a voice of his own. */
 export const PETER_UR_COMMENTS: Comments = {
   titles: {
     ripped: [
@@ -284,8 +284,8 @@ export const PETER_UR_COMMENTS: Comments = {
       'Az egyik vége vastagabb. Melyik is?',
     ],
     flung: [
-      'Sok dohány mellé ment.',
-      'Mellé ment a dohány. Majd összeszedjük.',
+      'Sok dohány mellément.',
+      'Mellément a dohány. Majd összeszedjük.',
     ],
     dry: [
       'Nem ragadt le a széle.',

@@ -38,7 +38,7 @@ export interface Picture {
 }
 
 export interface Paper extends Item {
-  /** How it lies in the Bag. */
+  /** How it lies on the table, and in the Bag unless it has a `picture`. */
   art: 'packet' | 'pad'
   /** What it is pulled out of. For a pad, that is its binding, without a name.
    * With a `front`, that picture takes the place of the name. */
@@ -266,37 +266,40 @@ export const KISRACZ_BAG: Bag = {
   lighters: [{ name: 'ez volt a legolcsóbb', art: 'bic', colour: 'rgba(255, 158, 84, 0.62)', gas: 0.12 }],
 }
 
-/** One of the stickers of Karezs, which are real. They come off a stack like the sheets of a pad. */
-const karezsSticker = (id: string, name: string, about: string, picture: Picture, colours: Pick<Paper, 'sheet' | 'rolled' | 'shade' | 'seam'>): Paper => ({
-  id,
-  name,
-  about,
+/** What the stickers of Karezs have in common. They are real, and come off a stack like the sheets of a pad. */
+const KAREZS_STICKER = {
   remarkable: 'karezsSticker',
   art: 'pad',
   packet: { colour: '#f4efe2', side: '#d8d0bd', name: null, ink: '#2b0f0a' },
   glue: '#e8dcc0',
   print: { colour: '#ffffff', sheet: [], rolled: [] },
-  picture,
-  ...colours,
-})
+} satisfies Partial<Paper>
 
 export const PETER_UR_BAG: Bag = {
   papers: [
     { ...PRIMUS, about: 'Primus papír. Ez a szokásos.' },
-    karezsSticker(
-      'karezs-blue',
-      'Karezs matrica, kék',
-      'Karezs matrica. A kék.',
-      { file: karezsBlue, part: { left: 0, top: 0.02, width: 1, height: 0.462 }, front: 0.5 },
-      { sheet: '#4a72ae', rolled: '#4a72ae', shade: '#1d2f57', seam: '#22376a' },
-    ),
-    karezsSticker(
-      'karezs-pls',
-      'Karezs matrica, PLS',
-      'Karezs matrica. Ezen szöveg is van.',
-      { file: karezsPls, part: { left: 0, top: 0, width: 1, height: 1 }, front: 0.33 },
-      { sheet: '#2b2c40', rolled: '#2b2c40', shade: '#0c0c16', seam: '#6a6d8c' },
-    ),
+    {
+      ...KAREZS_STICKER,
+      id: 'karezs-blue',
+      name: 'Karezs matrica, kék',
+      about: 'Karezs matrica. A kék.',
+      sheet: '#4a72ae',
+      rolled: '#4a72ae',
+      shade: '#1d2f57',
+      seam: '#22376a',
+      picture: { file: karezsBlue, part: { left: 0, top: 0.02, width: 1, height: 0.462 }, front: 0.5 },
+    },
+    {
+      ...KAREZS_STICKER,
+      id: 'karezs-pls',
+      name: 'Karezs matrica, PLS',
+      about: 'Karezs matrica. Ezen szöveg is van.',
+      sheet: '#2b2c40',
+      rolled: '#2b2c40',
+      shade: '#0c0c16',
+      seam: '#6a6d8c',
+      picture: { file: karezsPls, part: { left: 0, top: 0, width: 1, height: 1 }, front: 0.33 },
+    },
   ],
   filters: [{ ...MASCOTTE, about: 'Mascotte filter. Slim.' }],
   tobaccos: [{ ...BLUE_CAMEL, about: 'Kék Camel. Ezt szoktam.' }],

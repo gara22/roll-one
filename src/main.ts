@@ -184,6 +184,7 @@ function lightUp() {
   if (!maySmoke()) return tryInVain()
   waving = false
   sinceHold = 0
+  table.trick.lower()
   table.mouth.lightUp(rolling.cigarette!)
 }
 
@@ -203,6 +204,7 @@ function tryInVain() {
   if (sinceWarning < WARNING.again) return
   sinceWarning = 0
   table.warnings++
+  table.trick.lower()
   table.mouthScene.tryInVain()
   sound.playNoise('strike')
 }
@@ -588,8 +590,10 @@ function frame(now: number) {
   const smokes = holds.has('smoke')
   const drinks = holds.has('drink')
   mouth.tick(dt, smokes, drinks)
-  trick.tick(dt, smokes || drinks || waving)
-  mouthScene.busy = trick.raised
+  // A beer can still be on its way when the next cigarette is begun.
+  trick.tick(dt, smokes || drinks || waving || rolling.step !== 'done' || (mouth.smoking?.reach ?? 0) > 0)
+  // For people who asked for less motion the hands are there or not, and never on their way.
+  mouthScene.tricking = calm.matches ? Math.round(trick.raised) : trick.raised
   sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
   if (!isBusy()) remark.left -= dt
   sinceWarning += dt
@@ -662,8 +666,7 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
   drawGhost()
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)
   mouthScene.drawFace(mouth)
-  // For people who asked for less motion the hands are there or not, and never on their way.
-  if (trick.trick === 'goggles') drawGoggles(ink, view, character.hands, calm.matches ? Math.round(trick.raised) : trick.raised)
+  if (trick.kind === 'goggles') drawGoggles(ink, view, character.hands, mouthScene.tricking)
   // Whoever sat in the player's seat gets up and shuffles off.
   if (onTable && surprise!.leaves && sinceBack < LEAVING) backdrop.drawFigure(ink.ctx, view, { ...onTable, x: onTable.x + 900 * (sinceBack / LEAVING) ** 2 })
   if (outdoors?.passing && !calm.matches) drawHeadlights(ink.ctx, view, outdoors.passing)
