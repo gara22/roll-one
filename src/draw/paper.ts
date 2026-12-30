@@ -1,5 +1,6 @@
+import { SLICES } from '../cigarette'
 import { mix, noise, type Point } from '../maths'
-import type { Paper } from '../supplies'
+import type { Paper, Picture } from '../supplies'
 import type { Ink } from './ink'
 
 /** One slice of something rolled up. `angle` is the direction towards the lit end. */
@@ -58,6 +59,59 @@ const ROLLED_WORDS = [
   { word: scribble(3, 9), from: 19, long: 26, around: 0.9 },
   { word: scribble(47, 11), from: 11, long: 34, around: 0.4 },
 ]
+
+const loaded = new Map<string, HTMLImageElement>()
+
+/** The picture in a file, or null until it is there. Asking for it starts loading it. */
+export function pictureOf({ file }: Picture) {
+  let image = loaded.get(file)
+  if (!image) {
+    image = new Image()
+    image.src = file
+    loaded.set(file, image)
+  }
+  return image.complete && image.naturalWidth ? image : null
+}
+
+/** How many strips a picture is cut into on a flat sheet and all around a roll, to follow their shape. */
+const STRIPS = { flat: 40, around: 36 }
+
+/** A picture on a flat sheet, seen at a slant: each strip is as wide as the sheet is there. */
+function drawFlatPicture({ ctx }: Ink, picture: Picture, at: (across: number, down: number) => Point) {
+  const image = pictureOf(picture)
+  if (!image) return
+  const { left, top, width, height } = picture.part
+  const [wide, high] = [image.naturalWidth, image.naturalHeight]
+  for (let i = 0; i < STRIPS.flat; i++) {
+    const [from, to] = [at(0, i / STRIPS.flat), at(1, (i + 1) / STRIPS.flat)]
+    // A little too high, so that nothing shows between two strips.
+    ctx.drawImage(image, left * wide, (top + (i / STRIPS.flat) * height) * high, width * wide, (height / STRIPS.flat) * high, from.x, from.y, to.x - from.x, to.y - from.y + 0.7)
+  }
+}
+
+/** The same around a roll. Call it clipped to the paper, before the shading. `turn` is as for `drawPaperMarks`. */
+export function drawRolledPicture({ ctx }: Ink, { picture }: Paper, slices: Slice[], turn?: (slice: number) => number) {
+  const image = picture && pictureOf(picture)
+  if (!image) return
+  const { left, top, width, height } = picture.part
+  const [wide, high] = [(image.naturalWidth * width) / SLICES, (image.naturalHeight * height) / STRIPS.around]
+  const step = (Math.PI * 2) / STRIPS.around
+  for (let i = 0; i < slices.length - 1; i++) {
+    const [slice, next] = [slices[i]!, slices[i + 1]!]
+    const long = Math.hypot(next.x - slice.x, next.y - slice.y) + 0.7
+    const turned = turn ? turn(i) : Math.PI / 2 - picture.front * Math.PI * 2
+    ctx.save()
+    ctx.translate(slice.x, slice.y)
+    ctx.rotate(slice.angle)
+    for (let strip = 0; strip < STRIPS.around; strip++) {
+      const angle = turned + strip * step
+      if (Math.sin(angle + step / 2) <= 0) continue
+      const [from, to] = [-Math.cos(angle) * slice.radius, -Math.cos(angle + step) * slice.radius]
+      ctx.drawImage(image, left * image.naturalWidth + i * wide, top * image.naturalHeight + strip * high, wide, high, 0, from, long, to - from + 0.7)
+    }
+    ctx.restore()
+  }
+}
 
 /**
  * Print and handwriting on rolled paper, around the curve of it. Call it clipped to the paper.
@@ -145,8 +199,9 @@ export function drawPaperMarks(ink: Ink, { print, scribble: pen }: Paper, slices
  * The same on a flat sheet. `at` gives the place on screen of a spot on the sheet, both ways from 0
  * to 1. Call it clipped to the sheet.
  */
-export function drawSheetMarks(ink: Ink, { print, scribble: pen }: Paper, at: (across: number, down: number) => Point) {
+export function drawSheetMarks(ink: Ink, { print, scribble: pen, picture }: Paper, at: (across: number, down: number) => Point) {
   const { ctx } = ink
+  if (picture) drawFlatPicture(ink, picture, at)
   if (pen) {
     const wide = (down: number) => at(1, down).x - at(0, down).x
     for (const down of [0.17, 0.45, 0.67, 0.93]) ink.line([at(down > 0.9 ? 0.5 : 0.08, down), at(0.92, down)], wide(down) * 0.006, print.colour)

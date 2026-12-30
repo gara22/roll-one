@@ -14,6 +14,7 @@ import { Backdrop, spotOn } from './draw/backdrop'
 import { drawBeer, drawBeerOutside, drawEmpties } from './draw/beers'
 import { drawDoor } from './draw/door'
 import { Effects } from './draw/effects'
+import { drawGoggles } from './draw/goggles'
 import { drawHaze } from './draw/haze'
 import { drawHeadlights } from './draw/headlights'
 import { drawHoldIcon } from './draw/holdIcons'
@@ -39,6 +40,7 @@ import { slur } from './slur'
 import { Sound } from './sound'
 import type { Supplies } from './supplies'
 import { MOVE_WORDS, TURN_WORD } from './texts'
+import { PartyTrick } from './trick'
 import { giveVerdict, type Verdict } from './verdict/verdict'
 import { MOST_SWAY, View } from './view'
 
@@ -87,10 +89,14 @@ const camera = new Camera()
 function sitDown(place: Place, character: Character) {
   const mouthScene = new MouthScene(ink, view, character)
   const effects = new Effects(ink, view, mouthScene)
+  const trick = new PartyTrick(character.trick ?? null)
   const mouth: Mouth = new Mouth((event) => {
     sound.playNoise(event)
     effects.play(event, mouth, leaveBehind(event))
-    if (event === 'beerCame') remark = { line: roundLine(mouth.drinking.beers), left: ROUND_LINE }
+    if (event === 'beerCame') {
+      remark = { line: roundLine(mouth.drinking.beers), left: ROUND_LINE }
+      trick.toast(mouth.drinking.beers)
+    }
     if (event === 'empty' && table.outdoors) remark = { line: character.outside.cupEmpty, left: OUTSIDE_LINE }
   })
   return {
@@ -99,6 +105,7 @@ function sitDown(place: Place, character: Character) {
     mouthScene,
     effects,
     mouth,
+    trick,
     leavings: new Leavings(),
     daze: new Daze(lean),
     /** What goes on around the player while Outside, or null while at the table. */
@@ -210,6 +217,7 @@ function goThroughDoor() {
   overlay.speakAs(null)
   // A beer that is on its way is there by the time the door opens.
   table.mouth.drinking.finishServing()
+  table.trick.stop()
   tap = null
   doorway = new Doorway(!table.outdoors, table.mouth.body.step, onDoorway)
 }
@@ -322,6 +330,7 @@ function openBag() {
   sound.hush()
   overlay.speakAs(null)
   table.surprise = null
+  table.trick.stop()
   bag.start(table.character, rollFrom)
 }
 
@@ -568,7 +577,7 @@ function frame(now: number) {
     table.mouth.body.tick(dt)
     return bag.draw(time, faceOf(table.mouth.body, null))
   }
-  const { effects, mouth, daze } = table
+  const { effects, mouth, mouthScene, daze, trick } = table
 
   const stepBefore = rolling.step
   const travelled = followFinger(dt, elapsed)
@@ -579,6 +588,8 @@ function frame(now: number) {
   const smokes = holds.has('smoke')
   const drinks = holds.has('drink')
   mouth.tick(dt, smokes, drinks)
+  trick.tick(dt, smokes || drinks || waving)
+  mouthScene.busy = trick.raised
   sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
   if (!isBusy()) remark.left -= dt
   sinceWarning += dt
@@ -629,7 +640,7 @@ function overAshtray() {
 
 /** Everything there is to see where the player is now. */
 function drawScene(smokes: boolean, drinks: boolean, dt: number) {
-  const { place, mouthScene, effects, mouth, daze, outdoors, surprise, leavings } = table
+  const { place, character, mouthScene, effects, mouth, trick, daze, outdoors, surprise, leavings } = table
   const outside = outdoors && place.outside
   const onTable: Sight | null = surprise && { ...surprise, layer: 'near' }
   backdrop.draw(ink.ctx, view, daze, outdoors?.figures ?? (onTable && !surprise!.leaves ? [onTable] : []))
@@ -651,6 +662,8 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
   drawGhost()
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)
   mouthScene.drawFace(mouth)
+  // For people who asked for less motion the hands are there or not, and never on their way.
+  if (trick.trick === 'goggles') drawGoggles(ink, view, character.hands, calm.matches ? Math.round(trick.raised) : trick.raised)
   // Whoever sat in the player's seat gets up and shuffles off.
   if (onTable && surprise!.leaves && sinceBack < LEAVING) backdrop.drawFigure(ink.ctx, view, { ...onTable, x: onTable.x + 900 * (sinceBack / LEAVING) ** 2 })
   if (outdoors?.passing && !calm.matches) drawHeadlights(ink.ctx, view, outdoors.passing)

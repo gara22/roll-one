@@ -3,7 +3,7 @@ import { clamp, mix, noise, type Point } from '../maths'
 import { FILTER, PAPER } from '../rolling/layout'
 import type { Filter, Supplies, Tobacco } from '../supplies'
 import { type Ink } from './ink'
-import { beside, drawPaperMarks, type Slice } from './paper'
+import { beside, drawPaperMarks, drawRolledPicture, type Slice } from './paper'
 
 /** Flaws are drawn this much worse than they are. */
 const EXAGGERATION = 1.5
@@ -163,6 +163,7 @@ export function drawCigarette(
   ink.ctx.beginPath()
   for (const point of outline) ink.ctx.lineTo(point.x, point.y)
   ink.ctx.clip()
+  drawRolledPicture(ink, paper, spine)
   shadeRoll(ink, spine, paper.shade)
   drawTobaccoThrough(ink, tobacco, spine, cigarette.tobacco, scale)
   drawPaperMarks(ink, paper, spine)

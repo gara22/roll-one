@@ -23,6 +23,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/bag.ts`: the open Bag, where the player picks paper, filter and tobacco before each cigarette.
 - `src/body.ts`: how drunk the Character is and how full the Craving is. `src/daze.ts` turns that into what happens to the view, and `src/draw/haze.ts` draws the double vision and the warm colours. `src/slur.ts` makes a line sound drunk.
 - `src/doorway.ts`: the moment at the door on the way Outside and back, drawn by `src/draw/door.ts`. `src/outside.ts` has what goes on there by itself: who drives past, and what the other smoker does.
+- `src/trick.ts`: the Party trick of a Character: when it comes and how long it stays. Péter Úr's goggles are drawn by `src/draw/goggles.ts`. Another one needs a name in `Trick`, a drawing that `drawScene` in `src/main.ts` calls, and `trick` in `src/character.ts`.
 - `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
 - `src/verdict/`: the Verdict. `verdict.ts` has the rules and `comments.ts` all its Hungarian titles and comments.
@@ -31,7 +32,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/draw/`: everything drawn on the canvas. `src/view.ts` turns table positions into screen positions.
 - `src/character.ts`: the Characters, with their looks and everything they say apart from Verdicts. One added to `CHARACTERS` can be chosen, without other code, once they have a Portrait, a Bag and comments for the Verdict. Everybody has bare forearms.
 - `src/portraits/`: the Portraits, one folder per Character with one picture for each face. `index.ts` decides which face they make (`faceOf`), and which titles are terrible enough for a face of their own is `TERRIBLE` in `src/verdict/comments.ts`. `portraitOf` in `index.ts` finds the four pictures, `everyday`, `drunk`, `craving` and `terrible`, which all have the frame of the ones there.
-- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. A Bag can have more than one lighter; they need no choice. A Bag with a `tekero` gets a fourth pocket. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
+- `src/supplies.ts`: every item of every Bag, with its name, looks and what its owner says about it. One added to a list can be chosen, up to 10 per slot. A Bag can have more than one lighter; they need no choice. A Bag with a `tekero` gets a fourth pocket. A paper with a `picture` is covered by it, like the stickers of Karezs in `src/stickers/`: the Bag shows all of it, and the sheet the `part` of it that has the shape of the sheet, 220 × 150. `src/draw/items.ts` draws them in the Bag, `src/draw/paper.ts` what is on the paper.
 - `src/texts.ts`: the other Hungarian text.
 
 ## Places

@@ -239,3 +239,99 @@ export const KISRACZ_COMMENTS: Comments = {
     ],
   },
 }
+
+/** Péter Úr says what is wrong and no more. All of it is a placeholder until he gets a voice of his own. */
+export const PETER_UR_COMMENTS: Comments = {
+  titles: {
+    ripped: [
+      'Elszakadt a papír.',
+      'Elszakadt. Nem baj.',
+    ],
+    noFilter: [
+      'Nincs benne filter.',
+      'Nincs benne filter. Vagy van?',
+    ],
+    misplacedFilter: [
+      'Elcsúszott a filter.',
+      'A filter elcsúszott valahova.',
+    ],
+    crookedFilter: [
+      'Ferde lett a filter.',
+      'Ferde a filter. Vagy én.',
+    ],
+    tooLittle: [
+      'Kevés benne a dohány.',
+      'Kevés a dohány. Sör van?',
+    ],
+    tooMuch: [
+      'Sok lett benne a dohány.',
+      'Sok a dohány. Az jó.',
+    ],
+    lumpy: [
+      'Egyenetlen lett.',
+      'Egyenetlen. Mint a padló.',
+    ],
+    loose: [
+      'Laza lett.',
+      'Laza lett. Jól van az.',
+    ],
+    tight: [
+      'Túl szoros lett.',
+      'Túl szoros. Nehéz lesz szívni.',
+    ],
+    cone: [
+      'Az egyik vége vastagabb.',
+      'Az egyik vége vastagabb. Melyik is?',
+    ],
+    flung: [
+      'Sok dohány mellé ment.',
+      'Mellé ment a dohány. Majd összeszedjük.',
+    ],
+    dry: [
+      'Nem ragadt le a széle.',
+      'Kinyílt. Pedig szóltam.',
+    ],
+    soggy: [
+      'Túl nyálas lett.',
+      'Nagyon vizes. Majd megszárad.',
+    ],
+    tooMuchAndSoggy: [
+      'Túl vastag, és el is ázott.',
+      'Vastag is, vizes is. Hát, ez van.',
+    ],
+    tooLittleAndLoose: [
+      'Alig van benne valami, és laza is.',
+      'Alig van benne valami. Alig látom.',
+    ],
+    rippedAndDry: [
+      'Elszakadt, és nem is ragadt le.',
+      'Elszakadt, kinyílt. Kezdjük elölről.',
+    ],
+    noFilterAndFlung: [
+      'Se filter, se dohány.',
+      'Se filter, se dohány. Csak papír.',
+    ],
+    lumpyAndCone: [
+      'Egyenetlen, és tölcsér alakú.',
+      'Ennek nincs is alakja. Vagy kettő van.',
+    ],
+    hopeless: [
+      'Ez most nem sikerült.',
+      'Ez nem sikerült. Igyunk rá.',
+    ],
+    passable: [
+      'Rendben van, el lehet szívni.',
+      'Rendben van. Minden rendben van.',
+    ],
+    perfect: [
+      'Ez nagyon szép lett.',
+      'Ez gyönyörű lett. Tényleg.',
+    ],
+  },
+  items: {
+    karezsSticker: [
+      'Karezs is rajta van.',
+      'Karezs is rajta van. Szia, Karezs.',
+    ],
+  },
+}

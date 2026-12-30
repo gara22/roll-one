@@ -9,7 +9,7 @@ import type { Spot, View } from '../view'
 import { drawFilterInside, drawFilterShape, drawTobaccoThrough, shadeRoll, sticksOut } from './cigarette'
 import { drawFingers, drawPointing, drawThumb, type Side } from './hands'
 import { INK, type Ink } from './ink'
-import { drawPaperMarks, drawPrimusFront, drawPrimusLines, drawSheetMarks } from './paper'
+import { drawPaperMarks, drawPrimusFront, drawPrimusLines, drawRolledPicture, drawSheetMarks } from './paper'
 
 const RIGHT = PAPER.x + PAPER.width
 const SLICE = PAPER.width / SLICES
@@ -329,6 +329,7 @@ export class RollingScene {
     ctx.beginPath()
     for (const point of outline) ctx.lineTo(point.x, point.y)
     ctx.clip()
+    drawRolledPicture(ink, paper, slices, turned)
     shadeRoll(ink, slices, paper.shade)
     drawTobaccoThrough(ink, tobacco, slices, rolling.tobacco, tube[SLICES >> 1]!.scale)
     drawPaperMarks(ink, paper, slices, turned)

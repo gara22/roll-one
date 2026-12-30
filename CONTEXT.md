@@ -13,7 +13,7 @@ The spot belonging to a Place where the player goes to smoke when the Place does
 _Avoid_: Smoking area, exit
 
 **Character**:
-The person the player chooses to be, after choosing a Place. Each has their own look, voice and Bag, and can go to any Place.
+The person the player chooses to be, after choosing a Place. Each has their own look, voice and Bag, perhaps a Party trick, and can go to any Place.
 _Avoid_: Avatar, player, skin
 
 **Portrait**:
@@ -23,6 +23,10 @@ _Avoid_: Avatar, photo, icon
 **Bag**:
 The rolling supplies a Character has with them, from which the player chooses before Rolling. Contents differ per Character.
 _Avoid_: Inventory, backpack
+
+**Party trick**:
+Something of their own that a Character does with their hands when a new beer comes, from the third one on. Only some have one.
+_Avoid_: Gesture, special move, ability
 
 **Rolling**:
 Making a cigarette from what was chosen from the Bag, by hand or with a Tekerő. The main activity of the game.

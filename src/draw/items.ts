@@ -1,10 +1,10 @@
 import { noise, type Point } from '../maths'
-import type { Filter, Lighter, Paper, Tekero, Tobacco } from '../supplies'
+import type { Filter, Lighter, Paper, Picture, Tekero, Tobacco } from '../supplies'
 import { drawFilterShape } from './cigarette'
 import { drawPointing } from './hands'
 import type { Ink } from './ink'
 import type { HandLook } from '../character'
-import { drawPrimusFront, drawPrimusLines, drawSheetMarks } from './paper'
+import { drawPrimusFront, drawPrimusLines, drawSheetMarks, pictureOf } from './paper'
 
 /*
  * The items as they lie in the Bag. Each is drawn around the origin, within 50 units each way; `u` is
@@ -23,9 +23,25 @@ function label(ink: Ink, text: string, x: number, y: number, size: number, wides
   ctx.fillText(text, x, y, widest)
 }
 
+/** A few stickers on top of each other, with all of the picture on the first one. */
+function drawStickers(ink: Ink, paper: Paper, picture: Picture, u: number) {
+  const { ctx } = ink
+  const image = pictureOf(picture)
+  const shape = image ? image.naturalWidth / image.naturalHeight : 1
+  const [wide, high] = [84 * Math.min(1, shape) * u, 84 * Math.min(1, 1 / shape) * u]
+  const edge = 3 * u
+  for (const angle of [0.16, -0.12, -0.03])
+    ink.inside({ x: 0, y: 0 }, angle, () => {
+      ink.shape(() => ctx.roundRect(-wide / 2 - edge, -high / 2 - edge, wide + 2 * edge, high + 2 * edge, 3 * u), paper.packet.colour, 2.6)
+      ink.shape(() => ctx.rect(-wide / 2, -high / 2, wide, high), paper.sheet, 0)
+      if (image) ctx.drawImage(image, -wide / 2, -high / 2, wide, high)
+    })
+}
+
 export function drawPaperItem(ink: Ink, paper: Paper, u: number) {
   const { ctx } = ink
-  const { packet } = paper
+  const { packet, picture } = paper
+  if (picture) return drawStickers(ink, paper, picture, u)
   if (paper.art === 'packet')
     return ink.inside({ x: 0, y: 0 }, -0.1, () => {
       const sheet = points([[-38, 6], [38, 6], [38, 35], [-38, 35]], u)

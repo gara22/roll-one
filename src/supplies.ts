@@ -1,8 +1,12 @@
+import karezsBlue from './stickers/karezs-blue.webp'
+import karezsPls from './stickers/karezs-pls.webp'
+
 /** The items worth a comment of their own in a Verdict. The comments are in `verdict/comments.ts`. */
 export type RemarkableItem =
-  // Karezs: the sheet from the prescription pad. Kisrácz: the bicycle light.
+  // Karezs: the sheet from the prescription pad. Kisrácz: the bicycle light. Péter Úr: the stickers of Karezs.
   | 'prescription'
   | 'bicycleLight'
+  | 'karezsSticker'
 
 /** Something the player can choose from a Bag. Apart from a tekerő they differ in looks only, never in handling. */
 export interface Item {
@@ -24,6 +28,15 @@ export interface Print {
   rolled: string[]
 }
 
+/** A picture that covers a whole paper, such as a sticker. */
+export interface Picture {
+  file: string
+  /** The part of it that is on the sheet, from 0 to 1 of its width and height. The Bag shows all of it. */
+  part: { left: number; top: number; width: number; height: number }
+  /** How far down the sheet the middle of what faces the player on the finished cigarette is, from 0 to 1. */
+  front: number
+}
+
 export interface Paper extends Item {
   /** How it lies in the Bag. */
   art: 'packet' | 'pad'
@@ -39,6 +52,8 @@ export interface Paper extends Item {
   print: Print
   /** Colour of a doctor's handwriting, on a form with `Rp.` and a few lines in the colour of the print. */
   scribble?: string
+  /** Covers the sheet, under any print. */
+  picture?: Picture
 }
 
 export interface Filter extends Item {
@@ -111,6 +126,41 @@ const OCB_PRINT: Print = {
 
 const MASCOTTE_BOX = { colour: '#2e6d58', band: '#e0a53a', ink: '#fffdf4', label: 'MASCOTTE' }
 
+const PRIMUS: Omit<Paper, 'about'> = {
+  id: 'primus',
+  name: 'Primus',
+  art: 'packet',
+  packet: { colour: '#f3ecdf', side: '#cdbf9f', name: 'PRIMUS', small: 'CIGARETTAPAPÍR', ink: '#8c1f26', front: 'primus' },
+  sheet: '#f8f3e6',
+  glue: '#e3c993',
+  rolled: '#fbf7ec',
+  shade: '#cbc0aa',
+  seam: '#b5a78c',
+  print: {
+    colour: '#c79a90',
+    sheet: ['PRIMUS     PRIMUS', 'PRIMUS', 'PRIMUS     PRIMUS', 'PRIMUS'],
+    rolled: ['PRIMUS     PRIMUS     PRIMUS', '     PRIMUS     PRIMUS', 'PRIMUS     PRIMUS     PRIMUS'],
+  },
+}
+
+const MASCOTTE: Omit<Filter, 'about'> = {
+  id: 'mascotte',
+  name: 'Mascotte slim',
+  art: 'slim',
+  body: '#fffdf4',
+  detail: '#e0a53a',
+  box: MASCOTTE_BOX,
+}
+
+const BLUE_CAMEL: Omit<Tobacco, 'about'> = {
+  id: 'blue-camel',
+  name: 'Kék Camel',
+  pack: { colour: '#2f74bd', flap: '#1f5390', ink: '#f6e2a4', label: 'CAMEL', emblem: 'camel' },
+  strands: ['#7a4419', '#6a3913'],
+  dark: '#4f2a0e',
+  length: 1,
+}
+
 export const KAREZS_BAG: Bag = {
   papers: [
     {
@@ -144,15 +194,7 @@ export const KAREZS_BAG: Bag = {
     },
   ],
   filters: [
-    {
-      id: 'mascotte',
-      name: 'Mascotte slim',
-      about: 'Félig üres a doboz. De a másik fele tele van.',
-      art: 'slim',
-      body: '#fffdf4',
-      detail: '#e0a53a',
-      box: MASCOTTE_BOX,
-    },
+    { ...MASCOTTE, about: 'Félig üres a doboz. De a másik fele tele van.' },
     {
       id: 'ocb-slim',
       name: 'OCB slim',
@@ -195,34 +237,10 @@ export const KAREZS_BAG: Bag = {
 
 export const KISRACZ_BAG: Bag = {
   papers: [
-    {
-      id: 'primus',
-      name: 'Primus',
-      about: 'Primus. Egyfajta van, ne keresgélj.',
-      art: 'packet',
-      packet: { colour: '#f3ecdf', side: '#cdbf9f', name: 'PRIMUS', small: 'CIGARETTAPAPÍR', ink: '#8c1f26', front: 'primus' },
-      sheet: '#f8f3e6',
-      glue: '#e3c993',
-      rolled: '#fbf7ec',
-      shade: '#cbc0aa',
-      seam: '#b5a78c',
-      print: {
-        colour: '#c79a90',
-        sheet: ['PRIMUS     PRIMUS', 'PRIMUS', 'PRIMUS     PRIMUS', 'PRIMUS'],
-        rolled: ['PRIMUS     PRIMUS     PRIMUS', '     PRIMUS     PRIMUS', 'PRIMUS     PRIMUS     PRIMUS'],
-      },
-    },
+    { ...PRIMUS, about: 'Primus. Egyfajta van, ne keresgélj.' },
   ],
   filters: [
-    {
-      id: 'mascotte',
-      name: 'Mascotte slim',
-      about: 'Filter. Fehér. Ennyit tudok róla.',
-      art: 'slim',
-      body: '#fffdf4',
-      detail: '#e0a53a',
-      box: MASCOTTE_BOX,
-    },
+    { ...MASCOTTE, about: 'Filter. Fehér. Ennyit tudok róla.' },
     {
       id: 'bicycle-light',
       name: 'Bicikli lámpa',
@@ -234,15 +252,7 @@ export const KISRACZ_BAG: Bag = {
     },
   ],
   tobaccos: [
-    {
-      id: 'blue-camel',
-      name: 'Kék Camel',
-      about: 'Kék. A teve ettől se vidámabb.',
-      pack: { colour: '#2f74bd', flap: '#1f5390', ink: '#f6e2a4', label: 'CAMEL', emblem: 'camel' },
-      strands: ['#7a4419', '#6a3913'],
-      dark: '#4f2a0e',
-      length: 1,
-    },
+    { ...BLUE_CAMEL, about: 'Kék. A teve ettől se vidámabb.' },
     {
       id: 'golden-virginia',
       name: 'Golden Virginia',
@@ -254,6 +264,43 @@ export const KISRACZ_BAG: Bag = {
     },
   ],
   lighters: [{ name: 'ez volt a legolcsóbb', art: 'bic', colour: 'rgba(255, 158, 84, 0.62)', gas: 0.12 }],
+}
+
+/** One of the stickers of Karezs, which are real. They come off a stack like the sheets of a pad. */
+const karezsSticker = (id: string, name: string, about: string, picture: Picture, colours: Pick<Paper, 'sheet' | 'rolled' | 'shade' | 'seam'>): Paper => ({
+  id,
+  name,
+  about,
+  remarkable: 'karezsSticker',
+  art: 'pad',
+  packet: { colour: '#f4efe2', side: '#d8d0bd', name: null, ink: '#2b0f0a' },
+  glue: '#e8dcc0',
+  print: { colour: '#ffffff', sheet: [], rolled: [] },
+  picture,
+  ...colours,
+})
+
+export const PETER_UR_BAG: Bag = {
+  papers: [
+    { ...PRIMUS, about: 'Primus papír. Ez a szokásos.' },
+    karezsSticker(
+      'karezs-blue',
+      'Karezs matrica, kék',
+      'Karezs matrica. A kék.',
+      { file: karezsBlue, part: { left: 0, top: 0.02, width: 1, height: 0.462 }, front: 0.5 },
+      { sheet: '#4a72ae', rolled: '#4a72ae', shade: '#1d2f57', seam: '#22376a' },
+    ),
+    karezsSticker(
+      'karezs-pls',
+      'Karezs matrica, PLS',
+      'Karezs matrica. Ezen szöveg is van.',
+      { file: karezsPls, part: { left: 0, top: 0, width: 1, height: 1 }, front: 0.33 },
+      { sheet: '#2b2c40', rolled: '#2b2c40', shade: '#0c0c16', seam: '#6a6d8c' },
+    ),
+  ],
+  filters: [{ ...MASCOTTE, about: 'Mascotte filter. Slim.' }],
+  tobaccos: [{ ...BLUE_CAMEL, about: 'Kék Camel. Ezt szoktam.' }],
+  lighters: [{ name: 'sima', art: 'bic', colour: '#c3e03a' }],
 }
 
 export const remarkableItems = ({ paper, filter, tobacco }: Supplies): RemarkableItem[] =>

@@ -1,7 +1,8 @@
 import type { Lesson } from './rolling/lesson'
 import { type Portrait, portraitOf } from './portraits'
-import { type Bag, KAREZS_BAG, KISRACZ_BAG } from './supplies'
-import { type Comments, KAREZS_COMMENTS, KISRACZ_COMMENTS } from './verdict/comments'
+import type { Trick } from './trick'
+import { type Bag, KAREZS_BAG, KISRACZ_BAG, PETER_UR_BAG } from './supplies'
+import { type Comments, KAREZS_COMMENTS, KISRACZ_COMMENTS, PETER_UR_COMMENTS } from './verdict/comments'
 
 /** How a Character's hands and arms are drawn. */
 export interface HandLook {
@@ -23,6 +24,8 @@ export interface Character {
   hands: HandLook
   bag: Bag
   bagLook: { colour: string; pocket: string; stitches: string }
+  /** Their Party trick. Not everybody has one. */
+  trick?: Trick
   /**
    * What they say when their Bag opens and when no filter is wanted, while teaching each move, on how to smoke and drink (by touch or with keys and
    * mouse), and when the cigarette is gone.
@@ -151,5 +154,48 @@ export const KISRACZ: Character = {
   comments: KISRACZ_COMMENTS,
 }
 
+/** A real person, who agreed to this. All his lines, here and in his Bag and Verdicts, are plain placeholders until he gets a voice of his own. */
+export const PETER_UR: Character = {
+  id: 'peter-ur',
+  name: 'Péter Úr',
+  about: 'Kézzel sodor. Matricája is van.',
+  colours: ['#8d78ad', '#816ca1'],
+  portrait: portraitOf('peter-ur', { x: 60, y: 24, size: 280 }),
+  hands: {
+    skin: '#f4c4a4',
+    nail: '#ffe8d9',
+    stain: '#dea283',
+  },
+  bag: PETER_UR_BAG,
+  // Like his strap and the print on his T-shirt.
+  bagLook: { colour: '#26262c', pocket: '#4b4a55', stitches: '#d6e63c' },
+  trick: 'goggles',
+  lines: {
+    bag: 'Válassz papírt, filtert és dohányt.',
+    noFilter: 'Jó, akkor filter nélkül.',
+    paper: 'Húzz ki egy papírt lefelé.',
+    filter: 'Tedd a filtert a bal végére.',
+    tobacco: 'Szórd rá a dohányt.',
+    roll: 'Dörzsöld fel-le, aztán told fel.',
+    lick: 'Nyald végig a szélét.',
+    smokeByTouch: 'Bal oldalt cigi, jobb oldalt sör. Tartsd nyomva.',
+    smokeByKeys: 'F vagy bal gomb: cigi. J vagy jobb gomb: sör. Tartsd nyomva.',
+    over: 'Elfogyott. Jöhet a következő.',
+  },
+  outside: {
+    plasticCup: 'Kint műanyag pohárból iszunk.',
+    emptyHanded: 'Kijöttem, de nincs nálam cigi.',
+    cupEmpty: 'Üres a pohár. Sör bent van.',
+    over: 'Elfogyott. Bent sodrunk másikat.',
+    unfinished: 'Ezt majd kint szívom végig.',
+    smokeByTouch: 'Bal oldalt a cigi. Tartsd nyomva. A sör bent maradt.',
+    smokeByKeys: 'F vagy bal gomb: cigi. Tartsd nyomva. A sör bent maradt.',
+    noBeer: 'A sört nem lehet kihozni.',
+  },
+  rounds: ['Jöhet a második.', 'Itt a harmadik. Egészség.', 'Még egy sör. Egészség.', 'Megjött a következő. Egészség.'],
+  begging: ['Rágyújtanék.', 'Jó lenne már egy cigi.', 'Sodorjunk egyet.'],
+  comments: PETER_UR_COMMENTS,
+}
+
 /** Everyone the player can choose to be, in the order they are offered. */
-export const CHARACTERS: Record<string, Character> = Object.fromEntries([KAREZS, KISRACZ].map((character) => [character.id, character]))
+export const CHARACTERS: Record<string, Character> = Object.fromEntries([KAREZS, KISRACZ, PETER_UR].map((character) => [character.id, character]))
