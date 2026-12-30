@@ -160,7 +160,7 @@ export const PETER_UR: Character = {
   name: 'Péter Úr',
   about: 'Kézzel sodor. Matricája is van.',
   colours: ['#8d78ad', '#816ca1'],
-  portrait: portraitOf('peter-ur', { x: 60, y: 24, size: 280 }),
+  portrait: portraitOf('peter-ur', { x: 58, y: 34, size: 284 }),
   hands: {
     skin: '#f4c4a4',
     nail: '#ffe8d9',

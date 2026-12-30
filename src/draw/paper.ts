@@ -79,8 +79,8 @@ export function pictureOf(picture: Picture) {
   return image.complete && image.naturalWidth ? image : null
 }
 
-/** How many strips a picture is cut into on a flat sheet and all around a roll, to follow their shape. */
-const STRIPS = { flat: 40, around: 36 }
+/** How many strips a picture is cut into on a flat sheet, to follow its shape. */
+const STRIPS = 40
 
 /** A picture on a flat sheet, seen at a slant: each strip is as wide as the sheet is there. */
 function drawFlatPicture({ ctx }: Ink, picture: Picture, at: (across: number, down: number) => Point) {
@@ -88,11 +88,42 @@ function drawFlatPicture({ ctx }: Ink, picture: Picture, at: (across: number, do
   if (!image) return
   const { left, top, width, height } = picture.part
   const [wide, high] = [image.naturalWidth, image.naturalHeight]
-  for (let i = 0; i < STRIPS.flat; i++) {
-    const [from, to] = [at(0, i / STRIPS.flat), at(1, (i + 1) / STRIPS.flat)]
+  for (let i = 0; i < STRIPS; i++) {
+    const [from, to] = [at(0, i / STRIPS), at(1, (i + 1) / STRIPS)]
     // A little too high, so that nothing shows between two strips.
-    ctx.drawImage(image, left * wide, (top + (i / STRIPS.flat) * height) * high, width * wide, (height / STRIPS.flat) * high, from.x, from.y, to.x - from.x, to.y - from.y + 0.7)
+    ctx.drawImage(image, left * wide, (top + (i / STRIPS) * height) * high, width * wide, (height / STRIPS) * high, from.x, from.y, to.x - from.x, to.y - from.y + 0.7)
   }
+}
+
+/** A picture bent around a roll: how many ways the roll can be turned, and the size of one slice of it, in pixels. */
+const BENT = { turns: 48, wide: 8, high: 48 }
+const bent = new Map<string, { sheet: HTMLCanvasElement; done: Set<number> }>()
+
+/**
+ * The front of a roll with a picture around it, seen flat, once for each way it can be turned and all
+ * below each other. Bending it takes long, so each is drawn only when it is first needed, and kept.
+ */
+function bentPicture(picture: Picture, image: HTMLImageElement, turn: number) {
+  let known = bent.get(picture.file)
+  if (!known) {
+    const sheet = Object.assign(document.createElement('canvas'), { width: SLICES * BENT.wide, height: BENT.turns * BENT.high })
+    known = { sheet, done: new Set() }
+    bent.set(picture.file, known)
+  }
+  const { sheet, done } = known
+  if (done.has(turn)) return sheet
+  done.add(turn)
+  const ctx = sheet.getContext('2d')!
+  const { left, top, width, height } = picture.part
+  const [wide, high] = [image.naturalWidth, image.naturalHeight]
+  for (let row = 0; row < BENT.high; row++) {
+    const angle = Math.acos(1 - (2 * (row + 0.5)) / BENT.high)
+    const around = (((angle / (Math.PI * 2) - turn / BENT.turns) % 1) + 1) % 1
+    // Not beyond the last row of the part that is on the paper.
+    const from = Math.min((top + around * height) * high, (top + height) * high - 1)
+    ctx.drawImage(image, left * wide, from, width * wide, 1, 0, turn * BENT.high + row, sheet.width, 1)
+  }
+  return sheet
 }
 
 /**
@@ -101,27 +132,24 @@ function drawFlatPicture({ ctx }: Ink, picture: Picture, at: (across: number, do
  */
 export function drawRolledPicture({ ctx }: Ink, { picture }: Paper, slices: Slice[], turn?: (slice: number) => number) {
   const image = picture && pictureOf(picture)
-  if (!image) return
-  const { left, top, width, height } = picture.part
-  const [wide, high] = [(image.naturalWidth * width) / SLICES, (image.naturalHeight * height) / STRIPS.around]
-  const step = (Math.PI * 2) / STRIPS.around
-  let usual = 0
-  for (let i = 0; i < slices.length - 1; i++) {
-    const [slice, next] = [slices[i]!, slices[i + 1]!]
+  if (!image || slices.length < 2) return
+  /** Pieces as long as this many slices are enough to follow every bend. */
+  const run = 3
+  const [first, second] = [slices[0]!, slices[1]!]
+  const usual = Math.hypot(second.x - first.x, second.y - first.y)
+  for (let i = 0; i < slices.length - 1; i += run) {
+    const [slice, next] = [slices[i]!, slices[Math.min(i + run, slices.length - 1)]!]
     const long = Math.hypot(next.x - slice.x, next.y - slice.y)
-    // Where it burns, the last one is longer than a slice, and shows more of the picture.
-    const part = usual && i === slices.length - 2 ? Math.min(long / usual, SLICES - i) : 1
-    usual = long
-    const turned = turn ? turn(i) : Math.PI / 2 - picture.front * Math.PI * 2
+    // As much of the picture as it is long, because the last one ends where it burns.
+    const part = Math.min(long / usual, SLICES - i)
+    const radius = Math.max(slice.radius, next.radius)
+    const turned = turn ? turn(i) / (Math.PI * 2) : 0.25 - picture.front
+    const way = ((Math.round(turned * BENT.turns) % BENT.turns) + BENT.turns) % BENT.turns
+    const sheet = bentPicture(picture, image, way)
     ctx.save()
     ctx.translate(slice.x, slice.y)
-    ctx.rotate(slice.angle)
-    for (let strip = 0; strip < STRIPS.around; strip++) {
-      const angle = turned + strip * step
-      if (Math.sin(angle + step / 2) <= 0) continue
-      const [from, to] = [-Math.cos(angle) * slice.radius, -Math.cos(angle + step) * slice.radius]
-      ctx.drawImage(image, left * image.naturalWidth + i * wide, top * image.naturalHeight + strip * high, wide * part, high, 0, from, long + 0.7, to - from + 0.7)
-    }
+    ctx.rotate(Math.atan2(next.y - slice.y, next.x - slice.x))
+    ctx.drawImage(sheet, i * BENT.wide, way * BENT.high, part * BENT.wide, BENT.high, 0, -radius, long + 0.7, 2 * radius)
     ctx.restore()
   }
 }
