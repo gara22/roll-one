@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 -20 400 440">
 <title>Péter Úr, craving</title>
 <g stroke-linecap="round" stroke-linejoin="round">
+<g transform="rotate(-2 200 260)">
+<path d="M136 186 Q92 214 66 246 Q58 264 78 268 Q112 268 146 258Z" fill="#36343c" stroke="#2b0f0a" stroke-width="6"/>
+<path d="M80 250 Q92 236 106 226" fill="none" stroke="#65636e" stroke-width="4"/>
+</g>
 <path d="M158 276 L150 350 Q202 396 254 350 L246 276Z" fill="#cfab88" stroke="#2b0f0a" stroke-width="6"/>
 <circle cx="176" cy="338" r="3" fill="#8a4f38"/>
 <circle cx="230" cy="352" r="2.6" fill="#8a4f38"/>
@@ -29,9 +33,9 @@
 <path d="M115 200 q-10 12 4 26" fill="none" stroke="#c17c5a" stroke-width="4"/>
 <ellipse cx="279" cy="210" rx="19" ry="28" fill="#ead0b2" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M285 198 q10 12 -4 26" fill="none" stroke="#c17c5a" stroke-width="4"/>
-<path d="M127 120 L273 120 C279 180 279 226 271 258 C262 294 234 324 201 325 C168 324 140 295 130 260 C121 226 121 180 127 120Z" fill="#ead0b2" stroke="#2b0f0a" stroke-width="6"/>
+<path d="M127 120 Q200 96 273 120 C279 180 279 226 271 258 C262 294 234 324 201 325 C168 324 140 295 130 260 C121 226 121 180 127 120Z" fill="#ead0b2" stroke="#2b0f0a" stroke-width="6"/>
 <clipPath id="face">
-<path d="M127 120 L273 120 C279 180 279 226 271 258 C262 294 234 324 201 325 C168 324 140 295 130 260 C121 226 121 180 127 120Z"/></clipPath>
+<path d="M127 120 Q200 96 273 120 C279 180 279 226 271 258 C262 294 234 324 201 325 C168 324 140 295 130 260 C121 226 121 180 127 120Z"/></clipPath>
 <g clip-path="url(#face)">
 <path d="M118 116 H146 Q140 150 139 184 L132 200 L118 194Z" fill="#80654a" stroke="#2b0f0a" stroke-width="0"/>
 <path d="M282 116 H254 Q260 150 261 184 L268 200 L282 194Z" fill="#80654a" stroke="#2b0f0a" stroke-width="0"/>
@@ -40,10 +44,10 @@
 <ellipse cx="149" cy="246" rx="21" ry="13" fill="#ec8f78" opacity=".42"/>
 <ellipse cx="254" cy="244" rx="21" ry="13" fill="#ec8f78" opacity=".42"/>
 <circle cx="244" cy="262" r="1.8" fill="#b56a52"/>
-<path d="M110 110 H290 V172 Q200 150 110 172Z" fill="#a5623f" opacity=".3"/>
+<path d="M110 110 H290 V152 Q200 126 110 152Z" fill="#a5623f" opacity=".3"/>
 <path d="M150 235 q16 8 32 0 M221 235 q16 8 32 0" fill="none" stroke="#b98a68" stroke-width="3.5"/>
 </g>
-<path d="M127 120 L273 120 C279 180 279 226 271 258 C262 294 234 324 201 325 C168 324 140 295 130 260 C121 226 121 180 127 120Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
+<path d="M127 120 Q200 96 273 120 C279 180 279 226 271 258 C262 294 234 324 201 325 C168 324 140 295 130 260 C121 226 121 180 127 120Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
 <clipPath id="eye1">
 <path d="M144 214 Q161 185.65 190 216 Q169 232.4 144 214Z"/></clipPath>
 <g clip-path="url(#eye1)">
@@ -74,20 +78,20 @@
 <path d="M200 218 q3 12 1 24" fill="none" stroke="#fff" stroke-width="6" opacity=".35"/>
 <path d="M166 284 Q180 272 200 277 Q222 272 236 284 Q220 298 200 297 Q180 298 166 284Z" fill="#d6a596" stroke="#b57f6f" stroke-width="3"/>
 <path d="M163 285 q9 -9 18 0 t18 0 t18 0 t20 -1" fill="none" stroke="#2b0f0a" stroke-width="5"/>
-<g transform="translate(0 -20) translate(0 -2)">
-<path d="M116 146 C112 84 142 46 200 44 C258 46 288 84 284 146Z" fill="#45434c" stroke="#2b0f0a" stroke-width="6"/>
-<path d="M200 44 V120 M158 56 Q146 90 146 128 M242 56 Q254 90 254 128" fill="none" stroke="#302e36" stroke-width="3"/>
-<path d="M129 112 Q132 82 150 66" fill="none" stroke="#65636e" stroke-width="5"/>
-<path d="M116 132 Q200 112 284 132 L284 148 Q200 128 116 148Z" fill="#36343c" stroke="#2b0f0a" stroke-width="5"/>
-<path d="M110 152 C120 134 160 126 200 126 C240 126 280 134 290 152 C300 170 284 178 268 170 C246 160 154 160 132 170 C116 178 100 170 110 152Z" fill="#45434c" stroke="#2b0f0a" stroke-width="6"/>
-<path d="M130 154 Q160 141 200 140" fill="none" stroke="#65636e" stroke-width="4"/>
-<path d="M124 98 L112 116 M276 98 L288 116" fill="none" stroke="#2b0f0a" stroke-width="9"/>
-<path d="M190 88 Q200 81 210 88" fill="none" stroke="#2b0f0a" stroke-width="9"/>
-<rect x="128" y="74" width="64" height="44" rx="13" fill="#c9e23c" stroke="#2b0f0a" stroke-width="9"/>
-<rect x="208" y="74" width="64" height="44" rx="13" fill="#c9e23c" stroke="#2b0f0a" stroke-width="9"/>
-<path d="M134 105 Q160 92 186 102 V108 Q186 113 180 113 H140 Q134 113 134 108Z" fill="#6fbf6a" stroke="#2b0f0a" stroke-width="0"/>
-<path d="M214 105 Q240 92 266 102 V108 Q266 113 260 113 H220 Q214 113 214 108Z" fill="#6fbf6a" stroke="#2b0f0a" stroke-width="0"/>
-<path d="M141 94 l12 -11 M221 94 l12 -11" fill="none" stroke="#f8ffd0" stroke-width="5"/>
+<g transform="translate(0 -2)">
+<path d="M115 144 C108 72 140 20 200 18 C260 20 292 72 285 144 Q268 126 252 121 Q200 108 148 121 Q132 126 115 144Z" fill="#45434c" stroke="#2b0f0a" stroke-width="6"/>
+<path d="M200 18 V52 M160 28 Q140 58 134 108 M240 28 Q260 58 266 108" fill="none" stroke="#302e36" stroke-width="3"/>
+<path d="M126 98 Q130 64 150 42" fill="none" stroke="#65636e" stroke-width="5"/>
+<path d="M147 101 Q152 54 200 52 Q248 54 253 101 Q200 88 147 101Z" fill="#80654a" stroke="#2b0f0a" stroke-width="5"/>
+<path d="M160 94 Q164 70 182 62 M178 90 Q180 70 198 60 M196 88 Q202 70 216 62 M214 90 Q222 74 230 70 M232 94 Q238 84 238 78" fill="none" stroke="#b59a78" stroke-width="4"/>
+<path d="M170 92 Q168 78 176 66 M206 88 Q210 74 224 66 M242 96 Q244 90 243 86" fill="none" stroke="#5f4933" stroke-width="3"/>
+<path d="M147 100 Q200 87 253 100 L252 122 Q200 109 148 122Z" fill="#1f1e25" stroke="#2b0f0a" stroke-width="5"/>
+<path d="M212 90 l4 11 M224 91 l6 12 M202 88 l1 9" fill="none" stroke="#80654a" stroke-width="4"/>
+<g transform="translate(176 104) rotate(-7)">
+<rect x="-17" y="-13" width="34" height="26" rx="4" fill="#3b3a44" stroke="#2b0f0a" stroke-width="5"/>
+<path d="M-5 -6 V6 M5 -6 V6" fill="none" stroke="#7b7986" stroke-width="3.5"/>
+</g>
+<path d="M216 117 q5 12 14 18 M226 119 q8 10 18 13 M206 114 q1 10 6 16" fill="none" stroke="#80654a" stroke-width="3"/>
 </g>
 <path d="M92 170 q-9 15 0 19 q9 -4 0 -19Z" fill="#8fd0ee" stroke="#2b0f0a" stroke-width="4"/>
 <path d="M310 164 q-9 15 0 19 q9 -4 0 -19Z" fill="#8fd0ee" stroke="#2b0f0a" stroke-width="4"/>
