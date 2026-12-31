@@ -20,7 +20,7 @@ interface Piece {
   sharpness: number
 }
 
-const sources = import.meta.glob<string>('../portraits/*/{everyday,drunk}.svg', { query: '?raw', import: 'default' })
+const sources = import.meta.glob<string>('../portraits/*/{everyday,drunk}.svg', { eager: true, query: '?raw', import: 'default' })
 const dolls = new Map<string, Doll>()
 
 /**
@@ -32,7 +32,7 @@ export class Doll {
   private readonly pieces = new Map<string, Piece>()
 
   private constructor(folder: string) {
-    void this.load(folder)
+    this.load(folder)
   }
 
   /** The Doll of a Character, whose Portrait is in a folder named after their `id`. */
@@ -60,9 +60,10 @@ export class Doll {
     return small
   }
 
-  private async load(folder: string) {
+  private load(folder: string) {
     for (const mood of ['everyday', 'drunk'] as const) {
-      const source = await sources[`../portraits/${folder}/${mood}.svg`]!()
+      const source = sources[`../portraits/${folder}/${mood}.svg`]
+      if (!source) throw new Error(`${folder} has no picture called ${mood}`)
       const all = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement.querySelector('g')!
       all.querySelector('#busy')?.remove()
       const take = (id: string) => {
