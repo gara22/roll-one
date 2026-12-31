@@ -2,7 +2,7 @@ import type { Daze } from '../daze'
 import type { Point } from '../maths'
 import type { Files, Layer, Mirage, Scenery, Sight } from '../places/place'
 import type { Placement, View } from '../view'
-import { INK } from './ink'
+import { INK, Ink } from './ink'
 
 /**
  * Every picture of a Place shows this part of the world, in units. The middle of the table is at
@@ -22,6 +22,46 @@ const MOST_PIXELS = 16_000_000
 interface Piece {
   image: HTMLImageElement
   sheet: HTMLCanvasElement
+}
+
+/** A part of the screen, in CSS pixels. */
+export interface Area extends Point {
+  width: number
+  height: number
+}
+
+/** People who sit behind the table, or stand behind whatever is in front of the player Outside. */
+export interface Company {
+  /** Goes up whenever they look different. In between, a copy of how they looked is shown. */
+  version: number
+  /** Draws what the nearest picture may hide, and what goes on top of it. */
+  drawBehind(ink: Ink): void
+  drawInFront(ink: Ink): void
+  /** The parts of the screen that they fill. */
+  areas: Area[]
+}
+
+/** Makes one area out of those that overlap, and moves their edges to whole pixels within the screen. */
+function tidy(areas: Area[], { width, height }: View): Area[] {
+  const tidied: Area[] = []
+  for (const area of areas) {
+    let [left, top] = [Math.max(0, Math.floor(area.x)), Math.max(0, Math.floor(area.y))]
+    let [right, bottom] = [Math.min(width, Math.ceil(area.x + area.width)), Math.min(height, Math.ceil(area.y + area.height))]
+    if (right <= left || bottom <= top) continue
+    for (let i = tidied.length - 1; i >= 0; i--) {
+      const other = tidied[i]!
+      if (other.x >= right || other.x + other.width <= left || other.y >= bottom || other.y + other.height <= top) continue
+      right = Math.max(right, other.x + other.width)
+      bottom = Math.max(bottom, other.y + other.height)
+      left = Math.min(left, other.x)
+      top = Math.min(top, other.y)
+      tidied.splice(i, 1)
+      // It is larger now, so it may touch the ones that it did not touch before.
+      i = tidied.length
+    }
+    tidied.push({ x: left, y: top, width: right - left, height: bottom - top })
+  }
+  return tidied
 }
 
 /** The three large pictures of a Scenery. */
@@ -70,6 +110,11 @@ export class Backdrop {
   private ratio = 1
   /** The layers put together for the current view, which stands still most of the time. */
   private readonly still = document.createElement('canvas')
+  /** The nearest layer alone, to hide a part of whoever is behind it. */
+  private readonly stillNear = document.createElement('canvas')
+  /** The company with whatever hides a part of it, on a sheet for each area: small ones, because browsers copy all of a sheet that changes. */
+  private stillCompany: { area: Area; sheet: Ink }[] = []
+  private stillVersion = -1
   private stillView = ''
   private lastView = ''
 
@@ -111,8 +156,9 @@ export class Backdrop {
     return !next
   }
 
-  /** `figures` are what comes and goes in the pictures, from back to front. */
-  draw(ctx: CanvasRenderingContext2D, view: View, daze: Daze, figures: Sight[]) {
+  /** `figures` are what comes and goes in the pictures, from back to front. `company` moves all the time, behind the nearest one. */
+  draw(ink: Ink, view: View, daze: Daze, figures: Sight[], company: Company) {
+    const { ctx } = ink
     // All at once, so the Place does not appear in pieces.
     if (!this.isLoaded) {
       ctx.fillStyle = this.scenery?.colour ?? INK
@@ -130,17 +176,48 @@ export class Backdrop {
     const moving = looking !== this.lastView
     this.lastView = looking
     // While the view moves, keeping the result would only cost an extra copy.
-    if (moving) return this.compose(ctx, view, daze, seen)
+    if (moving) {
+      this.compose(ctx, view, daze, seen, () => company.drawBehind(ink))
+      return company.drawInFront(ink)
+    }
     if (looking !== this.stillView) {
-      const { still, ratio } = this
-      still.width = Math.round(view.width * ratio)
-      still.height = Math.round(view.height * ratio)
-      const sheet = still.getContext('2d')!
-      sheet.setTransform(ratio, 0, 0, ratio, 0, 0)
-      this.compose(sheet, view, daze, seen)
+      this.compose(this.empty(this.still, view), view, daze, seen)
+      this.composeLayers(this.empty(this.stillNear, view), view, daze, seen, ['near'])
+      this.stillVersion = -1
       this.stillView = looking
     }
     ctx.drawImage(this.still, 0, 0, view.width, view.height)
+    if (company.version !== this.stillVersion) this.drawCompany(ink, view, company)
+    for (const { area, sheet } of this.stillCompany) ctx.drawImage(sheet.ctx.canvas, area.x, area.y, area.width, area.height)
+  }
+
+  /** Draws the company on its own sheets. */
+  private drawCompany({ unit, time }: Ink, view: View, company: Company) {
+    const { ratio } = this
+    this.stillCompany = tidy(company.areas, view).map((area, i) => {
+      const sheet = this.stillCompany[i]?.sheet ?? new Ink(document.createElement('canvas').getContext('2d')!)
+      const { ctx } = sheet
+      const { x, y, width, height } = area
+      // This also clears it.
+      ctx.canvas.width = Math.round(width * ratio)
+      ctx.canvas.height = Math.round(height * ratio)
+      ctx.setTransform(ratio, 0, 0, ratio, -x * ratio, -y * ratio)
+      sheet.begin(unit, time)
+      company.drawBehind(sheet)
+      ctx.drawImage(this.stillNear, x * ratio, y * ratio, width * ratio, height * ratio, x, y, width, height)
+      company.drawInFront(sheet)
+      return { area, sheet }
+    })
+    this.stillVersion = company.version
+  }
+
+  /** Clears a canvas for the whole screen. */
+  private empty(canvas: HTMLCanvasElement, view: View) {
+    canvas.width = Math.round(view.width * this.ratio)
+    canvas.height = Math.round(view.height * this.ratio)
+    const sheet = canvas.getContext('2d')!
+    sheet.setTransform(this.ratio, 0, 0, this.ratio, 0, 0)
+    return sheet
   }
 
   /** Draws one figure on top of whatever has been drawn already. */
@@ -166,19 +243,24 @@ export class Backdrop {
     return x > -half && x < view.width + half
   }
 
-  private compose(ctx: CanvasRenderingContext2D, view: View, daze: Daze, figures: Sight[]) {
+  private compose(ctx: CanvasRenderingContext2D, view: View, daze: Daze, figures: Sight[], beforeNear?: () => void) {
     ctx.fillStyle = this.scenery?.colour ?? INK
     ctx.fillRect(0, 0, view.width, view.height)
+    this.composeLayers(ctx, view, daze, figures, LAYERS, beforeNear)
+  }
+
+  private composeLayers(ctx: CanvasRenderingContext2D, view: View, daze: Daze, figures: Sight[], layers: Layer[], beforeNear?: () => void) {
     const { mirages } = this.loaded!
     for (const layer of LAYERS) if (!this.sheets[layer].sharpness) this.fill(layer, view)
     const whole = (value: number) => Math.round(value * this.ratio) / this.ratio
-    const placed = LAYERS.map((layer) => {
+    const placed = layers.map((layer) => {
       const at = view.layer(DEPTHS[layer])
       const { left, top, sharpness } = this.sheets[layer]
       const zoom = at.scale / sharpness
       return { layer, at, zoom, sheet: this.sheets[layer], x: whole(at.x + left * at.scale), y: whole(at.y + top * at.scale) }
     })
     placed.forEach(({ layer, at, zoom, sheet, x, y }, i) => {
+      if (layer === 'near') beforeNear?.()
       // What lies under a picture in front of it need not be drawn.
       const end = Math.min(view.height, ...placed.slice(i + 1).map((front) => front.y + front.sheet.covers * front.zoom))
       // Only the part in sight, on whole pixels: a straight copy is much faster than a blended one.

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 -20 400 440">
 <title>Karezs, drunk</title>
 <g stroke-linecap="round" stroke-linejoin="round">
-<g transform="rotate(4 200 260)">
+<g id="back" transform="rotate(4 200 260)">
 <path d="M150 48 q-16 -26 -38 -14" fill="none" stroke="#7d5226" stroke-width="4"/>
 <path d="M196 32 q6 -26 26 -16" fill="none" stroke="#7d5226" stroke-width="4"/>
 <path d="M262 48 q24 -20 36 0" fill="none" stroke="#7d5226" stroke-width="4"/>
@@ -88,7 +88,7 @@
 <path d="M204 392 V440" fill="none" stroke="#2b0f0a" stroke-width="4"/>
 <path d="M140 344 Q206 424 264 344" fill="none" stroke="#2b0f0a" stroke-width="15"/>
 <path d="M140 344 Q206 424 264 344" fill="none" stroke="#c6f135" stroke-width="7"/>
-<g transform="rotate(4 200 260)">
+<g id="head" transform="rotate(4 200 260)">
 <ellipse cx="118" cy="206" rx="17" ry="24" fill="#f5ae8a" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M124 156 C118 82 282 80 280 156 C284 226 274 256 248 292 C226 320 182 320 158 294 C130 260 120 226 124 156Z" fill="#f5ae8a" stroke="#2b0f0a" stroke-width="6"/>
 <clipPath id="clip1">
@@ -144,8 +144,9 @@
 <path d="M208 178 Q202 206 190 220 Q194 234 208 232 Q222 234 224 222" fill="none" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M150 246 Q176 262 204 254 Q236 244 262 230 Q256 284 206 280 Q160 276 150 246Z" fill="#7c2a22" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M160 254 Q204 266 254 240" fill="none" stroke="#fffaf0" stroke-width="6"/>
+<g id="busy">
 <path d="M224 252 L222 286 L208 344" fill="none" stroke="#2b0f0a" stroke-width="24"/>
 <path d="M224 252 L222 286 L208 344" fill="none" stroke="#fffdf4" stroke-width="13"/>
 <path d="M224 252 L223 276" fill="none" stroke="#e0a53a" stroke-width="13"/>
 <path d="M209.5 338 L208 344" fill="none" stroke="#5b5350" stroke-width="13"/>
-<path d="M216 290 l12 3" fill="none" stroke="#2b0f0a" stroke-width="3"/></g></g></svg>
+<path d="M216 290 l12 3" fill="none" stroke="#2b0f0a" stroke-width="3"/></g></g></g></svg>

@@ -8,27 +8,23 @@ import { type Ink, INK } from './ink'
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
-/** Empty glasses in a row, rows behind each other, and how far apart both are, in table units. */
+/** Empty glasses in a row and how far apart they are, in table units. More of them would hide the Friends. */
 const ROW = { length: 6, apart: 49 }
-const ROWS = { count: 3, apart: 33 }
 const BACK = { x: 292, y: -32 }
-/** Where between the first glasses the next ones go, once every row is full. */
-const GAPS = [0, 0.5, 0.25, 0.75]
-/** More than this cannot be told apart. */
-const MOST = ROW.length * ROWS.count * GAPS.length
+/** They are drawn smaller than they would be there, for the same reason. */
+const SMALLER = 0.74
 const EMPTY = { level: 0, foam: 0, ash: 0 }
 
 /** Where on the table each empty glass stands: behind everything that Rolling needs. */
-function emptyPlace(i: number) {
-  const row = Math.floor(i / ROW.length) % ROWS.count
-  const gap = GAPS[Math.floor(i / (ROW.length * ROWS.count)) % GAPS.length]!
-  return { x: BACK.x - ((i % ROW.length) + gap) * ROW.apart - row * 13, y: BACK.y - row * ROWS.apart + gap * 10 }
-}
+const emptyPlace = (i: number) => ({ x: BACK.x - Math.min(i, ROW.length - 1) * ROW.apart, y: BACK.y })
 
 /** The empty glasses at the back of the table. */
 export function drawEmpties(ink: Ink, view: View, drinking: Drinking) {
-  const empties = Array.from({ length: Math.min(drinking.empties, MOST) }, (_, i) => emptyPlace(i)).sort((a, b) => a.y - b.y)
-  for (const { x, y } of empties) drawStandingGlass(ink, view.at(x, y), EMPTY)
+  for (let i = 0; i < Math.min(drinking.empties, ROW.length); i++) {
+    const { x, y } = emptyPlace(i)
+    const spot = view.at(x, y)
+    drawStandingGlass(ink, { ...spot, scale: spot.scale * SMALLER }, EMPTY)
+  }
 }
 
 /** The beer to drink from Outside, while nobody holds it. */
@@ -41,15 +37,16 @@ export function drawBeer(ink: Ink, view: View, drinking: Drinking, { beer, serve
   const { serving } = drinking
   if (serving !== null && serving < SERVED.cleared) {
     // The empty one goes to the others.
-    const there = emptyPlace(drinking.empties % MOST)
+    const there = emptyPlace(drinking.empties)
     const t = smooth(serving / SERVED.cleared)
-    drawStandingGlass(ink, view.at(mix(beer.x, there.x, t), mix(beer.y, there.y, t), Math.sin(t * Math.PI) * 30), EMPTY)
+    const spot = view.at(mix(beer.x, there.x, t), mix(beer.y, there.y, t), Math.sin(t * Math.PI) * 30)
+    drawStandingGlass(ink, { ...spot, scale: spot.scale * mix(1, SMALLER, t) }, EMPTY)
   } else if (serving !== null) drawService(ink, view, drinking, view.at(beer.x, beer.y), server, serving)
   else if (drinking.raised === 0) drawStandingGlass(ink, view.at(beer.x, beer.y), drinking)
 }
 
-/** An arm brings the full glass, puts it down and goes away again. */
-function drawService(ink: Ink, view: View, drinking: Drinking, spot: Spot, { from, sleeve, skin }: PlaceSettings['server'], serving: number) {
+/** An arm brings the full glass, puts it down and goes away again, with the empty one if it `takes` that. */
+export function drawService(ink: Ink, view: View, drinking: Pick<Drinking, 'level' | 'foam' | 'ash'>, spot: Spot, { from, sleeve, skin }: PlaceSettings['server'], serving: number, takes = false) {
   const { ctx } = ink
   const behind = view.layer(MIDDLE_DEPTH)
   const start: Spot = from
@@ -59,8 +56,9 @@ function drawService(ink: Ink, view: View, drinking: Drinking, spot: Spot, { fro
   const near = smooth(coming ? (serving - SERVED.cleared) / (SERVED.there - SERVED.cleared) : (1 - serving) / (1 - SERVED.there))
   const hand: Spot = { x: mix(start.x, spot.x, near), y: mix(start.y, spot.y, near), scale: mix(start.scale, spot.scale, near) }
   const u = hand.scale
-  const glass = coming ? hand : spot
-  if (!coming) drawStandingGlass(ink, glass, drinking)
+  const carries = coming || takes
+  if (!coming) drawStandingGlass(ink, spot, drinking)
+  else if (takes) drawStandingGlass(ink, spot, EMPTY)
 
   // The arm gets thinner towards where it comes from.
   const wrist = { x: hand.x + 62 * u, y: hand.y - 50 * u }
@@ -81,9 +79,9 @@ function drawService(ink: Ink, view: View, drinking: Drinking, spot: Spot, { fro
     )
   }
   ink.shape(() => ctx.ellipse(hand.x + 48 * u, hand.y - 48 * u, 21 * u, 30 * u, 0, 0, 7), skin, 3.5)
-  if (coming) drawStandingGlass(ink, glass, drinking)
+  if (carries) drawStandingGlass(ink, hand, coming ? drinking : EMPTY)
   // Fingers around the front of the glass, or let go of it.
-  const reach = coming ? 4 : 30 + 12 * clamp(1 - near, 0, 1)
+  const reach = carries ? 4 : 30 + 12 * clamp(1 - near, 0, 1)
   for (const y of [-68, -50, -32]) {
     const finger = [{ x: hand.x + 46 * u, y: hand.y + y * u }, { x: hand.x + reach * u, y: hand.y + (y + 2) * u }]
     ink.line(finger, 13 * u + 6.5 * ink.unit, INK)

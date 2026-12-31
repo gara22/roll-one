@@ -1,7 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 -20 400 440">
 <title>Karezs, everyday</title>
 <g stroke-linecap="round" stroke-linejoin="round">
-<g transform="rotate(4 200 260)">
+<g id="standing" display="none">
+<ellipse cx="200" cy="730" rx="150" ry="20" fill="#2b0f0a" opacity=".3"/>
+<path d="M148 580 L142 690 M252 580 L258 690" fill="none" stroke="#2b0f0a" stroke-width="92"/>
+<path d="M148 580 L142 690 M252 580 L258 690" fill="none" stroke="#5d7fa8" stroke-width="77"/>
+<ellipse cx="130" cy="710" rx="58" ry="24" fill="#3a2523" stroke="#2b0f0a" stroke-width="7"/>
+<ellipse cx="270" cy="710" rx="58" ry="24" fill="#3a2523" stroke="#2b0f0a" stroke-width="7"/>
+<path d="M74 396 L326 396 L318 596 L82 596Z" fill="#f7f0d2"/>
+<clipPath id="lower"><path d="M74 396 L326 396 L318 596 L82 596Z"/></clipPath>
+<g clip-path="url(#lower)">
+<g transform="translate(120 500) rotate(-8) scale(1.1)" fill="#3f8f5a">
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-135)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-95)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-55)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-15)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(25)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(65)"/>
+<path d="M-3 0 Q4 30 -6 58 L4 58 Q12 28 4 0Z"/></g>
+<g transform="translate(285 490) rotate(14) scale(1.1)" fill="#2f7a6d">
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-135)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-95)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-55)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-15)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(25)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(65)"/>
+<path d="M-3 0 Q4 30 -6 58 L4 58 Q12 28 4 0Z"/></g>
+<g transform="translate(205 520) rotate(30) scale(0.9)" fill="#7dba6a">
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-135)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-95)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-55)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(-15)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(25)"/>
+<path d="M0 0 Q14 -16 40 -8 Q20 2 0 0Z" transform="rotate(65)"/>
+<path d="M-3 0 Q4 30 -6 58 L4 58 Q12 28 4 0Z"/></g>
+<path d="M204 392 V596" fill="none" stroke="#2b0f0a" stroke-width="4"/>
+<circle cx="166" cy="462" r="9" fill="#e2683c"/>
+<circle cx="252" cy="566" r="9" fill="#e2683c"/>
+<circle cx="112" cy="580" r="7" fill="#e2683c"/>
+</g>
+<path d="M74 396 L326 396 L318 596 L82 596Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
+</g>
+<g id="back" transform="rotate(4 200 260)">
 <path d="M150 48 q-16 -26 -38 -14" fill="none" stroke="#7d5226" stroke-width="4"/>
 <path d="M196 32 q6 -26 26 -16" fill="none" stroke="#7d5226" stroke-width="4"/>
 <path d="M262 48 q24 -20 36 0" fill="none" stroke="#7d5226" stroke-width="4"/>
@@ -88,7 +128,7 @@
 <path d="M204 392 V440" fill="none" stroke="#2b0f0a" stroke-width="4"/>
 <path d="M140 344 Q206 424 264 344" fill="none" stroke="#2b0f0a" stroke-width="15"/>
 <path d="M140 344 Q206 424 264 344" fill="none" stroke="#c6f135" stroke-width="7"/>
-<g transform="rotate(4 200 260)">
+<g id="head" transform="rotate(4 200 260)">
 <ellipse cx="118" cy="206" rx="17" ry="24" fill="#f3bd92" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M124 156 C118 82 282 80 280 156 C284 226 274 256 248 292 C226 320 182 320 158 294 C130 260 120 226 124 156Z" fill="#f3bd92" stroke="#2b0f0a" stroke-width="6"/>
 <clipPath id="clip1">
@@ -147,8 +187,9 @@
 <path d="M152 240 Q162 276 206 274 Q242 272 258 240 Q206 258 152 240Z"/></clipPath>
 <g clip-path="url(#clip4)">
 <path d="M152 240 Q206 258 258 240 L256 250 Q206 268 152 250Z" fill="#fffaf0" stroke="#2b0f0a" stroke-width="4"/></g>
+<g id="busy">
 <path d="M224 252 L222 286 L208 344" fill="none" stroke="#2b0f0a" stroke-width="24"/>
 <path d="M224 252 L222 286 L208 344" fill="none" stroke="#fffdf4" stroke-width="13"/>
 <path d="M224 252 L223 276" fill="none" stroke="#e0a53a" stroke-width="13"/>
 <path d="M209.5 338 L208 344" fill="none" stroke="#5b5350" stroke-width="13"/>
-<path d="M216 290 l12 3" fill="none" stroke="#2b0f0a" stroke-width="3"/></g></g></svg>
+<path d="M216 290 l12 3" fill="none" stroke="#2b0f0a" stroke-width="3"/></g></g></g></svg>

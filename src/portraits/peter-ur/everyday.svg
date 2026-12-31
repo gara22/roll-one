@@ -1,7 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 -20 400 440">
 <title>Péter Úr, everyday</title>
 <g stroke-linecap="round" stroke-linejoin="round">
-<g transform="rotate(-2 200 260)">
+<g id="standing" display="none">
+<ellipse cx="200" cy="730" rx="150" ry="20" fill="#2b0f0a" opacity=".3"/>
+<path d="M148 580 L142 690 M252 580 L258 690" fill="none" stroke="#2b0f0a" stroke-width="92"/>
+<path d="M148 580 L142 690 M252 580 L258 690" fill="none" stroke="#39426e" stroke-width="77"/>
+<ellipse cx="130" cy="710" rx="58" ry="24" fill="#3a2523" stroke="#2b0f0a" stroke-width="7"/>
+<ellipse cx="270" cy="710" rx="58" ry="24" fill="#3a2523" stroke="#2b0f0a" stroke-width="7"/>
+<path d="M74 396 L326 396 L318 596 L82 596Z" fill="#24242b"/>
+<clipPath id="lower"><path d="M74 396 L326 396 L318 596 L82 596Z"/></clipPath>
+<g clip-path="url(#lower)">
+<path d="M228 440 L242 404 L252 432 L262 398 L272 436 M286 440 L292 402 L312 408 L292 420 L316 440" fill="none" stroke="#e8e04a" stroke-width="7"/>
+<path d="M92 322 L380 573" fill="none" stroke="#2b0f0a" stroke-width="46"/>
+<path d="M92 322 L380 573" fill="none" stroke="#3d3d47" stroke-width="35"/>
+<path d="M80 336 L368 587 M104 308 L392 559" fill="none" stroke="#5a5a66" stroke-width="2.5"/>
+</g>
+<path d="M74 396 L326 396 L318 596 L82 596Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
+</g>
+<g id="back" transform="rotate(-2 200 260)">
 <path d="M136 186 Q92 214 66 246 Q58 264 78 268 Q112 268 146 258Z" fill="#36343c" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M80 250 Q92 236 106 226" fill="none" stroke="#65636e" stroke-width="4"/>
 </g>
@@ -28,7 +44,7 @@
 </g></g>
 <path d="M18 440 C20 374 66 350 136 334 Q202 414 266 334 C334 350 380 374 384 440Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M136 334 Q202 414 266 334 L255 331 Q202 396 147 331Z" fill="#34343e" stroke="#2b0f0a" stroke-width="5"/>
-<g transform="rotate(-2 200 260)">
+<g id="head" transform="rotate(-2 200 260)">
 <ellipse cx="121" cy="212" rx="19" ry="28" fill="#f4c4a4" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M115 200 q-10 12 4 26" fill="none" stroke="#c17c5a" stroke-width="4"/>
 <ellipse cx="279" cy="210" rx="19" ry="28" fill="#f4c4a4" stroke="#2b0f0a" stroke-width="6"/>

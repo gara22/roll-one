@@ -192,10 +192,14 @@ body {
   animation: stamp 0.16s ease-in;
 }
 
-/* There is no big word during a Verdict, so its place can be used. */
+/* On the table, so that the faces of the Friends stay in sight. */
 #stamp:not([hidden]) {
-  position: absolute;
-  top: calc(100% - 64px);
+  position: fixed;
+  top: var(--top);
+  left: 0;
+  right: 0;
+  width: fit-content;
+  margin: 0 auto;
 }
 
 #stamp small,
@@ -333,6 +337,41 @@ button.nudge {
 }
 
 #other.offscreen::after {
+  left: auto;
+  right: -11px;
+  border-width: 3.5px 3.5px 0 0;
+}
+
+/* A Friend. Moved to their head in code, which also says where the tail is. */
+#friend {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(232px, calc(100% - 156px));
+  padding: 5px 13px 8px;
+  font-size: 16px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+#friend[data-tail='down']::after {
+  left: var(--tail);
+}
+
+#friend[data-tail='left']::after,
+#friend[data-tail='right']::after {
+  top: calc(50% - 9px);
+  bottom: auto;
+  transform: rotate(45deg);
+}
+
+#friend[data-tail='left']::after {
+  left: -11px;
+  border-width: 0 0 3.5px 3.5px;
+}
+
+#friend[data-tail='right']::after {
   left: auto;
   right: -11px;
   border-width: 3.5px 3.5px 0 0;

@@ -1,11 +1,15 @@
 import type { Character } from './character'
 import { drawLung } from './draw/lung'
+import type { Head } from './draw/friends'
 import { Ink } from './draw/ink'
 import { clamp, type Point } from './maths'
 import { type Face, RoundPortrait } from './portraits'
 import { TEXTS } from './texts'
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+
+/** The part of the screen on each side that the Portrait and the lung take, and how far down they reach, in pixels. */
+const CORNER = { width: 78, height: 84 }
 
 /** The words and buttons on top of the picture. */
 export class Overlay {
@@ -29,6 +33,9 @@ export class Overlay {
   private readonly other = find('other')
   private readonly otherName = find('otherName')
   private readonly otherSpeech = find('otherSpeech')
+  private readonly friend = find('friend')
+  private readonly friendName = find('friendName')
+  private readonly friendSpeech = find('friendSpeech')
   private readonly more = find<HTMLButtonElement>('more')
   private readonly lung = find<HTMLCanvasElement>('lung')
   private readonly lungInk = new Ink(this.lung.getContext('2d')!)
@@ -60,7 +67,7 @@ export class Overlay {
   speakAs(character: Character | null) {
     find('top').hidden = find('bottom').hidden = this.lung.hidden = character === null
     if (!character) {
-      this.more.hidden = this.other.hidden = true
+      this.more.hidden = this.other.hidden = this.friend.hidden = true
       return
     }
     this.speaker.textContent = character.name
@@ -72,12 +79,9 @@ export class Overlay {
     this.portrait.look(face)
   }
 
-  /**
-   * Shows what the Character says, or no bubble at all when null. A `hushed` bubble is invisible but
-   * takes its room already, so that nothing below it moves when it appears.
-   */
-  say(text: string | null, hushed = false) {
-    this.bubble.classList.toggle('silent', text === null || hushed)
+  /** Shows what the Character says, or no bubble at all when null. */
+  say(text: string | null) {
+    this.bubble.classList.toggle('silent', text === null)
     if (text !== null && this.speech.textContent !== text) this.speech.textContent = text
   }
 
@@ -99,9 +103,34 @@ export class Overlay {
       // Below the offer of another beer when that is in the way, and above the other buttons.
       const beer = this.more.getBoundingClientRect()
       if (!this.more.hidden && beer.right > x && beer.bottom + 8 > y && beer.top < y + height) y = beer.bottom + 8
+      const stamp = this.stamp.getBoundingClientRect()
+      if (!this.stamp.hidden && stamp.right > x && stamp.bottom + 4 > y && stamp.top < y + height) y = stamp.bottom + 4
       y = Math.min(y, find('bottom').getBoundingClientRect().top - height - 8)
     }
     other.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+  }
+
+  /** Shows what a Friend says, by their `head`, or nothing when null. */
+  sayFriend(says: { name: string; line: string; head: Head } | null) {
+    const { friend } = this
+    friend.hidden = says === null
+    if (!says) return
+    const { name, line, head } = says
+    if (this.friendName.textContent !== name) this.friendName.textContent = name
+    if (this.friendSpeech.textContent !== line) this.friendSpeech.textContent = line
+    const { innerWidth: screen } = window
+    const { offsetWidth: width, offsetHeight: height } = friend
+    const above = head.top - height - 14
+    // Above the head, also between the two corners, or beside it, towards the middle, where there is no room for that.
+    const isAbove = above >= CORNER.height || (screen < window.innerHeight && above >= 12)
+    const isRight = head.mouth.x > screen / 2
+    const margin = isAbove && above < CORNER.height ? CORNER.width : 8
+    const beside = isRight ? head.mouth.x - head.half - 14 - width : head.mouth.x + head.half + 14
+    const x = clamp(isAbove ? head.mouth.x - width / 2 : beside, margin, screen - width - margin)
+    const y = isAbove ? above : Math.max(CORNER.height, head.mouth.y - height / 2 - 40)
+    friend.dataset.tail = isAbove ? 'down' : isRight ? 'right' : 'left'
+    friend.style.setProperty('--tail', `${Math.round(clamp(head.mouth.x - x - 10, 16, width - 36))}px`)
+    friend.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
   }
 
   /** Shows a big word, or hides it when null. */
@@ -110,8 +139,12 @@ export class Overlay {
     this.word.classList.toggle('shown', word !== null)
   }
 
-  /** Stamps the title of a Verdict, or takes it away when null. `hushed` hides it for a while. */
-  stampTitle(title: string | null, hushed: boolean) {
+  /**
+   * Stamps the title of a Verdict, or takes it away when null. `hushed` hides it for a while. `top` is
+   * where it goes on a phone held upright, in pixels.
+   */
+  stampTitle(title: string | null, hushed: boolean, top: number) {
+    this.stamp.style.setProperty('--top', `${Math.round(top)}px`)
     if (title !== null && this.title.textContent !== title) this.title.textContent = title
     this.stamp.hidden = title === null
     this.stamp.classList.toggle('silent', hushed)

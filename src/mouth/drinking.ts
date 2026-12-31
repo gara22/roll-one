@@ -10,7 +10,7 @@ const GAS_SPEED = 0.24
 /** Gas that gives a hiccup when the glass goes down. */
 const HICCUP = 0.45
 /** Seconds until a new beer has been brought. */
-const SERVICE = 2.1
+export const SERVICE = 2.1
 /** When in that time, from 0 to 1, the empty glass is out of the way and the full one stands on the table. */
 export const SERVED = { cleared: 0.3, there: 0.72 }
 

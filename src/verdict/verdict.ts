@@ -9,6 +9,8 @@ export interface Verdict {
   title: string
   /** Whether it is one of the worst titles. */
   terrible: boolean
+  /** Whether there is hardly anything wrong with it. */
+  good: boolean
   comment: string
   /** The name of the Character who said it. */
   character: string
@@ -116,5 +118,5 @@ export function giveVerdict(cigarette: Cigarette, character: Character, supplies
   const aboutItems = remarkableItems(used).flatMap((item) => (comments.items[item] ? [comments.items[item]] : []))
   const aboutItem = random() < ABOUT_ITEM ? aboutItems[Math.floor(random() * aboutItems.length)] : undefined
   const [sober, drunk] = aboutItem ?? comments.titles[title]
-  return { title: TITLES[title], terrible: TERRIBLE.has(title), comment: slur(step < SLOPPY ? sober : drunk, step), character: name }
+  return { title: TITLES[title], terrible: TERRIBLE.has(title), good: title === 'perfect' || title === 'passable', comment: slur(step < SLOPPY ? sober : drunk, step), character: name }
 }

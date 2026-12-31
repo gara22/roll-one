@@ -1,3 +1,4 @@
+import type { Point } from './maths'
 import type { Lesson } from './rolling/lesson'
 import { type Portrait, portraitOf } from './portraits'
 import type { Trick } from './trick'
@@ -10,6 +11,31 @@ export interface HandLook {
   nail: string
   /** Colour of the smoking fingers' tips. */
   stain: string
+}
+
+/** What somebody says as a Friend. Any number of lines will do. They also go through `slur.ts`. */
+export type Smalltalk = Record<
+  /** Whenever nobody has said anything for a while. */
+  | 'general'
+  /** About the player's cigarette: one of the worst, and one with hardly anything wrong. */
+  | 'terrible'
+  | 'good'
+  /** When the player's Tekerő jams, when the player is told not to light up, and when the player's Craving is full. */
+  | 'jam'
+  | 'toldOff'
+  | 'desperate',
+  string[]
+>
+
+/** What somebody is like as a Friend, when the player is somebody else. The rest comes from their Portrait. */
+export interface AsFriend {
+  /** The colour of their sleeves. */
+  sleeve: string
+  /** The middle of their mouth, in the units of their Portrait. */
+  mouth: Point
+  /** How fast they drink. 1 is the usual. */
+  pace: number
+  says: Smalltalk
 }
 
 export interface Character {
@@ -47,6 +73,7 @@ export interface Character {
   begging: string[]
   /** What they say about the finished cigarette. */
   comments: Comments
+  asFriend: AsFriend
 }
 
 /** A real person, who agreed to this. For now they borrow whatever they can: these lines are not how they really talk. */
@@ -99,6 +126,49 @@ export const KAREZS: Character = {
     'Szagold meg az ujjam. Van rajta még egy kicsi.',
   ],
   comments: KAREZS_COMMENTS,
+  asFriend: {
+    sleeve: '#f7f0d2',
+    mouth: { x: 204, y: 256 },
+    pace: 0.8,
+    // Placeholders: these lines are not how they really talk.
+    says: {
+      general: [
+        'Ezt még megiszod?',
+        'Otthon felejtettem a pénztárcám. Megint.',
+        'Nálatok is ilyen drága a semmi?',
+        'Jó itt. Főleg, hogy te fizetsz.',
+        'Van nálad töltő? És telefon?',
+        'Holnap megadom. Tudod, melyik holnap.',
+        'Hoztam öngyújtót. Azt hiszem, a tiéd.',
+        'Ha nem kéred a maradékot, szólj.',
+      ],
+      terrible: [
+        'Ezt én is elszívnám. De csak én.',
+        'Ha nem kell, ne dobd el.',
+        'Csúnya, de ingyen van.',
+      ],
+      good: [
+        'Szép lett. Kettőt is sodorhattál volna.',
+        'Ebből kérek egy slukkot. Vagy hármat.',
+        'Ilyet szoktam kérni.',
+      ],
+      jam: [
+        'A dohányt ne dobd ki!',
+        'Kölcsönadhatom az ujjam.',
+        'Ezért nem veszek semmit.',
+      ],
+      toldOff: [
+        'Én szóltam volna. Utána.',
+        'Gyere, kint úgyis kérek egyet.',
+        'Pedig már majdnem adtál.',
+      ],
+      desperate: [
+        'Na, most már érted, milyen nekem.',
+        'Kérjünk valakitől. Én tudom, hogy kell.',
+        'Ne nézz rám, nálam sincs.',
+      ],
+    },
+  },
 }
 
 /** A real person, who agreed to this. For now they are hard to impress: these lines are not how they really talk. */
@@ -152,6 +222,49 @@ export const KISRACZ: Character = {
     'Sose kértem senkitől. Most se kérek. Csak nézlek.',
   ],
   comments: KISRACZ_COMMENTS,
+  asFriend: {
+    sleeve: '#2f313c',
+    mouth: { x: 202, y: 268 },
+    pace: 1,
+    // Placeholders: these lines are not how they really talk.
+    says: {
+      general: [
+        'Na, egészség.',
+        'Én holnap korán kelek. Még egyet?',
+        'Nem szóltam semmit.',
+        'Ez a hely se lesz már jobb.',
+        'Itt ülök. Ennél többet ne várj.',
+        'Jó a csend. Volt.',
+        'Láttam ennél hosszabb estét is.',
+        'Nem vagyok fáradt. Ilyen az arcom.',
+      ],
+      terrible: [
+        'Ezt te sodortad? Szándékosan?',
+        'Nem mondok semmit. Ez is vélemény.',
+        'Tedd el, mielőtt valaki meglátja.',
+      ],
+      good: [
+        'Nem rossz. Tőlem ez sok.',
+        'Ez egyben van. Meglepő.',
+        'Na. Lehet ezt, ha akarod.',
+      ],
+      jam: [
+        'A kezed legalább nem akad be.',
+        'Gép. Mondtam volna, de nem kérdeztél.',
+        'Hallottam. Mindenki hallotta.',
+      ],
+      toldOff: [
+        'Ki van írva. Nagy betűkkel.',
+        'Kint is hideg a sör. Ja, nem.',
+        'Nem szóltam. Kíváncsi voltam.',
+      ],
+      desperate: [
+        'Remeg a szemed.',
+        'Sodorj már egyet. Rossz nézni.',
+        'Lélegezz. Vagy ne. Te tudod.',
+      ],
+    },
+  },
 }
 
 /** A real person, who agreed to this. All his lines, here and in his Bag and Verdicts, are plain placeholders until he gets a voice of his own. */
@@ -195,6 +308,49 @@ export const PETER_UR: Character = {
   rounds: ['Jöhet a második.', 'Itt a harmadik. Egészség.', 'Még egy sör. Egészség.', 'Megjött a következő. Egészség.'],
   begging: ['Rágyújtanék.', 'Jó lenne már egy cigi.', 'Sodorjunk egyet.'],
   comments: PETER_UR_COMMENTS,
+  asFriend: {
+    sleeve: '#24242b',
+    mouth: { x: 201, y: 284 },
+    pace: 1.2,
+    // Placeholders: these lines are not how they really talk.
+    says: {
+      general: [
+        'Egészség!',
+        'Jó itt.',
+        'Na, ki kéri a következőt?',
+        'Szép este van.',
+        'Mindjárt iszom még egyet.',
+        'Hogy ízlik a sör?',
+        'Ráérünk.',
+        'Maradjunk még.',
+      ],
+      terrible: [
+        'Hát ez nem sikerült.',
+        'Majd a következő.',
+        'Láttam már rosszabbat is. Egyszer.',
+      ],
+      good: [
+        'Ez szép lett.',
+        'Ügyes.',
+        'Ezt így kell.',
+      ],
+      jam: [
+        'Beakadt.',
+        'Kézzel nem akad be.',
+        'Próbáld újra.',
+      ],
+      toldOff: [
+        'Menjünk ki.',
+        'Itt bent nem lehet.',
+        'Kint majd rágyújtunk.',
+      ],
+      desperate: [
+        'Sodorj egyet gyorsan.',
+        'Rágyújthatnál.',
+        'Rád fér egy cigi.',
+      ],
+    },
+  },
 }
 
 /** Everyone the player can choose to be, in the order they are offered. */

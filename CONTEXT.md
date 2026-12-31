@@ -16,8 +16,12 @@ _Avoid_: Smoking area, exit
 The person the player chooses to be, after choosing a Place. Each has their own look, voice and Bag, perhaps a Party trick, and can go to any Place.
 _Avoid_: Avatar, player, skin
 
+**Friend**:
+A Character the player did not choose, who has come along to the same Place. Who comes is up to chance, and they stay for the whole evening. They drink, smoke and talk by themselves, but have no Craving and do no Rolling.
+_Avoid_: NPC, companion, guest
+
 **Portrait**:
-The cartoon face of a Character, shown when choosing one and beside what they say. Their face there goes with how they are doing. In the scene itself only their hands and arms are seen.
+The cartoon face of a Character, shown when choosing one and beside what they say. Their face there goes with how they are doing. Of the player's own Character only the hands and arms are seen in the scene itself, but a Friend is there with the face of their Portrait.
 _Avoid_: Avatar, photo, icon
 
 **Bag**:

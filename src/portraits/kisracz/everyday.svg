@@ -1,6 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 -20 400 440">
 <title>Kisrácz, everyday</title>
 <g stroke-linecap="round" stroke-linejoin="round">
+<g id="standing" display="none">
+<ellipse cx="200" cy="730" rx="150" ry="20" fill="#2b0f0a" opacity=".3"/>
+<path d="M148 580 L142 690 M252 580 L258 690" fill="none" stroke="#2b0f0a" stroke-width="92"/>
+<path d="M148 580 L142 690 M252 580 L258 690" fill="none" stroke="#4a4038" stroke-width="77"/>
+<ellipse cx="130" cy="710" rx="58" ry="24" fill="#3a2523" stroke="#2b0f0a" stroke-width="7"/>
+<ellipse cx="270" cy="710" rx="58" ry="24" fill="#3a2523" stroke="#2b0f0a" stroke-width="7"/>
+<path d="M74 396 L326 396 L318 596 L82 596Z" fill="#2f313c"/>
+<clipPath id="lower"><path d="M74 396 L326 396 L318 596 L82 596Z"/></clipPath>
+<g clip-path="url(#lower)">
+<path d="M84 330 L390 525" fill="none" stroke="#2b0f0a" stroke-width="66"/>
+<path d="M84 330 L390 525" fill="none" stroke="#7a4427" stroke-width="54"/>
+<path d="M66 354 L372 549 M100 306 L406 501" fill="none" stroke="#c08a55" stroke-width="3" stroke-dasharray="9 9"/>
+</g>
+<path d="M74 396 L326 396 L318 596 L82 596Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
+</g>
 <path d="M160 276 L154 352 Q204 384 250 350 L244 276Z" fill="#dca37e" stroke="#2b0f0a" stroke-width="6"/>
 <circle cx="190" cy="334" r="3.6" fill="#6b3a26"/>
 <circle cx="216" cy="346" r="3.6" fill="#6b3a26"/>
@@ -17,7 +32,7 @@
 <circle cx="0" cy="16" r="5" fill="#e0b070"/></g></g>
 <path d="M18 440 C20 374 66 350 142 336 Q204 402 260 336 C334 350 380 374 384 440Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M142 336 Q204 402 260 336 L250 332 Q204 384 152 332Z" fill="#23242c" stroke="#2b0f0a" stroke-width="5"/>
-<g transform="rotate(-3 200 260)">
+<g id="head" transform="rotate(-3 200 260)">
 <ellipse cx="118" cy="214" rx="19" ry="28" fill="#f2c19c" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M112 202 q-10 12 4 26" fill="none" stroke="#b9744c" stroke-width="4"/>
 <ellipse cx="282" cy="212" rx="20" ry="29" fill="#f2c19c" stroke="#2b0f0a" stroke-width="6"/>

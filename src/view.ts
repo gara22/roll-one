@@ -19,6 +19,11 @@ const TIP = 0.95
 const WIDEST = 2600
 const HIGHEST = 970
 export const MOST_SWAY = 40
+/** Pixels that a phone held upright should have above the table, and how far down the table may move for that. */
+const ABOVE_TABLE = 252
+const LOWEST = 0.62
+/** The far edge of the table, in the units of the pictures. */
+export const HOME_EDGE = -194
 
 /** How a flat picture lies on the screen: where its middle goes and how many pixels a unit takes. */
 export interface Placement extends Point {
@@ -84,9 +89,21 @@ export class View {
     return Math.min(this.width / 390, this.height / 720)
   }
 
+  /** How far the table has dropped because the head is tipped back, in pixels. */
+  get tipped() {
+    return this.tip * TIP * this.height
+  }
+
+  get isWide() {
+    return this.width > this.height
+  }
+
   get centre(): Point {
     // A wide screen has less height, so the table moves down to leave the Place in sight.
-    return { x: this.width / 2, y: this.height * (this.width > this.height ? 0.6 : 0.54) }
+    if (this.isWide) return { x: this.width / 2, y: this.height * 0.6 }
+    // On a short phone it does so to leave room for the Friends below the player's bubble.
+    const roomy = Math.min(this.height * LOWEST, ABOVE_TABLE - HOME_EDGE * this.base)
+    return { x: this.width / 2, y: Math.max(this.height * 0.54, roomy) }
   }
 
   /**
@@ -99,7 +116,7 @@ export class View {
     const sway = depth === 1 ? this.sway : this.swayBehind
     return {
       x: this.centre.x - (HOME.x + (eye.x - HOME.x + sway) * depth - this.jolt.x) * scale,
-      y: this.centre.y - (HOME.y + (eye.y - HOME.y) * depth - this.jolt.y) * scale + this.tip * TIP * depth * this.height,
+      y: this.centre.y - (HOME.y + (eye.y - HOME.y) * depth - this.jolt.y) * scale + this.tipped * depth,
       scale,
     }
   }

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 -20 400 440">
 <title>Péter Úr, drunk</title>
 <g stroke-linecap="round" stroke-linejoin="round">
-<g transform="rotate(3 200 260)">
+<g id="back" transform="rotate(3 200 260)">
 <path d="M136 186 Q92 214 66 246 Q58 264 78 268 Q112 268 146 258Z" fill="#36343c" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M80 250 Q92 236 106 226" fill="none" stroke="#65636e" stroke-width="4"/>
 </g>
@@ -28,7 +28,7 @@
 </g></g>
 <path d="M18 440 C20 374 66 350 136 334 Q202 414 266 334 C334 350 380 374 384 440Z" fill="none" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M136 334 Q202 414 266 334 L255 331 Q202 396 147 331Z" fill="#34343e" stroke="#2b0f0a" stroke-width="5"/>
-<g transform="rotate(3 200 260)">
+<g id="head" transform="rotate(3 200 260)">
 <ellipse cx="121" cy="212" rx="19" ry="28" fill="#f7b090" stroke="#2b0f0a" stroke-width="6"/>
 <path d="M115 200 q-10 12 4 26" fill="none" stroke="#c17c5a" stroke-width="4"/>
 <ellipse cx="279" cy="210" rx="19" ry="28" fill="#f7b090" stroke="#2b0f0a" stroke-width="6"/>
@@ -96,6 +96,7 @@
 </g>
 <path d="M216 117 q5 12 14 18 M226 119 q8 10 18 13 M206 114 q1 10 6 16" fill="none" stroke="#51473f" stroke-width="3"/>
 </g>
+<g id="busy">
 <g transform="translate(200 0) scale(-1 1)">
 <path d="M166 176 L148 330" fill="none" stroke="#2b0f0a" stroke-width="48"/>
 <path d="M166 176 L148 330" fill="none" stroke="#f7b090" stroke-width="38"/>
@@ -140,4 +141,4 @@
 <path d="M2 212 h10" fill="none" stroke="#2b0f0a" stroke-width="4"/>
 <path d="M26 184 l-2 7 M50 184 l2 7" fill="none" stroke="#dd8f6e" stroke-width="3"/>
 </g>
-</g></g></svg>
+</g></g></g></svg>

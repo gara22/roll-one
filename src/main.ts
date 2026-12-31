@@ -6,6 +6,7 @@ import { Leavings } from './ashtray'
 import { BagScreen } from './bag'
 import { Camera } from './camera'
 import { type Character, CHARACTERS } from './character'
+import { Chatter } from './chatter'
 import { Choice } from './choice'
 import { SLICES } from './cigarette'
 import { Daze } from './daze'
@@ -14,6 +15,7 @@ import { Backdrop, spotOn } from './draw/backdrop'
 import { drawBeer, drawBeerOutside, drawEmpties } from './draw/beers'
 import { drawDoor } from './draw/door'
 import { Effects } from './draw/effects'
+import { FriendScene } from './draw/friends'
 import { drawGoggles } from './draw/goggles'
 import { drawHaze } from './draw/haze'
 import { drawHeadlights } from './draw/headlights'
@@ -23,6 +25,7 @@ import { MachineScene } from './draw/machineScene'
 import { MouthScene } from './draw/mouthScene'
 import { drawAshtray, drawHeaps } from './draw/props'
 import { RollingScene } from './draw/rollingScene'
+import { invite } from './friends'
 import { type Hold, Holds } from './holds'
 import { between, clamp, type Point } from './maths'
 import { Mouth, type MouthEvent } from './mouth/mouth'
@@ -42,7 +45,7 @@ import type { Supplies } from './supplies'
 import { MOVE_WORDS, TURN_WORD } from './texts'
 import { PartyTrick } from './trick'
 import { giveVerdict, type Verdict } from './verdict/verdict'
-import { MOST_SWAY, View } from './view'
+import { HOME_EDGE, MOST_SWAY, View } from './view'
 
 /** How far above a thumb held things appear. A mouse pointer hides nothing, so it needs none. */
 const TOUCH_LIFT = 38
@@ -68,6 +71,10 @@ const SURPRISE_LINE = 4
 const LEAVING = 1.7
 /** How often something has changed there. The first time it always has. */
 const SURPRISING = 0.5
+/** Pixels between the far edge of the table and the stamp on a phone. */
+const STAMP_BELOW = 14
+/** Seconds that a line of the Character which stays up has to itself, before a Friend may take its place for a moment. */
+const STANDING = 5
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!
 const ink = new Ink(canvas.getContext('2d')!)
@@ -89,6 +96,11 @@ const camera = new Camera()
 function sitDown(place: Place, character: Character) {
   const mouthScene = new MouthScene(ink, view, character)
   const effects = new Effects(ink, view, mouthScene)
+  const friends = invite(character, (friend) => {
+    const head = friendScene.headOf(friend)
+    if (head && phase() !== 'passing') effects.puffFrom(head.mouth)
+  })
+  const friendScene = new FriendScene(view, friends)
   const trick = new PartyTrick(character.trick ?? null)
   const mouth: Mouth = new Mouth((event) => {
     sound.playNoise(event)
@@ -106,6 +118,10 @@ function sitDown(place: Place, character: Character) {
     effects,
     mouth,
     trick,
+    /** Who came along, how they are drawn, and what they say. */
+    friends,
+    friendScene,
+    chatter: new Chatter(friends),
     leavings: new Leavings(),
     daze: new Daze(lean),
     /** What goes on around the player while Outside, or null while at the table. */
@@ -129,6 +145,8 @@ let doorway: Doorway | null = null
 let tap: string | number | null = null
 /** Seconds since the Craving became full. */
 let begging = 0
+/** The last line of the Character that stays up, and for how many seconds it has. What they say in between does not count. */
+let talk = { line: '', since: 0 }
 // Out of sight behind the choices until the player has made them.
 const anyone = Object.values(CHARACTERS)[0]!
 let table = sitDown(Object.values(PLACES)[0]!, anyone)
@@ -204,6 +222,7 @@ function tryInVain() {
   if (sinceWarning < WARNING.again) return
   sinceWarning = 0
   table.warnings++
+  table.chatter.react('toldOff')
   table.trick.lower()
   table.mouthScene.tryInVain()
   sound.playNoise('strike')
@@ -217,6 +236,7 @@ function goThroughDoor() {
   waving = false
   sound.hush()
   overlay.speakAs(null)
+  table.chatter.stop()
   // A beer that is on its way is there by the time the door opens.
   table.mouth.drinking.finishServing()
   table.trick.stop()
@@ -240,7 +260,8 @@ function onDoorway(event: DoorwayEvent) {
 function arriveOutside() {
   const { mouth, character } = table
   const outside = table.place.outside!
-  table.outdoors = new Outdoors(outside, onOutside)
+  // With several Friends there is no room for anybody else.
+  table.outdoors = new Outdoors(table.friends.length > 1 ? { ...outside, company: null } : outside, onOutside)
   table.surprise = null
   backdrop.show(outside)
   sound.playNoise('outside')
@@ -333,6 +354,7 @@ function openBag() {
   overlay.speakAs(null)
   table.surprise = null
   table.trick.stop()
+  table.chatter.stop()
   bag.start(table.character, rollFrom)
 }
 
@@ -360,6 +382,7 @@ function onRolling(event: RollingEvent) {
   sound.play(event)
   if (event !== 'jam') return
   table.effects.jam()
+  table.chatter.react('jam')
   remark = { line: supplies.tekero!.lines.jam, left: ROUND_LINE }
 }
 
@@ -460,6 +483,7 @@ function tickVerdict(dt: number) {
   verdict ??= giveVerdict(cigarette, character, supplies, mouth.body.step)
   const before = judging
   judging += dt
+  if (before < COMMENT_AFTER && judging >= COMMENT_AFTER && (verdict.terrible || verdict.good)) table.chatter.react(verdict.terrible ? 'terrible' : 'good')
   if (before >= STAMP_AFTER || judging < STAMP_AFTER) return
   sound.stamp()
   swing = Math.max(swing, 2)
@@ -483,6 +507,9 @@ function smallTalk() {
   return slur(pleas[Math.floor(begging / BEGGING.every) % pleas.length]!, step)
 }
 
+/** Whether the player has found out how to smoke, and to drink where there is beer. */
+const knowsHow = () => (hasBeer() ? tried.size === 2 : tried.has('smoke'))
+
 /** What the Character says when there is nothing else to say, or null. */
 function idleTalk() {
   const { mouth, outdoors, character } = table
@@ -491,8 +518,7 @@ function idleTalk() {
   const now = phase()
   if (now === 'over') return outdoors ? slur(outside.over, step) : lines.over
   if (now === 'smoking' && !maySmoke()) return slur(outside.unfinished, step)
-  const knowsHow = hasBeer() ? tried.size === 2 : tried.has('smoke')
-  if (now === 'smoking' && (!knowsHow || sinceHold > FORGOTTEN)) {
+  if (now === 'smoking' && (!knowsHow() || sinceHold > FORGOTTEN)) {
     const how = wantsTouch ? 'smokeByTouch' : 'smokeByKeys'
     return hasBeer() ? lines[how] : slur(outside[how], step)
   }
@@ -512,19 +538,41 @@ function otherTalk() {
   return line ? { says: { name: company!.name, line }, at: companyMouth() } : null
 }
 
+/** What the Character says now, or null. Nothing ever replaces what is `urgent`. Friends may talk over the rest for a moment. */
+function ownTalk(): { line: string; urgent: boolean } | null {
+  const lesson = currentLesson(rolling)
+  const inPassing = smallTalk()
+  const isVerdict = phase() === 'finished' && !table.outdoors
+  if (inPassing && !isVerdict) return { line: inPassing, urgent: true }
+  if (lesson) return { line: { ...table.character.lines, ...supplies.tekero?.lines }[lesson], urgent: !hasRolled }
+  if (isVerdict) return verdict && hasVerdict() ? { line: verdict.comment, urgent: false } : null
+  const line = idleTalk()
+  return line === null ? null : { line, urgent: phase() === 'smoking' && maySmoke() && !knowsHow() }
+}
+
+/** Lets the Friends talk whenever nobody else has anything to say. */
+function tickTalk(dt: number) {
+  const { chatter } = table
+  const own = ownTalk()
+  if (own && !own.urgent) talk = { line: own.line, since: talk.line === own.line ? talk.since + dt : 0 }
+  const isJudging = phase() === 'finished' && !hasVerdict()
+  const waits = own === null || (!own.urgent && (chatter.current !== null || talk.since > STANDING))
+  chatter.tick(dt, waits && !doorway && !isBusy() && !isJudging && !otherTalk())
+  // It has its time to itself again afterwards.
+  if (chatter.current) talk.since = 0
+}
+
 function updateOverlay() {
   const now = phase()
   const busy = isBusy()
-  const { mouth, outdoors } = table
-  const { lines } = table.character
-  const lesson = currentLesson(rolling)
-  if (lesson) overlay.say(smallTalk() ?? { ...lines, ...supplies.tekero?.lines }[lesson])
-  else if (now === 'finished' && !outdoors) overlay.say(verdict && verdict.comment, busy || !hasVerdict())
-  else if (busy) overlay.say(null)
-  else overlay.say(smallTalk() ?? idleTalk())
+  const { mouth, outdoors, chatter, friendScene } = table
+  overlay.say(chatter.current || (busy && !currentLesson(rolling)) ? null : (ownTalk()?.line ?? null))
+  const head = chatter.current && friendScene.headOf(chatter.current.friend)
+  overlay.sayFriend(head && { name: chatter.current!.friend.character.name, line: chatter.current!.line, head })
   overlay.showCraving(mouth.body.craving, time, calm.matches)
   const given = now === 'finished' && !outdoors && judging >= STAMP_AFTER ? verdict : null
-  overlay.stampTitle(given && given.title, busy)
+  const { y: middle, scale: unit } = view.layer(1)
+  overlay.stampTitle(given && given.title, busy, middle + HOME_EDGE * unit + STAMP_BELOW)
   overlay.look(faceOf(mouth.body, given))
   const { x, y, scale } = view.at(table.place.beer.x, table.place.beer.y)
   const isDone = now === 'finished' ? hasVerdict() : now === 'over' && mouth.smoking!.over! > 1
@@ -576,7 +624,7 @@ function frame(now: number) {
   if (choice.open) return
   if (bag.open) {
     // Beer wears off and the Craving grows while the player chooses, too.
-    table.mouth.body.tick(dt)
+    for (const { body } of [table.mouth, ...table.friends]) body.tick(dt)
     return bag.draw(time, faceOf(table.mouth.body, null))
   }
   const { effects, mouth, mouthScene, daze, trick } = table
@@ -600,7 +648,10 @@ function frame(now: number) {
   sinceBack += dt
   if (doorway) tickDoorway(dt)
   table.outdoors?.tick(dt, view.width / 2 / view.unit)
+  if (mouth.body.desperate && begging === 0) table.chatter.react('desperate')
   begging = mouth.body.desperate ? begging + dt : 0
+  tickFriends(dt)
+  tickTalk(dt)
   // The finger is already followed, so what moves the view from here on cannot move the finger.
   const touching = rolling.grip !== null
   effects.update(mouth, time, dt, touching)
@@ -627,6 +678,14 @@ function frame(now: number) {
   effects.drawWords()
 }
 
+function tickFriends(dt: number) {
+  const { drinking } = table.mouth
+  const drunk = drinking.beers + (drinking.level > 0 ? 1 - drinking.level : 0)
+  for (const friend of table.friends)
+    friend.tick(dt, { drunk, serving: drinking.serving !== null, outside: table.outdoors !== null, maySmoke: maySmoke(), calm: calm.matches })
+  if (!doorway?.covers) table.friendScene.update(dt, table.outdoors !== null, calm.matches)
+}
+
 function tickDoorway(dt: number) {
   const passing = doorway!
   passing.tick(dt, passing.covers && backdrop.prepare(view))
@@ -644,16 +703,18 @@ function overAshtray() {
 
 /** Everything there is to see where the player is now. */
 function drawScene(smokes: boolean, drinks: boolean, dt: number) {
-  const { place, character, mouthScene, effects, mouth, trick, daze, outdoors, surprise, leavings } = table
+  const { place, character, mouthScene, effects, mouth, trick, daze, outdoors, surprise, leavings, friends, friendScene } = table
   const outside = outdoors && place.outside
   const onTable: Sight | null = surprise && { ...surprise, layer: 'near' }
-  backdrop.draw(ink.ctx, view, daze, outdoors?.figures ?? (onTable && !surprise!.leaves ? [onTable] : []))
+  backdrop.draw(ink, view, daze, outdoors?.figures ?? (onTable && !surprise!.leaves ? [onTable] : []), friendScene)
   if (outside) drawBeerOutside(ink, view, mouth.drinking, outside)
   else {
+    friendScene.drawServices(ink, place.server)
     drawEmpties(ink, view, mouth.drinking)
     drawHeaps(ink, view, leavings)
     drawAshtray(ink, view, place.ashtray, leavings)
     drawBeer(ink, view, mouth.drinking, place)
+    if (place.server.from && [mouth.drinking, ...friends].some(({ serving }) => serving !== null)) friendScene.drawHeads(ink)
   }
   drawHaze(ink.ctx, view, daze)
   if (!outside) scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
