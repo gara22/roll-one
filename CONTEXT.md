@@ -52,6 +52,14 @@ _Avoid_: Extinguishing, saving, throwing away
 What is left of a cigarette after Putting out. At a table it stays in the ashtray.
 _Avoid_: Butt, leftover
 
+**Shot**:
+A small strong drink, downed in one go. Each Place pours its own kind. How well it goes down depends on the player's timing, or on a Friend's luck.
+_Avoid_: Short, chaser, feles
+
+**Round**:
+One Shot each for the player and every Friend, ordered by the player at the table. Beers do not come in Rounds.
+_Avoid_: Order, turn, kör
+
 **Craving**:
 How badly the Character wants a cigarette. It rises over time, and faster the more they have drunk; smoking lowers it.
 _Avoid_: Desire, addiction, need
