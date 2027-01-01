@@ -45,7 +45,7 @@ export const TEXTS = {
   craving: 'Mennyire kell egy cigi',
   chooseAgain: 'Más hely, más ember',
   choosePlace: 'Hol ülünk le?',
-  chooseCharacter: 'Ki sodor?',
+  chooseCharacter: 'Choose your goblin',
   chooseItems: 'Miből sodorsz?',
   slots: { paper: 'Papír', filter: 'Filter', tobacco: 'Dohány', tekero: 'Tekerés' },
   byHand: 'kézzel',
