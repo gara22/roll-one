@@ -17,7 +17,7 @@ const RIM = 22
 /** What can be seen of a Shot in the glass: from where to where it reaches, as parts of the height. */
 const FILLED = { from: 0.16, to: 0.86 }
 /** Where the player's stands, in table units. */
-const SPOT: Point = { x: 282, y: 30 }
+const SPOT: Point = { x: 318, y: 200 }
 /** The colours of the grades on the bar, from the worst outside to perfect in the middle. */
 const ZONES = [
   { reach: 1, colour: '#c8402f' },

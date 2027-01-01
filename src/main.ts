@@ -749,8 +749,8 @@ function updateOverlay() {
   // Somebody who may not smoke on here can also begin anew.
   const isStuck = now === 'smoking' && !maySmoke()
   const offers = !outdoors && (now === 'finished' ? hasVerdict() : now !== 'rolling')
-  // Under the glass, or next to it on a wide screen, where the cigarette is held right below.
-  const near = view.width > view.height ? { x: x + 150 * scale, y: y - 60 * scale } : { x, y: y - 66 * scale }
+  // On the glass itself, because other buttons may be right below.
+  const near = { x, y: y - 66 * scale }
   overlay.offerBeer(offers && !busy && mouth.drinking.canOrder ? near : null)
   overlay.buttons({
     start: rolling.canRoll,

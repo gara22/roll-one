@@ -9,20 +9,21 @@ import { type Ink, INK } from './ink'
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
 /** Empty glasses in a row and how far apart they are, in table units. More of them would hide the Friends. */
-const ROW = { length: 6, apart: 49 }
-const BACK = { x: 292, y: -32 }
+const ROW = { length: 6 }
 /** They are drawn smaller than they would be there, for the same reason. */
 const SMALLER = 0.74
 const EMPTY = { level: 0, foam: 0, ash: 0 }
 
 /** Where on the table each empty glass stands: behind everything that Rolling needs. */
 const emptyPlace = (view: View, i: number) =>
-  view.isWide ? { x: BACK.x - Math.min(i, ROW.length - 1) * ROW.apart, y: BACK.y } : CLUSTER[Math.min(i, ROW.length - 1)]!
+  (view.isWide ? WIDE_CLUSTER : CLUSTER)[Math.min(i, ROW.length - 1)]!
 
 /** Mock-up: on a phone the player's glasses stand at their right elbow, the empty ones behind the full one. */
 const ELBOW = { x: 364, y: 282 }
 const CLUSTER = [0, 1, 2, 3, 4, 5].map((i) => ({ x: i % 2 ? 380 : 356, y: 206 - i * 28 }))
-export const beerPlace = (view: View, place: { x: number; y: number }) => (view.isWide ? place : ELBOW)
+const WIDE_ELBOW = { x: 396, y: 282 }
+const WIDE_CLUSTER = [0, 1, 2, 3, 4, 5].map((i) => ({ x: i % 2 ? 388 : 364, y: 206 - i * 27 }))
+export const beerPlace = (view: View, _place: { x: number; y: number }) => (view.isWide ? WIDE_ELBOW : ELBOW)
 
 /** The empty glasses at the back of the table. */
 export function drawEmpties(ink: Ink, view: View, drinking: Drinking) {
