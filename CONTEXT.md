@@ -37,7 +37,7 @@ Something of their own that a Character does with their hands when a new beer co
 _Avoid_: Gesture, special move, ability
 
 **Rolling**:
-Making a cigarette from what was chosen from the Bag, by hand or with a Tekerő. The main activity of the game.
+Making a cigarette from what was chosen from the Bag, by hand or with a Tekerő. One of the things to do at the table, whenever the player likes.
 _Avoid_: Crafting
 
 **Tekerő**:

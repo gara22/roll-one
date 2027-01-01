@@ -58,10 +58,10 @@ export interface Character {
   /** Their Party trick. Not everybody has one. */
   trick?: Trick
   /**
-   * What they say when their Bag opens and when no filter is wanted, while teaching each move, on how to smoke and drink (by touch or with keys and
+   * What they say on arrival, about drinking (by touch or with keys and mouse) and Rolling, when their Bag opens and when no filter is wanted, while teaching each move, on how to smoke and drink (by touch or with keys and
    * mouse), and when the cigarette is gone.
    */
-  lines: Record<'bag' | 'noFilter' | Lesson | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
+  lines: Record<'arrivedByTouch' | 'arrivedByKeys' | 'bag' | 'noFilter' | Lesson | 'smokeByTouch' | 'smokeByKeys' | 'over', string>
   /**
    * What they say about going Outside: about beer in a plastic cup, coming out without a cigarette,
    * an empty cup, a cigarette that is gone there, and one that came back inside unfinished. Where beer
@@ -98,6 +98,8 @@ export const KAREZS: Character = {
   bag: KAREZS_BAG,
   bagLook: { colour: '#2f7a6d', pocket: '#69ad93', stitches: '#f7f0d2' },
   lines: {
+    arrivedByTouch: 'Jobb oldalt a sör. Tartsd nyomva. Cigi nincs, de ha sodrasz, kérek.',
+    arrivedByKeys: 'J vagy jobb gomb: sör. Tartsd nyomva. Cigi nincs, de ha sodrasz, kérek.',
     bag: 'Vegyél, amit találsz. Öngyújtó van, cigi nincs.',
     noFilter: 'Nem kell filter? Akkor azt elteszem.',
     paper: 'Húzz ki egyet lefelé. Majd megadom.',
@@ -203,6 +205,8 @@ export const KISRACZ: Character = {
   // Like the strap across their chest in the Portrait.
   bagLook: { colour: '#5f321c', pocket: '#a5683a', stitches: '#e0b070' },
   lines: {
+    arrivedByTouch: 'Jobb oldalt a sör. Nyomva kell tartani. Cigi akkor lesz, ha sodrasz.',
+    arrivedByKeys: 'J vagy jobb gomb: sör. Nyomva kell tartani. Cigi akkor lesz, ha sodrasz.',
     bag: 'Válassz. Az öngyújtó nálam marad.',
     noFilter: 'Filter nélkül. Végre egy felnőtt.',
     paper: 'Húzd ki a papírt. Lefelé. Lassan.',
@@ -309,6 +313,8 @@ export const PETER_UR: Character = {
   bagLook: { colour: '#26262c', pocket: '#4b4a55', stitches: '#d6e63c' },
   trick: 'goggles',
   lines: {
+    arrivedByTouch: 'Jobb oldalt a sör. Tartsd nyomva. Sodorhatunk is egyet.',
+    arrivedByKeys: 'J vagy jobb gomb: sör. Tartsd nyomva. Sodorhatunk is egyet.',
     bag: 'Válassz papírt, filtert és dohányt.',
     noFilter: 'Jó, akkor filter nélkül.',
     paper: 'Húzz ki egy papírt lefelé.',

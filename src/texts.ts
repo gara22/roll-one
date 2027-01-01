@@ -27,6 +27,8 @@ export const TEXTS = {
   /** On the door, seen from inside and from Outside. */
   push: 'TOLNI',
   pull: 'HÚZNI',
+  /** The same button before and after the first cigarette at a table. */
+  rollFirst: 'Sodrok egyet',
   rollAnother: 'Sodrok még egyet',
   anotherBeer: 'Még egyet!',
   orderShots: 'Egy kör felest!',

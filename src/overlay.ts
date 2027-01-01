@@ -59,7 +59,6 @@ export class Overlay {
     this.out.textContent = TEXTS.goOut
     this.putOut.textContent = TEXTS.putOut
     this.back.textContent = TEXTS.goIn
-    this.again.textContent = TEXTS.rollAnother
     this.leave.textContent = TEXTS.chooseAgain
     this.more.textContent = TEXTS.anotherBeer
     this.shots.textContent = TEXTS.orderShots
@@ -210,18 +209,24 @@ export class Overlay {
     return true
   }
 
-  /** Shows the buttons that can be used now. Leaving goes with `again`. A nudged button bounces. */
-  buttons(shown: { start: boolean; light: boolean; send: boolean; out: boolean; putOut: boolean; back: boolean; again: boolean; shots: boolean; nudgeStart: boolean; nudgeOut: boolean }) {
+  /**
+   * Shows the buttons that can be used now. Leaving goes with `again`. `isFirst` says that nothing
+   * was rolled there yet, which makes Rolling the main thing to do. A nudged button bounces.
+   */
+  buttons(shown: { start: boolean; light: boolean; send: boolean; out: boolean; putOut: boolean; back: boolean; again: boolean; shots: boolean; isFirst: boolean; nudgeStart: boolean; nudgeOut: boolean }) {
     this.start.hidden = !shown.start
     this.start.classList.toggle('nudge', shown.nudgeStart)
     this.light.hidden = !shown.light
     this.send.hidden = !shown.send
     this.out.hidden = !shown.out
     this.out.classList.toggle('nudge', shown.nudgeOut)
+    this.out.classList.toggle('second', shown.isFirst)
     this.putOut.hidden = !shown.putOut
     this.shots.hidden = !shown.shots
     this.back.hidden = !shown.back
     this.again.hidden = this.leave.hidden = !shown.again
-    this.again.classList.toggle('second', shown.light || shown.out)
+    this.again.classList.toggle('second', !shown.isFirst && (shown.light || shown.out))
+    const roll = shown.isFirst ? TEXTS.rollFirst : TEXTS.rollAnother
+    if (this.again.textContent !== roll) this.again.textContent = roll
   }
 }
