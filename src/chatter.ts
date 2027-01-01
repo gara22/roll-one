@@ -1,9 +1,9 @@
-import type { Smalltalk } from './character'
+import type { Smalltalk, Taste } from './character'
 import type { Friend } from './friends'
 import { between } from './maths'
 import { slur } from './slur'
 
-export type Occasion = Exclude<keyof Smalltalk, 'general'>
+export type Occasion = Exclude<keyof Smalltalk, 'general' | Taste>
 
 /** Seconds without a word from any Friend, until one says something general. */
 const SILENCE = [25, 40] as const
@@ -36,6 +36,12 @@ export class Chatter {
     if (Math.random() < REACTS[occasion]) this.pending = { occasion, left: FORGOTTEN }
   }
 
+  /** One of them has something to say about their Shot, for this many seconds. */
+  comment(friend: Friend, taste: Taste, seconds: number) {
+    this.stop()
+    this.say(friend, taste, seconds)
+  }
+
   /** `free` says whether a Friend may speak now. A line stops as soon as they may not. */
   tick(dt: number, free: boolean) {
     this.untilGeneral -= dt
@@ -61,14 +67,18 @@ export class Chatter {
     const others = this.friends.filter((friend) => friend !== this.last)
     const willing = (others.length ? others : this.friends).filter(({ character }) => character.asFriend.says[kind].length)
     const friend = willing[Math.floor(Math.random() * willing.length)]
-    if (!friend) return
+    if (friend) this.say(friend, kind, LINE)
+  }
+
+  private say(friend: Friend, kind: keyof Smalltalk, seconds: number) {
     const { id, asFriend } = friend.character
     const lines = asFriend.says[kind]
+    if (!lines.length) return
     const key = `${id} ${kind}`
     const index = this.next.get(key) ?? Math.floor(Math.random() * lines.length)
     this.next.set(key, index + 1)
     this.last = friend
-    this.left = LINE
+    this.left = seconds
     friend.talking = true
     this.current = { friend, line: slur(lines[index % lines.length]!, friend.body.step) }
   }

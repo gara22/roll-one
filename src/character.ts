@@ -13,6 +13,9 @@ export interface HandLook {
   stain: string
 }
 
+/** How somebody finds a Shot, once they have drunk it. */
+export type Taste = 'liked' | 'complained' | 'coughed'
+
 /** What somebody says as a Friend. Any number of lines will do. They also go through `slur.ts`. */
 export type Smalltalk = Record<
   /** Whenever nobody has said anything for a while. */
@@ -23,7 +26,9 @@ export type Smalltalk = Record<
   /** When the player's Tekerő jams, when the player is told not to light up, and when the player's Craving is full. */
   | 'jam'
   | 'toldOff'
-  | 'desperate',
+  | 'desperate'
+  /** About the Shot they have just drunk. */
+  | Taste,
   string[]
 >
 
@@ -68,7 +73,9 @@ export interface Character {
    * What they say when a new beer comes: about the second one, the third and so on. The
    * last two are repeated in turns. They and `begging` also go through `slur.ts`.
    */
-  rounds: string[]
+  newBeer: string[]
+  /** What they say about the Shot they have just drunk, when the player is them. They also go through `slur.ts`. */
+  shots: Record<Taste, string[]>
   /** What they say when the Craving is full. */
   begging: string[]
   /** What they say about the finished cigarette. */
@@ -112,13 +119,19 @@ export const KAREZS: Character = {
     smokeByKeys: 'F vagy bal gomb: cigi. Tartsd nyomva. A söröd bent maradt, szegény.',
     noBeer: 'Sört nem engednek ki. Pedig szépen kértem.',
   },
-  rounds: [
+  newBeer: [
     'Ezt te állod, ugye? Egészség.',
     'A következőt én fizetem. Mindig a következőt.',
     'Felírattam a nevedre. Szép neved van.',
     'Az üres poharak a tieid. A teli az enyém.',
     'Ha összeöntöm az üresek alját, kijön még egy.',
   ],
+  // Placeholders, like everything they say as a Friend.
+  shots: {
+    liked: ['Ez jó volt. Ki fizette?', 'Ez lement. Kérhetek még?'],
+    complained: ['Ez csíp. De ingyen van.', 'Fúj. A tiéd is ilyen?'],
+    coughed: ['Félrement. Pedig nem is az enyém volt.', 'Víz? Valaki? Egy korty?'],
+  },
   begging: [
     'Van egy cigid? Egy fél? Egy olyan, ami volt?',
     'Megadom. Most tényleg megadom. Csak adj egyet.',
@@ -167,6 +180,9 @@ export const KAREZS: Character = {
         'Kérjünk valakitől. Én tudom, hogy kell.',
         'Ne nézz rám, nálam sincs.',
       ],
+        liked: ['Hű, de jó. Állsz még egyet?', 'Ezt szeretem. Más fizeti.'],
+        complained: ['Brr. Azért megittam, ne aggódj.', 'Erős. De hát ajándék.'],
+        coughed: ['Félrenyeltem. Ez most nem számít.', 'Köhh. Kérek helyette másikat.'],
     },
   },
 }
@@ -208,13 +224,19 @@ export const KISRACZ: Character = {
     smokeByKeys: 'F vagy bal gomb: cigi. Nyomva kell tartani. A sör bent maradt.',
     noBeer: 'Sört nem lehet kihozni. Ezt is megértük.',
   },
-  rounds: [
+  newBeer: [
     'A második. Az elsőt csak kóstoltam.',
     'A harmadik. Innentől nem számolom.',
     'Ez hányadik? Ne mondd meg.',
     'Ezt már nem is én kértem. De vissza nem küldöm.',
     'Még ez az egy, aztán megyek. Az előzőnél is ezt mondtam.',
   ],
+  // Placeholders, like everything they say as a Friend.
+  shots: {
+    liked: ['Ez rendben volt.', 'Na. Ez végre valami.'],
+    complained: ['Ezt benzinkúton veszik?', 'Nem volt jó. Nem is lesz.'],
+    coughed: ['Nem köhögök. Véleményt mondok.', 'Ne nézz rám. Jól vagyok.'],
+  },
   begging: [
     'Egy cigit. Ez nem kérés. Közlöm.',
     'Nem remeg a kezem. Dobolok.',
@@ -263,6 +285,9 @@ export const KISRACZ: Character = {
         'Sodorj már egyet. Rossz nézni.',
         'Lélegezz. Vagy ne. Te tudod.',
       ],
+        liked: ['Elment.', 'Nem panaszkodom. Most.'],
+        complained: ['Ittam már rosszabbat. Nem sokat.', 'Ezt ki választotta?'],
+        coughed: ['Csak torokköszörülés.', 'Egy szót se.'],
     },
   },
 }
@@ -305,7 +330,13 @@ export const PETER_UR: Character = {
     smokeByKeys: 'F vagy bal gomb: cigi. Tartsd nyomva. A sör bent maradt.',
     noBeer: 'A sört nem lehet kihozni.',
   },
-  rounds: ['Jöhet a második.', 'Itt a harmadik. Egészség.', 'Még egy sör. Egészség.', 'Megjött a következő. Egészség.'],
+  newBeer: ['Jöhet a második.', 'Itt a harmadik. Egészség.', 'Még egy sör. Egészség.', 'Megjött a következő. Egészség.'],
+  // Placeholders, like everything they say as a Friend.
+  shots: {
+    liked: ['Ez nagyon jó volt.', 'Egészség. Finom.'],
+    complained: ['Hú, ez erős.', 'Ez csípett.'],
+    coughed: ['Ez félrement.', 'Kérek egy kis vizet.'],
+  },
   begging: ['Rágyújtanék.', 'Jó lenne már egy cigi.', 'Sodorjunk egyet.'],
   comments: PETER_UR_COMMENTS,
   asFriend: {
@@ -349,6 +380,9 @@ export const PETER_UR: Character = {
         'Rágyújthatnál.',
         'Rád fér egy cigi.',
       ],
+        liked: ['Ez jólesett!', 'Finom volt.'],
+        complained: ['Húha, ez erős.', 'Ez most nem esett jól.'],
+        coughed: ['Félrement.', 'Mindjárt jól leszek.'],
     },
   },
 }

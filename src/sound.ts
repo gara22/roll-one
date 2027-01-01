@@ -43,7 +43,7 @@ interface Hiss {
 }
 
 /** Smoking and drinking, a lighter that is not allowed to light anything, and going through the door. */
-export type Noise = MouthEvent | 'strike' | 'open' | 'bump' | 'outside' | 'inside' | 'vehicle'
+export type Noise = MouthEvent | 'strike' | 'open' | 'bump' | 'outside' | 'inside' | 'vehicle' | 'shots' | 'pleased' | 'shudder'
 
 /** Rough stand-ins: how the game should sound is still to be decided (#25). */
 const NOISES: Partial<Record<Noise, (Tone | Hiss)[]>> = {
@@ -79,6 +79,9 @@ const NOISES: Partial<Record<Noise, (Tone | Hiss)[]>> = {
   hiccup: [{ from: 190, to: 110, length: 0.22, volume: 0.16, rough: 30 }],
   drunkHiccup: [{ from: 210, to: 120, length: 0.2, volume: 0.13, rough: 30 }],
   beerGone: [{ pitch: 300, length: 0.09, volume: 0.5 }],
+  shots: [0, 0.07, 0.15].map((after) => ({ from: 1500, to: 1250, length: 0.08, volume: 0.13, after })),
+  pleased: [{ from: 210, to: 150, length: 0.7, volume: 0.2 }],
+  shudder: [{ from: 180, to: 130, length: 0.5, volume: 0.13, rough: 22 }],
   beerCame: [{ from: 170, to: 80, length: 0.1, volume: 0.4 }],
 }
 

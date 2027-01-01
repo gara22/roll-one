@@ -2,6 +2,7 @@ import { Body } from './body'
 import { type Character, CHARACTERS } from './character'
 import { between, ease } from './maths'
 import { SERVED, SERVICE } from './mouth/drinking'
+import type { Grade, Phase } from './round'
 
 /** More Friends than this find no seat. */
 const MOST = 3
@@ -22,12 +23,17 @@ const WITHOUT = [30, 80] as const
 /** Seconds after lighting up or coming Outside until the first inhale. */
 const FIRST = 1.5
 
+/** How far up they hold their Shot while the player aims, from 0 to 1. */
+const TOAST = 0.62
+
 /** What goes on around the Friends. */
 export interface Around {
   /** Beers the player has drunk, with the part of the one on the table. */
   drunk: number
   /** Whether a beer is on its way to the player. */
   serving: boolean
+  /** What goes on in a Round of Shots, or null. */
+  round: Phase | null
   outside: boolean
   maySmoke: boolean
   /** For people who asked for less motion: hands are where they should be at once. */
@@ -45,6 +51,9 @@ export class Friend {
   /** How far the glass and the cigarette are up, from 0 to 1. */
   glass = 0
   cigarette = 0
+  /** How far their Shot is up, from 0 to 1, and how it tasted, while that can be seen on their face. */
+  shot = 0
+  taste: Grade | null = null
   /** Whether they have a lit one. */
   lit = false
   /** Whether they are talking. Nobody drinks or smokes meanwhile. */
@@ -77,7 +86,7 @@ export class Friend {
     this.body.tick(dt)
     this.smoke(dt, around)
     if (!around.outside) this.drink(dt, around)
-    if (this.talking) this.stop()
+    if (this.talking || around.round) this.stop()
     this.left -= this.isUp ? dt : 0
     if (this.doing && this.left <= 0) {
       if (this.doing === 'inhale') this.onExhale(this)
@@ -85,6 +94,7 @@ export class Friend {
     }
     const rate = around.calm ? 1 : ease(5, dt)
     this.glass += ((this.doing === 'sip' ? 1 : 0) - this.glass) * rate
+    this.shot += ((around.round === 'aiming' ? TOAST : around.round === 'tipping' ? 1 : 0) - this.shot) * rate
     this.cigarette += ((this.doing === 'inhale' ? 1 : 0) - this.cigarette) * rate
   }
 
@@ -103,13 +113,14 @@ export class Friend {
   }
 
   /** Never more than a beer ahead of the player or behind. */
-  private drink(dt: number, { drunk, serving }: Around) {
+  private drink(dt: number, { drunk, serving, round }: Around) {
     if (this.serving !== null) {
       this.serving += dt / SERVICE
       if (this.serving >= SERVED.there) this.level = 1
       if (this.serving >= 1) this.serving = null
       return
     }
+    if (round) return
     const late = drunk - this.drunk >= 1 - SIP.hasty
     if (this.level === 0) {
       this.untilBeer -= dt

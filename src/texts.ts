@@ -1,4 +1,5 @@
 import type { MouthEvent } from './mouth/mouth'
+import type { Grade } from './round'
 import type { Lesson } from './rolling/lesson'
 
 /** Everything the player reads that does not come from a Character. */
@@ -28,6 +29,11 @@ export const TEXTS = {
   pull: 'HÚZNI',
   rollAnother: 'Sodrok még egyet',
   anotherBeer: 'Még egyet!',
+  orderShots: 'Egy kör felest!',
+  /** While the player aims, and how to do it, until they have drunk their first. */
+  drinkShot: 'Húzd le!',
+  howToDrinkShot: 'Koppints, amikor középen jár!',
+  howToDrinkShotByKeys: 'Kattints vagy szóköz, amikor középen jár!',
   /** What the lung in the corner shows, for people who cannot see it. */
   craving: 'Mennyire kell egy cigi',
   chooseAgain: 'Más hely, más ember',
@@ -80,6 +86,14 @@ export const SOUND_WORDS: Partial<Record<MouthEvent, SoundWord>> = {
   empty: { text: 'üres', size: 34, aside: 60, at: 0.5 },
   smoked: { text: 'elfogyott', size: 30, aside: -60, at: 0.55 },
   burntFingers: { text: 'AÚ!', size: 54, aside: -60, at: 0.55 },
+}
+
+/** What comes out of whoever has drunk a Shot, the player's and a Friend's. */
+export const SHOT_WORDS: Record<Grade, SoundWord> = {
+  perfect: { text: 'Ááá!', size: 50, aside: 0, at: 0.44 },
+  near: { text: 'brrr', size: 40, aside: 0, at: 0.46 },
+  far: { text: 'köhh', size: 42, aside: 0, at: 0.46 },
+  worst: { text: 'KÖHÖHÖ!', size: 56, aside: 0, at: 0.42 },
 }
 
 /** When a tekerő jams. */

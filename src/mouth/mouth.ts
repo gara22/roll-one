@@ -55,10 +55,10 @@ export class Mouth {
     this.smoking = null
   }
 
-  /** `smoke` and `drink` say whether the player holds each of them down. */
-  tick(dt: number, smoke: boolean, drink: boolean) {
+  /** `smoke` and `drink` say whether the player holds each of them down, and `free` whether their hands have nothing else to do. */
+  tick(dt: number, smoke: boolean, drink: boolean, free = true) {
     const { body, drinking, smoking } = this
-    smoking?.tick(dt, smoke, drinking.raised === 0 && !drink)
+    smoking?.tick(dt, smoke, free && drinking.raised === 0 && !drink)
     drinking.tick(dt, drink)
     if (smoking && drinking.atMouth && smoking.breath > 0) drinking.blowInto(smoking.breath)
 

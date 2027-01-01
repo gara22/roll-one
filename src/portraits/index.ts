@@ -1,4 +1,5 @@
 import type { Body } from '../body'
+import type { Grade } from '../round'
 import { SLOPPY, type Verdict } from '../verdict/verdict'
 
 /** The faces of a Portrait. Each is a picture with this name in the folder of the Character. */
@@ -29,10 +30,10 @@ export function portraitOf(folder: string, crop: Portrait['crop']): Portrait {
 
 /**
  * The face a Character makes. When several fit, what is going on right now comes first: a terrible Verdict
- * while it is being given (`verdict` is null at any other time), then a full Craving, then drunkenness.
+ * while it is being given (`verdict` is null at any other time) or a Shot that went down badly, then a full Craving, then drunkenness.
  */
-export function faceOf({ desperate, step }: Body, verdict: Verdict | null): Face {
-  if (verdict?.terrible) return 'terrible'
+export function faceOf({ desperate, step }: Body, verdict: Verdict | null, shot: Grade | null = null): Face {
+  if (verdict?.terrible || shot === 'far' || shot === 'worst') return 'terrible'
   if (desperate) return 'craving'
   return step >= SLOPPY ? 'drunk' : 'everyday'
 }

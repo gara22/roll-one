@@ -1,6 +1,7 @@
 import type { Friend } from '../friends'
 import { mix, type Point } from '../maths'
 import { SERVED } from '../mouth/drinking'
+import type { Grade, Rounds } from '../round'
 import type { Server } from '../places/place'
 import { SLOPPY } from '../verdict/verdict'
 import { HOME_EDGE, type View } from '../view'
@@ -9,6 +10,7 @@ import { drawService } from './beers'
 import { Doll } from './doll'
 import { drawStandingGlass } from './glass'
 import { type Ink, INK } from './ink'
+import { drawShotGlass, servingShots } from './shots'
 import { placesOutside, type Seat, seatsAtTable } from './seats'
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -23,6 +25,7 @@ const USUAL = 0.42
 /** Seconds between two pictures of the Friends. Like in a cartoon there are fewer than of the rest, which is much faster. */
 const EVERY = 1 / 24
 const FULL = { level: 1, foam: 0, ash: 0 }
+const EMPTY = { ...FULL, level: 0 }
 
 /** Somebody's head on the screen, for placing what they say. */
 export interface Head {
@@ -49,6 +52,8 @@ interface Figure {
 export class FriendScene implements Company {
   private readonly view: View
   private readonly friends: Friend[]
+  private readonly rounds: Rounds
+  private readonly shot: string
   version = 0
   private figures: Figure[] = []
   /** Seconds until they move again, and whether that was put off in the last frame. */
@@ -59,8 +64,11 @@ export class FriendScene implements Company {
   /** Seconds since the player came Outside and could see something there. */
   private since = 0
 
-  constructor(view: View, friends: Friend[]) {
+  /** `shot` is the colour of what is in the Shots there. */
+  constructor(view: View, friends: Friend[], rounds: Rounds, shot: string) {
     this.view = view
+    this.rounds = rounds
+    this.shot = shot
     this.friends = friends
     // So that their pictures are ready in time.
     for (const { character } of friends) Doll.of(character)
@@ -121,11 +129,16 @@ export class FriendScene implements Company {
   /** Whoever brings them a new beer. */
   drawServices(ink: Ink, server: Server) {
     const { x, y, scale } = this.view.layer(1)
+    const bringing = servingShots(this.rounds, SERVED)
     for (const { friend, seat } of this.figures) {
+      if (bringing !== null) {
+        const spot = shotPlace(seat)
+        drawService(ink, this.view, (at) => drawShotGlass(ink, at, this.shot), { x: x + spot.x * scale, y: y + spot.y * scale, scale: spot.scale * scale }, server, bringing)
+      }
       const { serving } = friend
       if (serving === null || serving < SERVED.cleared) continue
       const { glass } = seat
-      drawService(ink, this.view, FULL, { x: x + glass.x * scale, y: y + glass.y * scale, scale: glass.scale * scale }, server, serving, true)
+      drawService(ink, this.view, (spot, full) => drawStandingGlass(ink, spot, full ? FULL : EMPTY), { x: x + glass.x * scale, y: y + glass.y * scale, scale: glass.scale * scale }, server, serving, true)
     }
   }
 
@@ -157,9 +170,13 @@ export class FriendScene implements Company {
     const drunk = calm ? 0 : friend.body.alcohol / 2
     const t = calm ? 0 : time
     const open = friend.talking ? (calm ? 0.5 : Math.abs(Math.sin(time * 9) * Math.sin(time * 5.3 + 1))) : 0
+    const up = Math.max(friend.glass, friend.shot > 0.7 ? friend.shot : 0)
+    // Shudders at a bad Shot, and coughs at a worse one.
+    const upset = friend.taste === 'near' ? Math.sin(t * 31) * 0.05 : 0
+    const cough = friend.taste === 'far' || friend.taste === 'worst' ? Math.abs(Math.sin(t * (friend.taste === 'far' ? 5 : 8))) : 0
     const lean = seat.lean + Math.sin(t * 0.9) * 0.02 * drunk
-    const head = seat.head + Math.sin(t * 1.1 + 1) * (0.012 + 0.035 * drunk) + seat.hand * (0.05 * drunk - 0.1 * friend.glass) + Math.sin(t * 9) * 0.02 * open
-    const drop = Math.sin(t * 1.7) * 1.5 - 4 * open + 3 * drunk - 5 * friend.glass
+    const head = seat.head + Math.sin(t * 1.1 + 1) * (0.012 + 0.035 * drunk) + seat.hand * (0.05 * drunk - 0.1 * up) + Math.sin(t * 9) * 0.02 * open + upset
+    const drop = Math.sin(t * 1.7) * 1.5 - 4 * open + 3 * drunk - 5 * up + 16 * cough
     const { x, y } = friend.character.asFriend.mouth
     const [dx, dy] = [x - NECK.x, y - NECK.y]
     const mouth = placeOn(seat, lean, NECK.x + dx * Math.cos(head) - dy * Math.sin(head), NECK.y + drop + dx * Math.sin(head) + dy * Math.cos(head))
@@ -183,7 +200,9 @@ export class FriendScene implements Company {
     const { character } = figure.friend
     this.inPortrait(ink, figure, true, (mood, pixels) => {
       Doll.of(character).draw(ink.ctx, 'head', mood, pixels)
-      if (figure.open > 0.12) this.drawOpenMouth(ink, character.asFriend.mouth, figure.open, character.hands.skin)
+      const { taste } = figure.friend
+      if (taste && figure.open <= 0.12) this.drawTaste(ink, character.asFriend.mouth, taste, character.hands.skin)
+      else if (figure.open > 0.12) this.drawOpenMouth(ink, character.asFriend.mouth, figure.open, character.hands.skin)
     })
   }
 
@@ -219,6 +238,39 @@ export class FriendScene implements Company {
     ctx.stroke()
   }
 
+  /** How their Shot tasted, over the mouth that is there: a smile, bared teeth or a cough. */
+  private drawTaste(ink: Ink, mouth: Point, taste: Grade, skin: string) {
+    if (taste === 'far' || taste === 'worst') return this.drawOpenMouth(ink, mouth, taste === 'far' ? 0.55 : 0.95, skin)
+    const { ctx } = ink
+    const { x, y } = mouth
+    ctx.fillStyle = skin
+    ctx.beginPath()
+    ctx.ellipse(x, y + 2, 52, 21, 0, 0, 7)
+    ctx.fill()
+    ctx.lineWidth = 6
+    ctx.strokeStyle = INK
+    ctx.beginPath()
+    if (taste === 'perfect') {
+      ctx.moveTo(x - 36, y - 6)
+      ctx.quadraticCurveTo(x, y + 40, x + 36, y - 6)
+      ctx.closePath()
+      ctx.fillStyle = '#7c2a22'
+    } else {
+      ctx.roundRect(x - 34, y - 9, 68, 24, 9)
+      ctx.fillStyle = '#fff8ea'
+    }
+    ctx.fill()
+    ctx.stroke()
+    if (taste === 'perfect') return
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    for (const dx of [-17, 0, 17]) {
+      ctx.moveTo(x + dx, y - 9)
+      ctx.lineTo(x + dx, y + 15)
+    }
+    ctx.stroke()
+  }
+
   private drawChair(ink: Ink, { x, y, size }: Seat) {
     const half = 168 * size
     ink.shape(() => ink.ctx.roundRect(x - half, y - 60, 2 * half, 250, 16), '#6b4a2e')
@@ -247,6 +299,8 @@ export class FriendScene implements Company {
       ink.limb([{ x, y: palm.y - 1 }, { x: x + (holds ? hand * 1.5 : 0), y: palm.y + (holds ? -10 : 8) }], 5.6, skin)
     }
 
+    if (this.rounds.glasses) this.drawShotStanding(ink, friend, seat)
+    if (friend.shot > 0.03 && this.rounds.glasses) return this.drawArmWithShot(ink, friend, seat, mouth)
     const raised = smooth(friend.glass)
     const k = glass.scale
     const foot = lerp(glass, { x: mouth.x + hand * 32, y: mouth.y + 62 * k }, raised)
@@ -265,6 +319,31 @@ export class FriendScene implements Company {
       for (const y of [-19, -6, 7]) ink.limb([{ x: hand * 28 * k, y }, { x: hand * 4 * k, y: y + 1 }], 9, skin)
       ink.shape(() => ctx.ellipse(hand * 32 * k, -5, 11, 18, 0, 0, 7), skin)
     })
+  }
+
+  /** Their Shot on the table, unless it is in their hand. */
+  private drawShotStanding(ink: Ink, friend: Friend, seat: Seat) {
+    if (friend.shot <= 0.03) drawShotGlass(ink, shotPlace(seat), this.rounds.glasses === 'full' ? this.shot : null)
+  }
+
+  /** The hand leaves the beer and goes up with the Shot. */
+  private drawArmWithShot(ink: Ink, friend: Friend, seat: Seat, mouth: Point) {
+    const { ctx } = ink
+    const { skin } = friend.character.hands
+    const { hand, size, glass } = seat
+    const thick = ARM * size
+    const place = shotPlace(seat)
+    const k = place.scale
+    const up = smooth(friend.shot)
+    // Held beside the face first, and at the mouth only once it is drunk.
+    const near = smooth(Math.max(0, (friend.shot - 0.65) / 0.35))
+    const held = lerp(place, { x: mouth.x + hand * mix(64, 20, near), y: mouth.y + mix(34, 26, near) }, up)
+    if (friend.serving === null || friend.serving < SERVED.cleared) drawStandingGlass(ink, { ...glass }, { level: friend.level, foam: 0, ash: 0 })
+    const palm = { x: held.x + hand * 20 * k, y: held.y - 20 * k }
+    ink.limb([elbowAt(friend, seat, hand), palm], thick, skin)
+    ink.inside({ x: held.x, y: held.y - 25 * k }, -hand * 1.1 * near, () => drawShotGlass(ink, { x: 0, y: 25 * k, scale: k }, this.rounds.glasses === 'full' && near < 0.8 ? this.shot : null))
+    ink.shape(() => ctx.ellipse(palm.x, palm.y, 10, 15, 0, 0, 7), skin)
+    for (const y of [-7, 3]) ink.limb([{ x: palm.x, y: palm.y + y }, { x: palm.x - hand * 22 * k, y: palm.y + y + 1 }], 7, skin)
   }
 
   /** One hand in a pocket, and the other with the cigarette. */
@@ -302,8 +381,13 @@ function placeOn(seat: Seat, lean: number, x: number, y: number): Point {
   return { x: seat.x + dx * Math.cos(lean) - dy * Math.sin(lean), y: seat.y + dx * Math.sin(lean) + dy * Math.cos(lean) }
 }
 
+/** Where their Shot stands: between their hands. */
+function shotPlace({ glass, rest }: Seat) {
+  return { ...lerp(glass, rest, 0.52), y: Math.max(glass.y, rest.y) + 8, scale: glass.scale * 1.05 }
+}
+
 /** Elbows lie on the table, and move out as the hand comes up. */
-function elbowAt({ glass, cigarette }: Friend, seat: Seat, side: -1 | 1): Point {
-  const up = side === seat.hand ? glass : cigarette
+function elbowAt({ glass, shot, cigarette }: Friend, seat: Seat, side: -1 | 1): Point {
+  const up = side === seat.hand ? Math.max(glass, shot) : cigarette
   return { x: seat.x + side * (152 + up * 22) * seat.size, y: seat.y + (seat.kind === 'side' ? -34 : 6) - up * 4 }
 }

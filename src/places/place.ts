@@ -16,6 +16,8 @@ export interface PlaceSettings {
   colour: string
   /** Who brings the next beer when the player asks for "Még egyet!". */
   server: Server
+  /** The colour of what is poured there as a Shot. */
+  shot: string
   /** What the Character sees that is not there. */
   mirages: Mirage[]
 }

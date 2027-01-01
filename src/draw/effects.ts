@@ -1,6 +1,7 @@
 import { between, clamp, noise, type Point } from '../maths'
 import type { Mouth, MouthEvent } from '../mouth/mouth'
-import { DOOR_WORDS, JAM_WORD, SOUND_WORDS, STEP_WORD, type SoundWord } from '../texts'
+import { DOOR_WORDS, JAM_WORD, SHOT_WORDS, SOUND_WORDS, STEP_WORD, type SoundWord } from '../texts'
+import type { Grade } from '../round'
 import type { View } from '../view'
 import { INK, type Ink } from './ink'
 import type { MouthScene } from './mouthScene'
@@ -34,6 +35,8 @@ interface Word extends Point {
   size: number
   angle: number
   age: number
+  /** How close to the sides of the screen it may come, as a part of the width. */
+  edge: number
 }
 
 const MOST_PUFFS = 150
@@ -70,7 +73,7 @@ export class Effects {
   /** A big word, for `play` or by itself. */
   shout({ text, size, aside, at }: SoundWord) {
     const { width, height, closeUp: u } = this.view
-    this.words.push({ text, size, x: width / 2 + aside * u, y: height * at, angle: between(-0.25, 0.25), age: 0 })
+    this.words.push({ text, size, x: width / 2 + aside * u, y: height * at, angle: between(-0.25, 0.25), age: 0, edge: 0.3 })
   }
 
   /** The player walks into something. */
@@ -83,6 +86,24 @@ export class Effects {
   jam() {
     this.shake = 1
     this.shout(JAM_WORD)
+  }
+
+  /** The player finds out how their Shot was. */
+  taste(grade: Grade) {
+    // Coughing has its own.
+    if (grade === 'perfect' || grade === 'near') this.shout(SHOT_WORDS[grade])
+  }
+
+  /** The Shot makes the player cough. Only the worst shakes the view. */
+  choke(grade: Grade) {
+    if (grade === 'worst') this.shake = 1
+    this.shout({ ...SHOT_WORDS[grade], aside: between(-50, 50), at: between(0.36, 0.52) })
+  }
+
+  /** The same for a Friend, at a place on the screen. */
+  tasteFrom(at: Point, grade: Grade) {
+    const { text } = SHOT_WORDS[grade]
+    this.words.push({ text, size: grade === 'worst' ? 32 : 26, x: at.x, y: at.y, angle: between(-0.2, 0.2), age: 0, edge: 0.14 })
   }
 
   /** The player steps on what has just been dropped. */
@@ -210,9 +231,9 @@ export class Effects {
     const { ink, view } = this
     const { ctx } = ink
     const u = view.closeUp
-    for (const { text, size, x, y, angle, age } of this.words) {
+    for (const { text, size, x, y, angle, age, edge } of this.words) {
       const grow = Math.min(1, age * 9) * (1 + 0.12 * Math.sin(age * 20) * Math.exp(-age * 4))
-      ink.inside({ x: clamp(x, view.width * 0.3, view.width * 0.7), y: y - age * 26 * u }, angle, () => {
+      ink.inside({ x: clamp(x, view.width * edge, view.width * (1 - edge)), y: y - age * 26 * u }, angle, () => {
         ctx.scale(grow, grow)
         ctx.globalAlpha = Math.min(1, (1.3 - age) * 4)
         ctx.font = `${size * u}px "Titan One", system-ui, sans-serif`

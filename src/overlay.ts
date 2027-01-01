@@ -37,10 +37,11 @@ export class Overlay {
   private readonly friendName = find('friendName')
   private readonly friendSpeech = find('friendSpeech')
   private readonly more = find<HTMLButtonElement>('more')
+  private readonly shots = find<HTMLButtonElement>('shots')
   private readonly lung = find<HTMLCanvasElement>('lung')
   private readonly lungInk = new Ink(this.lung.getContext('2d')!)
 
-  constructor(on: { start(): void; light(): void; send(): void; out(): void; putOut(): void; back(): void; again(): void; leave(): void; more(): void }) {
+  constructor(on: { start(): void; light(): void; send(): void; out(): void; putOut(): void; back(): void; again(): void; leave(): void; more(): void; shots(): void }) {
     find('authority').textContent = TEXTS.stamp
     this.start.textContent = TEXTS.startRolling
     this.light.textContent = TEXTS.lightUp
@@ -51,6 +52,7 @@ export class Overlay {
     this.again.textContent = TEXTS.rollAnother
     this.leave.textContent = TEXTS.chooseAgain
     this.more.textContent = TEXTS.anotherBeer
+    this.shots.textContent = TEXTS.orderShots
     this.lung.setAttribute('aria-label', TEXTS.craving)
     this.start.addEventListener('click', on.start)
     this.light.addEventListener('click', on.light)
@@ -61,6 +63,7 @@ export class Overlay {
     this.again.addEventListener('click', on.again)
     this.leave.addEventListener('click', on.leave)
     this.more.addEventListener('click', on.more)
+    this.shots.addEventListener('click', on.shots)
   }
 
   /** Shows the words and buttons of a Character, or hides everything when null. */
@@ -166,7 +169,7 @@ export class Overlay {
   }
 
   /** Shows the buttons that can be used now. Leaving goes with `again`. A nudged button bounces. */
-  buttons(shown: { start: boolean; light: boolean; send: boolean; out: boolean; putOut: boolean; back: boolean; again: boolean; nudgeStart: boolean; nudgeOut: boolean }) {
+  buttons(shown: { start: boolean; light: boolean; send: boolean; out: boolean; putOut: boolean; back: boolean; again: boolean; shots: boolean; nudgeStart: boolean; nudgeOut: boolean }) {
     this.start.hidden = !shown.start
     this.start.classList.toggle('nudge', shown.nudgeStart)
     this.light.hidden = !shown.light
@@ -174,6 +177,7 @@ export class Overlay {
     this.out.hidden = !shown.out
     this.out.classList.toggle('nudge', shown.nudgeOut)
     this.putOut.hidden = !shown.putOut
+    this.shots.hidden = !shown.shots
     this.back.hidden = !shown.back
     this.again.hidden = this.leave.hidden = !shown.again
     this.again.classList.toggle('second', shown.light || shown.out)

@@ -50,6 +50,8 @@ export class MouthScene {
   private drumming = 0
   /** How far both hands are up for a Party trick, from 0 to 1. Meanwhile whatever they held is out of sight. */
   tricking = 0
+  /** Whether the other hand has a Shot, which needs the room in the middle. */
+  toasting = false
   /** Seconds since the player tried to light up where that is not allowed. */
   private sinceTry = Infinity
 
@@ -77,7 +79,7 @@ export class MouthScene {
     const { smoking } = mouth
     this.tip = null
     this.leaks = []
-    const target = smoking || mouth.drinking.raised > 0 ? 1 : 0
+    const target = this.toasting || smoking || mouth.drinking.raised > 0 ? 1 : 0
     this.lowered += (target - this.lowered) * ease(6, dt)
     // The butt and the hand sink out of sight.
     const gone = Math.max(smoking?.over ? smoking.over * 420 * view.closeUp : 0, this.tricking * (view.height + 1))

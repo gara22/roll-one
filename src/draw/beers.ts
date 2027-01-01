@@ -41,12 +41,15 @@ export function drawBeer(ink: Ink, view: View, drinking: Drinking, { beer, serve
     const t = smooth(serving / SERVED.cleared)
     const spot = view.at(mix(beer.x, there.x, t), mix(beer.y, there.y, t), Math.sin(t * Math.PI) * 30)
     drawStandingGlass(ink, { ...spot, scale: spot.scale * mix(1, SMALLER, t) }, EMPTY)
-  } else if (serving !== null) drawService(ink, view, drinking, view.at(beer.x, beer.y), server, serving)
+  } else if (serving !== null) drawService(ink, view, (spot) => drawStandingGlass(ink, spot, drinking), view.at(beer.x, beer.y), server, serving)
   else if (drinking.raised === 0) drawStandingGlass(ink, view.at(beer.x, beer.y), drinking)
 }
 
+/** Draws what somebody brings, or the empty glass they take away. */
+type Paint = (spot: Spot, full: boolean) => void
+
 /** An arm brings the full glass, puts it down and goes away again, with the empty one if it `takes` that. */
-export function drawService(ink: Ink, view: View, drinking: Pick<Drinking, 'level' | 'foam' | 'ash'>, spot: Spot, { from, sleeve, skin }: PlaceSettings['server'], serving: number, takes = false) {
+export function drawService(ink: Ink, view: View, paint: Paint, spot: Spot, { from, sleeve, skin }: PlaceSettings['server'], serving: number, takes = false) {
   const { ctx } = ink
   const behind = view.layer(MIDDLE_DEPTH)
   const start: Spot = from
@@ -57,8 +60,8 @@ export function drawService(ink: Ink, view: View, drinking: Pick<Drinking, 'leve
   const hand: Spot = { x: mix(start.x, spot.x, near), y: mix(start.y, spot.y, near), scale: mix(start.scale, spot.scale, near) }
   const u = hand.scale
   const carries = coming || takes
-  if (!coming) drawStandingGlass(ink, spot, drinking)
-  else if (takes) drawStandingGlass(ink, spot, EMPTY)
+  if (!coming) paint(spot, true)
+  else if (takes) paint(spot, false)
 
   // The arm gets thinner towards where it comes from.
   const wrist = { x: hand.x + 62 * u, y: hand.y - 50 * u }
@@ -79,7 +82,7 @@ export function drawService(ink: Ink, view: View, drinking: Pick<Drinking, 'leve
     )
   }
   ink.shape(() => ctx.ellipse(hand.x + 48 * u, hand.y - 48 * u, 21 * u, 30 * u, 0, 0, 7), skin, 3.5)
-  if (carries) drawStandingGlass(ink, hand, coming ? drinking : EMPTY)
+  if (carries) paint(hand, coming)
   // Fingers around the front of the glass, or let go of it.
   const reach = carries ? 4 : 30 + 12 * clamp(1 - near, 0, 1)
   for (const y of [-68, -50, -32]) {

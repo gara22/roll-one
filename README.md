@@ -7,6 +7,7 @@ A cartoony first-person browser game about rolling cigarettes, smoking them and 
 ```sh
 npm install
 npm run dev      # play it locally, reloads as you edit
+npm test         # check the rules of Rounds
 npm run build    # check types and write the finished game to dist/
 ```
 
@@ -18,6 +19,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
 - `src/rolling/`: the rules of Rolling, in table units, without drawing or input. `machine.ts` has those for a Tekerő, drawn by `src/draw/machineScene.ts`.
 - `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
+- `src/round.ts`: the rules of a Round of Shots: the timing and its grades, who reacts when, and when the next one can be ordered. `REACHES`, `SPEED`, `PATIENCE` and `PAUSE` at its top decide how hard it is. `onRound` in `src/main.ts` says what comes of it, and `src/draw/shots.ts` draws the glasses and the bar. What everybody says about a Shot is `shots` in `src/character.ts`, and `liked`, `complained` and `coughed` under `asFriend`. What a Place pours is `shot` in its `place.ts`.
 - `src/ashtray.ts`: what smoking leaves at the table: ash and stubs in the ashtray, and ash that fell next to it.
 - `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones, and the last items from each Bag.
 - `src/bag.ts`: the open Bag, where the player picks paper, filter and tobacco before each cigarette.

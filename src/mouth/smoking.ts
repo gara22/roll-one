@@ -123,6 +123,11 @@ export class Smoking {
     this.lit = false
   }
 
+  /** The ash falls off, because the hand shakes. */
+  shakeOff() {
+    if (this.ash > 0) this.dropAsh()
+  }
+
   /** Lets everything out at once, for when something else forces it out. Returns how much it was. */
   empty() {
     const smoke = this.lungs
