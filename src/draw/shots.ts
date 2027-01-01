@@ -51,7 +51,7 @@ export const servingShots = ({ serving }: Rounds) =>
   serving === null ? null : serving < PUT_DOWN ? mix(SERVED.cleared, SERVED.there, serving / PUT_DOWN) : mix(SERVED.there, 1, (serving - PUT_DOWN) / (1 - PUT_DOWN))
 
 /** Where the player's Shot stands on the screen. */
-export const shotSpot = (view: View): Spot => view.at(SPOT.x, SPOT.y)
+export const shotSpot = (view: View): Spot => (view.isWide ? view.at(SPOT.x, SPOT.y) : view.at(290, 190))
 
 /** The player's hand with their Shot: held up while aiming, emptied, and put down again. `raised` is how far it is up, from 0 to 1. */
 export function drawHeldShot(ink: Ink, view: View, look: HandLook, { tipped, glasses }: Rounds, raised: number, shot: ShotLook) {
