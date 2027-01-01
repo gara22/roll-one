@@ -10,6 +10,8 @@ export interface PlaceSettings {
   permitsSmoking: boolean
   /** Where the player goes to smoke, or null when they need not go anywhere. */
   outside: OutsideSettings | null
+  /** The `id` of the Character it belongs to, who is always there. Most Places have none. */
+  host?: string
   beer: Point
   ashtray: Ashtray
   /** Fills the screen until the pictures are ready. */

@@ -26,7 +26,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/body.ts`: how drunk the Character is and how full the Craving is. `src/daze.ts` turns that into what happens to the view, and `src/draw/haze.ts` draws the double vision and the warm colours. `src/slur.ts` makes a line sound drunk.
 - `src/doorway.ts`: the moment at the door on the way Outside and back, drawn by `src/draw/door.ts`. `src/outside.ts` has what goes on there by itself: who drives past, and what the other smoker does.
 - `src/trick.ts`: the Party trick of a Character: when it comes and how long it stays. Péter Úr's goggles are drawn by `src/draw/goggles.ts`. Another one needs a name in `Trick`, a drawing that `drawScene` in `src/main.ts` calls, and `trick` in `src/character.ts`.
-- `src/friends.ts`: the Friends: who comes along, and how each of them drinks, gets drunk and smokes. Between one and three of the other Characters come, as many as there are. `src/chatter.ts` decides who of them says what and when. What they say is under `asFriend` in `src/character.ts`, in one list for each occasion, of any length.
+- `src/friends.ts`: the Friends: who comes along, and how each of them drinks, gets drunk and smokes. Between one and three of the other Characters come, as many as there are. The Host of the Place always does. `src/chatter.ts` decides who of them says what and when. What they say is under `asFriend` in `src/character.ts`, in one list for each occasion, of any length.
 - `src/draw/friends.ts`: draws the Friends 24 times a second, on sheets that `src/draw/backdrop.ts` shows again in the frames between. `seats.ts` says where they sit, on a phone and on a wide screen, and where they stand Outside. `doll.ts` cuts them from their Portrait.
 - `src/holds.ts`: what the player holds down, by finger, key or mouse button.
 - `src/cigarette.ts`: a finished cigarette as plain data, and `measure()` to sum it up.
@@ -43,7 +43,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
 A folder in `src/places/` is a Place. Adding one needs no other code. It holds:
 
-- `place.ts`: its name, its line on the choosing screen and its settings, described in `src/places/place.ts`.
+- `place.ts`: its name, its line on the choosing screen and its settings, described in `src/places/place.ts`. With `host`, the `id` of a Character, that one is its Host: always there, as the player or as a Friend.
 - `far`, `middle` and `near`: three pictures (`.svg`, `.webp`, `.png` or `.jpg`) that lie behind each other. The near one is the table, seen from the player's seat. Everything but the far one needs a see-through background.
 - `mirages/`, optional: small pictures of what a drunk or desperate Character sees there, such as a car with eyes. `mirages` in `place.ts` says where each one stands, with the middle of its foot at that spot, and when it shows. One unit is one unit of its `width` and `height`.
 - `outside/`, only if smoking is not permitted: the same three pictures for its Outside, see below.

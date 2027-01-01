@@ -101,7 +101,7 @@ const camera = new Camera()
 function sitDown(place: Place, character: Character) {
   const mouthScene = new MouthScene(ink, view, character)
   const effects = new Effects(ink, view, mouthScene)
-  const friends = invite(character, (friend) => {
+  const friends = invite(character, place.host, (friend) => {
     const head = friendScene.headOf(friend)
     if (head && phase() !== 'passing') effects.puffFrom(head.mouth)
   })

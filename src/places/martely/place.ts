@@ -12,8 +12,8 @@ export default {
   colour: '#8b8a90',
   // Whoever is lying in the swing.
   server: { from: { x: 392, y: -222 }, sleeve: '#e2683c', skin: '#d99a6c' },
-  // Pálinka.
-  shot: '#f4dc8c',
+  // Clear pálinka. The one at Baktó is golden.
+  shot: '#eef3f0',
   mirages: [
     { picture: 'railing-left', layer: 'middle', x: -424, y: -198, when: 'craving' },
     { picture: 'railing-right', layer: 'middle', x: 700, y: -198, when: 'craving' },

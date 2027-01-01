@@ -176,10 +176,10 @@ export class Friend {
   }
 }
 
-/** Who comes along with `player`: at random at least one of the others, at most all of them. */
-export function invite(player: Character, onExhale: (friend: Friend) => void): Friend[] {
+/** Who comes along with `player`: at random at least one of the others, at most all of them. The Character with the id `host` always does. */
+export function invite(player: Character, host: string | undefined, onExhale: (friend: Friend) => void): Friend[] {
   const others = Object.values(CHARACTERS).filter(({ id }) => id !== player.id)
   const count = 1 + Math.floor(Math.random() * Math.min(MOST, others.length))
-  const order = others.map((character) => ({ character, key: Math.random() })).sort((a, b) => a.key - b.key)
+  const order = others.map((character) => ({ character, key: character.id === host ? -1 : Math.random() })).sort((a, b) => a.key - b.key)
   return order.slice(0, count).map(({ character }) => new Friend(character, onExhale))
 }

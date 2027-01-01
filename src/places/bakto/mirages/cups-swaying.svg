@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="115" viewBox="-194 -258 56 115">
+<title>The cups, which have seen it all</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-177 -232L-155 -232L-157.9 -215L-174.1 -215Z" fill="#e6f0f2" />
+<rect x="-178.5" y="-235" width="25" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-179 -225L-153 -225L-156.4 -207L-175.6 -207Z" fill="#f4eddb" />
+<rect x="-180.5" y="-228" width="29" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-181 -213L-151 -213L-154.9 -191L-177.1 -191Z" fill="#dfe9ec" />
+<rect x="-182.5" y="-216" width="33" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-182 -204L-150 -204L-154.2 -180L-177.8 -180Z" fill="#eef3f4" />
+<rect x="-183.5" y="-207" width="35" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-183 -195L-149 -195L-153.4 -169L-178.6 -169Z" fill="#dfe9ec" />
+<rect x="-184.5" y="-198" width="37" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-184 -184L-148 -184L-152.7 -156L-179.3 -156Z" fill="#3f8fb0" />
+<rect x="-185.5" y="-187" width="39" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-184.5 -173L-147.5 -173L-152.3 -143L-179.7 -143Z" fill="#f2c33c" />
+<rect x="-186" y="-176" width="40" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-186 -194L-146 -194L-151.2 -146L-180.8 -146Z" fill="#d8373f" />
+<rect x="-187.5" y="-197" width="43" height="6" rx="2" fill="#f6f8f8" stroke-width="2" />
+<path d="M-185 -186L-168 -186L-181 -158L-182.8 -162Z" fill="#3f9a4c" stroke-width="1.6" />
+<path d="M-147 -180L-150 -155L-164 -155Z" fill="#f2c33c" stroke-width="1.6" />
+<ellipse cx="-163" cy="-175" rx="6" ry="6" fill="#fff3d8" stroke-width="1.6" />
+<path d="M-153 -190L-156 -152" fill="none" stroke-width="2.4" stroke="#fff" opacity="0.55"/>
+<ellipse cx="-173" cy="-178" rx="5.6" ry="5.6" fill="#fff" stroke-width="2.2" />
+<ellipse cx="-171.2" cy="-176.9" rx="2.4" ry="2.4" fill="#2b0f0a" stroke="none" />
+<ellipse cx="-159" cy="-178.7" rx="6.6" ry="6.6" fill="#fff" stroke-width="2.2" />
+<ellipse cx="-157.2" cy="-177.7" rx="2.8" ry="2.8" fill="#2b0f0a" stroke="none" />
+<path d="M-175 -163q9 8 18 0q-2 10 -9 10q-7 0 -9 -10z" fill="#7a1a12" stroke-width="2" />
+</g></svg>

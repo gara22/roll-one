@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="-30 -290 76 76">
+<title>A log, worried</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="8" cy="-252" rx="33" ry="31.7" fill="#6a4630" />
+<ellipse cx="8" cy="-252" rx="27.7" ry="26.4" fill="#cf9659" stroke-width="1.8" />
+<ellipse cx="9.3" cy="-252" rx="16.6" ry="15.8" fill="none" stroke-width="1.5" stroke="#9a6335"/>
+<ellipse cx="9.3" cy="-252" rx="10.3" ry="9.8" fill="none" stroke-width="1.5" stroke="#9a6335"/>
+<ellipse cx="9.3" cy="-252" rx="4.2" ry="4" fill="none" stroke-width="1.5" stroke="#9a6335"/>
+<ellipse cx="-2.2" cy="-259" rx="8.2" ry="8.2" fill="#fff" stroke-width="2.2" />
+<ellipse cx="-4.7" cy="-257.5" rx="3.5" ry="3.5" fill="#2b0f0a" stroke="none" />
+<ellipse cx="18.2" cy="-260" rx="9.7" ry="9.7" fill="#fff" stroke-width="2.2" />
+<ellipse cx="15.6" cy="-258.5" rx="4.1" ry="4.1" fill="#2b0f0a" stroke="none" />
+<path d="M-2 -238q10 -6 20 0" fill="none" stroke-width="2.6" />
+</g></svg>

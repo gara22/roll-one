@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="82" height="82" viewBox="-159 -299 82 82">
+<title>A log, grinning</title>
+<g stroke="#2b0f0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="-118" cy="-258" rx="36" ry="34.6" fill="#6a4630" />
+<ellipse cx="-118" cy="-258" rx="30.2" ry="28.8" fill="#e0b47e" stroke-width="1.8" />
+<ellipse cx="-116.6" cy="-258" rx="18.1" ry="17.3" fill="none" stroke-width="1.5" stroke="#9a6335"/>
+<ellipse cx="-116.6" cy="-258" rx="11.2" ry="10.7" fill="none" stroke-width="1.5" stroke="#9a6335"/>
+<ellipse cx="-116.6" cy="-258" rx="4.5" ry="4.3" fill="none" stroke-width="1.5" stroke="#9a6335"/>
+<ellipse cx="-128.2" cy="-265" rx="8.2" ry="8.2" fill="#fff" stroke-width="2.2" />
+<ellipse cx="-125.6" cy="-263.5" rx="3.5" ry="3.5" fill="#2b0f0a" stroke="none" />
+<ellipse cx="-107.8" cy="-266" rx="9.7" ry="9.7" fill="#fff" stroke-width="2.2" />
+<ellipse cx="-105.2" cy="-264.5" rx="4.1" ry="4.1" fill="#2b0f0a" stroke="none" />
+<path d="M-132 -248q14 9 28 -1q-3 15 -14 15q-11 0 -14 -14z" fill="#7a1a12" stroke-width="2.2" />
+</g></svg>
