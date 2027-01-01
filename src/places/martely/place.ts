@@ -6,7 +6,6 @@ export default {
   order: 2,
   permitsSmoking: true,
   outside: null,
-  beer: { x: 352, y: 12 },
   // Further right than elsewhere, to stay clear of the bottle.
   ashtray: { x: 94, y: 5, rim: '#d9a441', bowl: '#8a5a22' },
   colour: '#8b8a90',

@@ -7,7 +7,6 @@ export default {
   permitsSmoking: true,
   outside: null,
   host: 'karezs',
-  beer: { x: 352, y: 12 },
   // Further right than elsewhere, to stay clear of the cups.
   ashtray: { x: 94, y: 5, rim: '#5f8f86', bowl: '#37544f' },
   colour: '#7d4a3c',

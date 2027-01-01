@@ -1,4 +1,4 @@
-import { clamp, mix } from '../maths'
+import { clamp, mix, type Point } from '../maths'
 import { type Drinking, SERVED } from '../mouth/drinking'
 import type { OutsideSettings, PlaceSettings } from '../places/place'
 import type { Spot, View } from '../view'
@@ -8,29 +8,47 @@ import { type Ink, INK } from './ink'
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
-/** Empty glasses in a row and how far apart they are, in table units. More of them would hide the Friends. */
-const ROW = { length: 6 }
+/** Where the player's glasses stand, in table units: at their right elbow, clear of what Rolling needs. */
+interface Elbow {
+  /** The glass to drink from. */
+  beer: Point
+  /** The empty ones behind it zigzag away from the player: the nearest two, and how much further each next pair is. */
+  empties: { left: number; right: number; y: number; apart: number }
+}
+/** A phone has so little room beside the paper that the handle of the glass is off the screen. */
+const PHONE: Elbow = { beer: { x: 364, y: 282 }, empties: { left: 356, right: 380, y: 206, apart: 28 } }
+const WIDE: Elbow = { beer: { x: 396, y: 282 }, empties: { left: 364, right: 388, y: 206, apart: 27 } }
+const elbow = (view: View) => (view.isWide ? WIDE : PHONE)
+/** More empty glasses than this would reach the Friends. */
+const MOST_EMPTIES = 6
 /** They are drawn smaller than they would be there, for the same reason. */
 const SMALLER = 0.74
 const EMPTY = { level: 0, foam: 0, ash: 0 }
 
-/** Where on the table each empty glass stands: behind everything that Rolling needs. */
-const emptyPlace = (view: View, i: number) =>
-  (view.isWide ? WIDE_CLUSTER : CLUSTER)[Math.min(i, ROW.length - 1)]!
+/** Where on the table the glass stands that the player drinks from. */
+export const beerPlace = (view: View) => elbow(view).beer
 
-/** Mock-up: on a phone the player's glasses stand at their right elbow, the empty ones behind the full one. */
-const ELBOW = { x: 364, y: 282 }
-const CLUSTER = [0, 1, 2, 3, 4, 5].map((i) => ({ x: i % 2 ? 380 : 356, y: 206 - i * 28 }))
-const WIDE_ELBOW = { x: 396, y: 282 }
-const WIDE_CLUSTER = [0, 1, 2, 3, 4, 5].map((i) => ({ x: i % 2 ? 388 : 364, y: 206 - i * 27 }))
-export const beerPlace = (view: View, _place: { x: number; y: number }) => (view.isWide ? WIDE_ELBOW : ELBOW)
+/** Where on the table each empty glass stands, from near to far. */
+function emptyPlace(view: View, i: number): Point {
+  const { left, right, y, apart } = elbow(view).empties
+  const at = Math.min(i, MOST_EMPTIES - 1)
+  return { x: at % 2 ? right : left, y: y - at * apart }
+}
 
-/** The empty glasses at the back of the table. */
+/** The player's empty glasses, and the one that is on its way to them. */
 export function drawEmpties(ink: Ink, view: View, drinking: Drinking) {
-  const places = Array.from({ length: Math.min(drinking.empties, ROW.length) }, (_, i) => emptyPlace(view, i))
-  for (const { x, y } of places.sort((a, b) => a.y - b.y)) {
-    const spot = view.at(x, y)
-    drawStandingGlass(ink, { ...spot, scale: spot.scale * SMALLER }, EMPTY)
+  const { serving, empties } = drinking
+  const glasses = Array.from({ length: Math.min(empties, MOST_EMPTIES) }, (_, i) => ({ ...emptyPlace(view, i), up: 0, size: SMALLER }))
+  if (serving !== null && serving < SERVED.cleared) {
+    const from = beerPlace(view)
+    const to = emptyPlace(view, empties)
+    const t = smooth(serving / SERVED.cleared)
+    glasses.push({ x: mix(from.x, to.x, t), y: mix(from.y, to.y, t), up: Math.sin(t * Math.PI) * 30, size: mix(1, SMALLER, t) })
+  }
+  // The nearer ones hide the ones behind them.
+  for (const { x, y, up, size } of glasses.sort((a, b) => a.y - b.y)) {
+    const spot = view.at(x, y, up)
+    drawStandingGlass(ink, { ...spot, scale: spot.scale * size }, EMPTY)
   }
 }
 
@@ -39,17 +57,14 @@ export function drawBeerOutside(ink: Ink, view: View, drinking: Drinking, { beer
   if (beer && drinking.raised === 0) drawStandingGlass(ink, view.at(beerAt.x, beerAt.y), drinking, beer)
 }
 
-/** The glass to drink from while nobody holds it, on its way to the empty ones, or a new one being brought. */
-export function drawBeer(ink: Ink, view: View, drinking: Drinking, { beer, server }: Pick<PlaceSettings, 'beer' | 'server'>) {
-  const { serving } = drinking
-  if (serving !== null && serving < SERVED.cleared) {
-    // The empty one goes to the others.
-    const there = emptyPlace(view, drinking.empties)
-    const t = smooth(serving / SERVED.cleared)
-    const spot = view.at(mix(beer.x, there.x, t), mix(beer.y, there.y, t), Math.sin(t * Math.PI) * 30)
-    drawStandingGlass(ink, { ...spot, scale: spot.scale * mix(1, SMALLER, t) }, EMPTY)
-  } else if (serving !== null) drawService(ink, view, (spot) => drawStandingGlass(ink, spot, drinking), view.at(beer.x, beer.y), server, serving)
-  else if (drinking.raised === 0) drawStandingGlass(ink, view.at(beer.x, beer.y), drinking)
+/** The glass to drink from while nobody holds it, or a new one being brought. */
+export function drawBeer(ink: Ink, view: View, drinking: Drinking, server: PlaceSettings['server']) {
+  const { serving, raised } = drinking
+  const { x, y } = beerPlace(view)
+  const spot = view.at(x, y)
+  if (serving === null) {
+    if (raised === 0) drawStandingGlass(ink, spot, drinking)
+  } else if (serving >= SERVED.cleared) drawService(ink, view, (at) => drawStandingGlass(ink, at, drinking), spot, server, serving)
 }
 
 /** Draws what somebody brings, or the empty glass they take away. */

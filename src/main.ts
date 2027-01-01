@@ -744,7 +744,8 @@ function updateOverlay() {
   const { y: middle, scale: unit } = view.layer(1)
   overlay.stampTitle(given && given.title, busy || table.pourer?.state != null, middle + HOME_EDGE * unit + STAMP_BELOW)
   overlay.look(faceOf(mouth.body, isTasting ? null : given, isTasting ? rounds.grade : null))
-  const { x, y, scale } = view.at(beerPlace(view, table.place.beer).x, beerPlace(view, table.place.beer).y)
+  const beer = beerPlace(view)
+  const { x, y, scale } = view.at(beer.x, beer.y)
   const isDone = now === 'finished' ? hasVerdict() : now === 'over' && mouth.smoking!.over! > 1
   // Somebody who may not smoke on here can also begin anew.
   const isStuck = now === 'smoking' && !maySmoke()
@@ -897,14 +898,14 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
     drawEmpties(ink, view, mouth.drinking)
     drawHeaps(ink, view, leavings)
     drawAshtray(ink, view, place.ashtray, leavings)
-    drawBeer(ink, view, mouth.drinking, { beer: beerPlace(view, place.beer), server: serverNow() })
+    drawBeer(ink, view, mouth.drinking, serverNow())
     drawShot()
     if (place.server.from && [rounds, mouth.drinking, ...friends].some(({ serving }) => serving !== null)) friendScene.drawHeads(ink)
   }
   drawHaze(ink.ctx, view, daze)
   if (!outside) scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
   effects.drawBehind()
-  if (!outside) mouthScene.drawGlass(mouth, beerPlace(view, place.beer), time, 'glass')
+  if (!outside) mouthScene.drawGlass(mouth, beerPlace(view), time, 'glass')
   else if (outside.beer) mouthScene.drawGlass(mouth, outside.beerAt, time, outside.beer)
   // There is no table to drum on Outside.
   if (rolling.cigarette && !outside) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)

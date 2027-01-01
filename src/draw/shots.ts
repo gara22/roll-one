@@ -16,8 +16,8 @@ const BOTTOM = 15
 const RIM = 22
 /** What can be seen of a Shot in the glass: from where to where it reaches, as parts of the height. */
 const FILLED = { from: 0.16, to: 0.86 }
-/** Where the player's stands, in table units. */
-const SPOT: Point = { x: 318, y: 200 }
+/** Where the player's stands, in table units: to the left of their beer. */
+const SPOT: { phone: Point; wide: Point } = { phone: { x: 290, y: 190 }, wide: { x: 318, y: 200 } }
 /** The colours of the grades on the bar, from the worst outside to perfect in the middle. */
 const ZONES = [
   { reach: 1, colour: '#c8402f' },
@@ -51,7 +51,10 @@ export const servingShots = ({ serving }: Rounds) =>
   serving === null ? null : serving < PUT_DOWN ? mix(SERVED.cleared, SERVED.there, serving / PUT_DOWN) : mix(SERVED.there, 1, (serving - PUT_DOWN) / (1 - PUT_DOWN))
 
 /** Where the player's Shot stands on the screen. */
-export const shotSpot = (view: View): Spot => (view.isWide ? view.at(SPOT.x, SPOT.y) : view.at(290, 190))
+export function shotSpot(view: View): Spot {
+  const { x, y } = view.isWide ? SPOT.wide : SPOT.phone
+  return view.at(x, y)
+}
 
 /** The player's hand with their Shot: held up while aiming, emptied, and put down again. `raised` is how far it is up, from 0 to 1. */
 export function drawHeldShot(ink: Ink, view: View, look: HandLook, { tipped, glasses }: Rounds, raised: number, shot: ShotLook) {
