@@ -129,3 +129,26 @@ describe('the luck of a Friend', () => {
     expect(average(4)).toBeGreaterThan(average(0))
   })
 })
+
+describe('a Round without the player', () => {
+  it('is drunk by the Friends alone, without waiting for a tap', () => {
+    const events: string[] = []
+    const rounds = new Rounds(2, (event, friend) => events.push(friend === undefined ? event : `${event} ${friend}`))
+    rounds.order(false)
+    expect(rounds.isOnPlayer).toBe(false)
+    run(rounds, 20, { done: () => rounds.phase === 'aiming' })
+    rounds.tap()
+    expect(rounds.phase).toBe('aiming')
+    run(rounds, 20)
+    expect(rounds.grade).toBeNull()
+    expect(events).toEqual(['came', 'down', 'friendTastes 0', 'friendTastes 1', 'friendSpeaks 0', 'friendSpeaks 1', 'over'])
+  })
+
+  it('has the player back in the next one', () => {
+    const rounds = new Rounds(1, () => {})
+    rounds.order(false)
+    run(rounds, 30)
+    rounds.order()
+    expect(rounds.isOnPlayer).toBe(true)
+  })
+})

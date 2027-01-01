@@ -23,6 +23,7 @@ import { drawHoldIcon } from './draw/holdIcons'
 import { Ink } from './draw/ink'
 import { MachineScene } from './draw/machineScene'
 import { MouthScene } from './draw/mouthScene'
+import { PourerScene, together } from './draw/pourer'
 import { drawAshtray, drawHeaps } from './draw/props'
 import { drawHeldShot, drawShotGlass, drawTiming, servingShots, shotSpot } from './draw/shots'
 import { RollingScene } from './draw/rollingScene'
@@ -30,6 +31,7 @@ import { type Friend, invite } from './friends'
 import { type Hold, Holds } from './holds'
 import { between, clamp, type Point } from './maths'
 import { Mouth, type MouthEvent } from './mouth/mouth'
+import { Pourer, type PourerEvent, TRICKY } from './pourer'
 import { type Grade, luck, type RoundEvent, Rounds, SAYING, STRENGTH, TASTING } from './round'
 import { Outdoors, type OutsideEvent } from './outside'
 import { Overlay } from './overlay'
@@ -76,6 +78,10 @@ const SURPRISING = 0.5
 /** Seconds that the hand with a Shot takes to come up, and how far the head goes back to drink it, from 0 to 1. */
 const SHOT_RAISING = 0.35
 const SHOT_TIP = 0.3
+/** The same for looking up at a Pourer. */
+const POURER_TIP = { phone: 0.3, wide: 0.4 }
+/** Seconds in which somebody is embarrassed by a Pourer, before that one answers to a no. */
+const EMBARRASSED = 2
 /** Pixels between the far edge of the table and the stamp on a phone. */
 const STAMP_BELOW = 14
 /** Seconds that a line of the Character which stays up has to itself, before a Friend may take its place for a moment. */
@@ -107,6 +113,7 @@ function sitDown(place: Place, character: Character) {
   })
   const rounds = new Rounds(friends.length, onRound)
   const friendScene = new FriendScene(view, friends, rounds, place.shot)
+  const pourer = place.pourer ? new Pourer(onPourer) : null
   const trick = new PartyTrick(character.trick ?? null)
   const mouth: Mouth = new Mouth((event) => {
     sound.playNoise(event)
@@ -125,6 +132,9 @@ function sitDown(place: Place, character: Character) {
     mouth,
     trick,
     rounds,
+    /** Who brings Rounds without being asked, and how they are drawn. */
+    pourer,
+    pourerScene: pourer && new PourerScene(view, pourer, place.pourerPictures),
     /** How many of them the player has drunk. */
     shots: 0,
     /** Who came along, how they are drawn, and what they say. */
@@ -184,7 +194,7 @@ let swing = 0
 const wantsTouch = window.matchMedia('(pointer: coarse)').matches
 rolling.lift = wantsTouch ? TOUCH_LIFT : 0
 
-const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, send: sendPicture, out: goThroughDoor, putOut: () => table.mouth.smoking?.putOut(), back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer, shots: orderShots })
+const overlay = new Overlay({ start: () => rolling.startRolling(), light: lightUp, send: sendPicture, out: goThroughDoor, putOut: () => table.mouth.smoking?.putOut(), back: goThroughDoor, again: openBag, leave: chooseAgain, more: orderBeer, shots: orderShots, accept: () => table.pourer?.accept(), refuse: answerNo })
 const sender = new Sender(wantsTouch)
 const choice = new Choice(() => sound.choose(), begin)
 const bag = new BagScreen(() => sound.choose())
@@ -342,18 +352,66 @@ function orderBeer() {
 
 /** "Egy kör felest!" */
 function orderShots() {
-  if (!mayOrderShots() || isBusy()) return
+  if (table.pourer || !mayHaveShots() || isBusy()) return
+  handsFree()
+  table.rounds.order()
+}
+
+/** Whatever the player is doing with their hands stops, and nobody says anything else. */
+function handsFree() {
   holds.releaseAll()
   waving = false
   sinceHold = 0
   remark.left = 0
   table.trick.lower()
   table.chatter.stop()
-  table.rounds.order()
+}
+
+/** The other button under an offer, which is no answer at all once there is no saying no. */
+function answerNo() {
+  const { pourer } = table
+  if (pourer?.canRefuse) pourer.refuse()
+  else pourer?.accept()
+}
+
+function onPourer(event: PourerEvent) {
+  if (event === 'offers') {
+    handsFree()
+    sound.playNoise('bump')
+    return
+  }
+  // The Friends drink either way.
+  table.rounds.order(event === 'accepted')
+  if (event === 'accepted') sound.playNoise('pleased')
+}
+
+/** What a Pourer says now, or null. Whoever is embarrassed by them goes first. */
+function pourerTalk() {
+  const { pourer, place } = table
+  if (!pourer?.state || !place.pourer) return null
+  const { name, offers, accepted, refused } = place.pourer
+  const turn = pourer.visits - 1
+  const lines = pourer.state === 'offering' ? offers[pourer.insistence]! : pourer.state === 'accepted' ? accepted : refused
+  if (pourer.state === 'refused' && embarrassed() && pourer.since < EMBARRASSED) return null
+  return { name, line: lines[turn % lines.length]! }
+}
+
+/** The Friend who is embarrassed by the Pourer, or null. */
+function embarrassed() {
+  const id = table.place.pourer?.embarrasses?.id
+  return table.friends.find(({ character }) => character.id === id) ?? null
+}
+
+/** What that Friend says right after a no, or null. */
+function embarrassedTalk() {
+  const { pourer, place, friendScene } = table
+  const friend = pourer?.state === 'refused' && pourer.since < EMBARRASSED ? embarrassed() : null
+  const head = friend && friendScene.headOf(friend)
+  return head && { name: friend.character.name, line: slur(place.pourer!.embarrasses!.asFriend, friend.body.step), head }
 }
 
 /** Whether the player is at the table with their hands free for a Shot, and nobody else is bringing anything. */
-function mayOrderShots() {
+function mayHaveShots() {
   const now = phase()
   const { rounds, outdoors, mouth } = table
   if (outdoors || !rounds.canOrder || mouth.drinking.serving !== null || mouth.smoking?.task === 'putOut') return false
@@ -367,9 +425,11 @@ function onRound(event: RoundEvent, index?: number) {
   if (event === 'came') sound.playNoise('shots')
   if (event === 'down') {
     sound.playNoise('gulp')
+    for (const { body } of friends) body.drink(STRENGTH)
+    if (!rounds.joined) return
     table.shots++
     hasDrunkShot = true
-    for (const { body } of [mouth, ...friends]) body.drink(STRENGTH)
+    mouth.body.drink(STRENGTH)
   }
   if (event === 'taste') {
     const grade = rounds.grade!
@@ -406,6 +466,7 @@ function forgetTastes(friends: Friend[]) {
 /** The Shots are cleared away, because the player gets up or needs the table. */
 function clearShots() {
   table.rounds.clear()
+  table.pourer?.leave()
   forgetTastes(table.friends)
 }
 
@@ -473,7 +534,8 @@ let last: Point = { x: 0, y: 0 }
 const pointer = new Pointer(canvas, {
   press(at, touch) {
     sound.unlock()
-    if (table.rounds.phase) {
+    if (table.pourer?.isOffering) return false
+    if (table.rounds.isOnPlayer) {
       table.rounds.tap()
       return false
     }
@@ -497,8 +559,9 @@ const pointer = new Pointer(canvas, {
 
 const holds = new Holds(canvas, (hold, by) => {
   sound.unlock()
+  if (table.pourer?.isOffering) return false
   // With a Shot in the hand, everything that could be held only says when to drink it.
-  if (table.rounds.phase) {
+  if (table.rounds.isOnPlayer) {
     table.rounds.tap()
     return false
   }
@@ -565,10 +628,10 @@ function drawHoldIcons(smokes: boolean, drinks: boolean) {
 }
 
 /** Nobody talks or offers anything while there is a glass or a cigarette in front of your face. */
-const isBusy = () => isToasting() || table.mouth.drinking.raised > 0.3 || (table.mouth.smoking?.raised ?? 0) > 0.3
+const isBusy = () => isToasting() || table.pourer?.isOffering || table.mouth.drinking.raised > 0.3 || (table.mouth.smoking?.raised ?? 0) > 0.3
 
-/** From ordering Shots until the player has drunk theirs. */
-const isToasting = () => table.rounds.phase !== null && table.rounds.phase !== 'tasting'
+/** From the moment Shots are on their way until the player has drunk theirs. */
+const isToasting = () => table.rounds.isOnPlayer && table.rounds.phase !== 'tasting'
 
 /** Looks at the finished cigarette for a moment, then stamps it. Waits while the player drinks. */
 function tickVerdict(dt: number) {
@@ -651,12 +714,14 @@ function ownTalk(): { line: string; urgent: boolean } | null {
 
 /** Lets the Friends talk whenever nobody else has anything to say. */
 function tickTalk(dt: number) {
-  const { chatter } = table
+  const { chatter, pourer } = table
+  const shy = pourer && !chatter.current ? embarrassed() : null
+  if (shy) shy.talking = embarrassedTalk() !== null
   const own = ownTalk()
   if (own && !own.urgent) talk = { line: own.line, since: talk.line === own.line ? talk.since + dt : 0 }
   const isJudging = phase() === 'finished' && !hasVerdict()
   const waits = table.rounds.isEnding || own === null || (!own.urgent && (chatter.current !== null || talk.since > STANDING))
-  chatter.tick(dt, waits && !doorway && !isBusy() && !isJudging && !otherTalk())
+  chatter.tick(dt, waits && !doorway && !isBusy() && !isJudging && !otherTalk() && !pourer?.state)
   // It has its time to itself again afterwards.
   if (chatter.current) talk.since = 0
 }
@@ -666,13 +731,18 @@ function updateOverlay() {
   const { mouth, outdoors, chatter, friendScene, rounds } = table
   const isTasting = rounds.phase === 'tasting'
   const busy = isBusy() || isTasting
-  overlay.say(chatter.current || (isBusy() && !currentLesson(rolling)) ? null : (ownTalk()?.line ?? null))
+  const { pourer, pourerScene, place, character } = table
+  const isOffering = pourer?.isOffering === true
+  const embarrasses = place.pourer?.embarrasses
+  const protest = isOffering && embarrasses?.id === character.id ? slur(embarrasses.asPlayer, mouth.body.step) : null
+  overlay.say(protest ?? (pourer?.state || chatter.current || (isBusy() && !currentLesson(rolling)) ? null : (ownTalk()?.line ?? null)))
+  overlay.offerShot(isOffering ? { canRefuse: pourer.canRefuse, shy: pourer.insistence === TRICKY, dodges: pourer.insistence === TRICKY && !calm.matches } : null)
   const head = chatter.current && friendScene.headOf(chatter.current.friend)
-  overlay.sayFriend(head && { name: chatter.current!.friend.character.name, line: chatter.current!.line, head })
+  overlay.sayFriend(embarrassedTalk() ?? (head && { name: chatter.current!.friend.character.name, line: chatter.current!.line, head }))
   overlay.showCraving(mouth.body.craving, time, calm.matches)
   const given = now === 'finished' && !outdoors && judging >= STAMP_AFTER ? verdict : null
   const { y: middle, scale: unit } = view.layer(1)
-  overlay.stampTitle(given && given.title, busy, middle + HOME_EDGE * unit + STAMP_BELOW)
+  overlay.stampTitle(given && given.title, busy || table.pourer?.state != null, middle + HOME_EDGE * unit + STAMP_BELOW)
   overlay.look(faceOf(mouth.body, isTasting ? null : given, isTasting ? rounds.grade : null))
   const { x, y, scale } = view.at(table.place.beer.x, table.place.beer.y)
   const isDone = now === 'finished' ? hasVerdict() : now === 'over' && mouth.smoking!.over! > 1
@@ -689,13 +759,15 @@ function updateOverlay() {
     out: !maySmoke() && !busy && (isDone || isStuck),
     putOut: now === 'smoking' && !busy && mouth.smoking!.lit && mouth.smoking!.task !== 'putOut',
     back: outdoors !== null && !busy,
-    shots: !busy && mayOrderShots(),
+    shots: !busy && !pourer && mayHaveShots(),
     again: !outdoors && !busy && (isDone || isStuck),
     nudgeStart: teacher.idle > 3,
     nudgeOut: sinceWarning < NUDGING,
   })
   // Last, because it keeps clear of the buttons.
-  const other = otherTalk()
+  const pouring = pourerTalk()
+  const face = pouring && pourerScene!.head
+  const other = pouring ? { says: pouring, at: { x: face!.mouth.x + face!.half, y: face!.mouth.y } } : otherTalk()
   overlay.sayOther(other && other.says, other && other.at)
 }
 
@@ -727,6 +799,7 @@ function frame(now: number) {
     // Beer wears off, the Craving grows and the next Round gets closer while the player chooses, too.
     for (const { body } of [table.mouth, ...table.friends]) body.tick(dt)
     table.rounds.tick(dt, table.mouth.body.alcohol)
+    table.pourer?.tick(dt, false)
     return bag.draw(time, faceOf(table.mouth.body, null))
   }
   const { effects, mouth, mouthScene, daze, trick, rounds } = table
@@ -739,11 +812,13 @@ function frame(now: number) {
 
   const smokes = holds.has('smoke')
   const drinks = holds.has('drink')
-  mouth.tick(dt, smokes, drinks, rounds.phase === null)
+  mouth.tick(dt, smokes, drinks, !rounds.isOnPlayer && !table.pourer?.isOffering)
   rounds.tick(dt, mouth.body.alcohol)
+  table.pourer?.tick(dt, mayHaveShots() && !isBusy() && !sender.isOpen)
+  table.pourerScene?.update(dt, calm.matches)
   shotRaised = calm.matches ? Number(holdsShot()) : clamp(shotRaised + (holdsShot() ? dt : -dt) / SHOT_RAISING, 0, 1)
   // A beer can still be on its way when the next cigarette is begun.
-  trick.tick(dt, rounds.phase !== null || smokes || drinks || waving || rolling.step !== 'done' || (mouth.smoking?.reach ?? 0) > 0)
+  trick.tick(dt, rounds.isOnPlayer || table.pourer?.isOffering === true || smokes || drinks || waving || rolling.step !== 'done' || (mouth.smoking?.reach ?? 0) > 0)
   mouthScene.toasting = isToasting()
   // For people who asked for less motion the hands are there or not, and never on their way.
   mouthScene.tricking = calm.matches ? Math.round(trick.raised) : trick.raised
@@ -762,8 +837,10 @@ function frame(now: number) {
   effects.update(mouth, time, dt, touching)
   daze.update(mouth.body, view, dt, rolling.step !== 'done', touching)
   // The head goes back with the Shot.
-  const back = rounds.phase === 'tipping' ? Math.sin(rounds.tipped * Math.PI) * SHOT_TIP : 0
-  view.tip = Math.max(lookUp, mouth.tip, back)
+  const back = rounds.isOnPlayer && rounds.phase === 'tipping' ? Math.sin(rounds.tipped * Math.PI) * SHOT_TIP : 0
+  // And up at whoever offers one.
+  const up = table.pourerScene?.raised ?? 0
+  view.tip = Math.max(lookUp, mouth.tip, back, (view.isWide ? POURER_TIP.wide : POURER_TIP.phone) * up * up * (3 - 2 * up))
   if ((mouth.smoking?.raised ?? 0) === 1) tried.add('smoke')
   if (mouth.drinking.raised === 1) tried.add('drink')
   sinceHold = smokes || drinks ? 0 : sinceHold + dt
@@ -810,17 +887,17 @@ function overAshtray() {
 
 /** Everything there is to see where the player is now. */
 function drawScene(smokes: boolean, drinks: boolean, dt: number) {
-  const { place, character, mouthScene, effects, mouth, trick, daze, outdoors, surprise, leavings, friends, friendScene, rounds } = table
+  const { place, character, mouthScene, effects, mouth, trick, daze, outdoors, surprise, leavings, friends, friendScene, rounds, pourerScene } = table
   const outside = outdoors && place.outside
   const onTable: Sight | null = surprise && { ...surprise, layer: 'near' }
-  backdrop.draw(ink, view, daze, outdoors?.figures ?? (onTable && !surprise!.leaves ? [onTable] : []), friendScene)
+  backdrop.draw(ink, view, daze, outdoors?.figures ?? (onTable && !surprise!.leaves ? [onTable] : []), pourerScene ? together(pourerScene, friendScene) : friendScene)
   if (outside) drawBeerOutside(ink, view, mouth.drinking, outside)
   else {
-    friendScene.drawServices(ink, place.server)
+    friendScene.drawServices(ink, serverNow())
     drawEmpties(ink, view, mouth.drinking)
     drawHeaps(ink, view, leavings)
     drawAshtray(ink, view, place.ashtray, leavings)
-    drawBeer(ink, view, mouth.drinking, place)
+    drawBeer(ink, view, mouth.drinking, { beer: place.beer, server: serverNow() })
     drawShot()
     if (place.server.from && [rounds, mouth.drinking, ...friends].some(({ serving }) => serving !== null)) friendScene.drawHeads(ink)
   }
@@ -841,18 +918,25 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
   // Whoever sat in the player's seat gets up and shuffles off.
   if (onTable && surprise!.leaves && sinceBack < LEAVING) backdrop.drawFigure(ink.ctx, view, { ...onTable, x: onTable.x + 900 * (sinceBack / LEAVING) ** 2 })
   if (outdoors?.passing && !calm.matches) drawHeadlights(ink.ctx, view, outdoors.passing)
-  if (!rounds.phase) drawHoldIcons(smokes, drinks)
+  if (!rounds.isOnPlayer && !table.pourer?.isOffering) drawHoldIcons(smokes, drinks)
+}
+
+/** Whose arm brings things: the Pourer's own while they are there. */
+function serverNow() {
+  const { place, pourerScene } = table
+  return pourerScene?.raised ? { ...place.server, from: pourerScene.hands } : place.server
 }
 
 /** Whether the player has their Shot in the hand. */
-const holdsShot = () => table.rounds.phase === 'aiming' || table.rounds.phase === 'tipping'
+const holdsShot = () => table.rounds.isOnPlayer && (table.rounds.phase === 'aiming' || table.rounds.phase === 'tipping')
 
 /** The player's Shot while nobody holds it, or being brought. */
 function drawShot() {
   const { rounds, place } = table
+  if (!rounds.joined) return
   const bringing = servingShots(rounds)
   const spot = shotSpot(view)
-  if (bringing !== null) drawService(ink, view, (at) => drawShotGlass(ink, at, place.shot), spot, place.server, bringing)
+  if (bringing !== null) drawService(ink, view, (at) => drawShotGlass(ink, at, place.shot), spot, serverNow(), bringing)
   else if (rounds.glasses && shotRaised === 0) drawShotGlass(ink, spot, rounds.glasses === 'full' ? place.shot : null)
 }
 

@@ -11,6 +11,9 @@ const find = <T extends HTMLElement>(id: string) => document.getElementById(id) 
 /** The part of the screen on each side that the Portrait and the lung take, and how far down they reach, in pixels. */
 const CORNER = { width: 78, height: 84 }
 
+/** Milliseconds that the no needs to jump away. */
+const DODGING = 250
+
 /** The words and buttons on top of the picture. */
 export class Overlay {
   private readonly portrait = new RoundPortrait(find('portrait'))
@@ -38,10 +41,17 @@ export class Overlay {
   private readonly friendSpeech = find('friendSpeech')
   private readonly more = find<HTMLButtonElement>('more')
   private readonly shots = find<HTMLButtonElement>('shots')
+  private readonly offer = find('offer')
+  private readonly accept = find<HTMLButtonElement>('accept')
+  private readonly refuse = find<HTMLButtonElement>('refuse')
+  /** Whether the no still has to jump away once. */
+  private dodges = false
+  /** When it did, in milliseconds: on its way it cannot be hit. */
+  private dodgedAt = -Infinity
   private readonly lung = find<HTMLCanvasElement>('lung')
   private readonly lungInk = new Ink(this.lung.getContext('2d')!)
 
-  constructor(on: { start(): void; light(): void; send(): void; out(): void; putOut(): void; back(): void; again(): void; leave(): void; more(): void; shots(): void }) {
+  constructor(on: { start(): void; light(): void; send(): void; out(): void; putOut(): void; back(): void; again(): void; leave(): void; more(): void; shots(): void; accept(): void; refuse(): void }) {
     find('authority').textContent = TEXTS.stamp
     this.start.textContent = TEXTS.startRolling
     this.light.textContent = TEXTS.lightUp
@@ -53,6 +63,7 @@ export class Overlay {
     this.leave.textContent = TEXTS.chooseAgain
     this.more.textContent = TEXTS.anotherBeer
     this.shots.textContent = TEXTS.orderShots
+    this.accept.textContent = TEXTS.acceptShot
     this.lung.setAttribute('aria-label', TEXTS.craving)
     this.start.addEventListener('click', on.start)
     this.light.addEventListener('click', on.light)
@@ -64,6 +75,12 @@ export class Overlay {
     this.leave.addEventListener('click', on.leave)
     this.more.addEventListener('click', on.more)
     this.shots.addEventListener('click', on.shots)
+    this.accept.addEventListener('click', on.accept)
+    this.refuse.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && this.dodge())
+    // A key gets no for an answer at once: `detail` counts clicks, and is 0 without any.
+    this.refuse.addEventListener('click', (event) => {
+      if (!event.detail || !this.dodge()) on.refuse()
+    })
   }
 
   /** Shows the words and buttons of a Character, or hides everything when null. */
@@ -166,6 +183,31 @@ export class Overlay {
     const x = clamp(at.x - width / 2, 8, window.innerWidth - width - 8)
     const y = this.stamp.hidden ? at.y : Math.max(at.y, this.stamp.getBoundingClientRect().bottom + 4)
     this.more.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+  }
+
+  /**
+   * Shows the answers to a Pourer, or none when null. `shy` makes the no small, and `dodges` makes it
+   * jump away once. Without `canRefuse` both answers mean yes.
+   */
+  offerShot(offer: { canRefuse: boolean; shy: boolean; dodges: boolean } | null) {
+    const isNew = this.offer.hidden && offer !== null
+    this.offer.hidden = offer === null
+    if (!offer || !isNew) return
+    this.refuse.textContent = !offer.canRefuse ? TEXTS.giveIn : offer.shy ? TEXTS.refuseShyly : TEXTS.refuseShot
+    this.refuse.classList.toggle('shy', offer.shy)
+    this.refuse.classList.remove('dodged')
+    this.dodges = offer.dodges
+  }
+
+  /** The no jumps to the other side of the yes. Returns whether it got away. */
+  private dodge() {
+    if (!this.dodges) return performance.now() - this.dodgedAt < DODGING
+    this.dodges = false
+    this.dodgedAt = performance.now()
+    const [yes, no] = [this.accept.offsetWidth, this.refuse.offsetWidth]
+    this.refuse.style.setProperty('--dodge', `${-(yes + no + 24)}px`)
+    this.refuse.classList.add('dodged')
+    return true
   }
 
   /** Shows the buttons that can be used now. Leaving goes with `again`. A nudged button bounces. */

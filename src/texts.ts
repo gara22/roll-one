@@ -30,6 +30,11 @@ export const TEXTS = {
   rollAnother: 'Sodrok még egyet',
   anotherBeer: 'Még egyet!',
   orderShots: 'Egy kör felest!',
+  /** The answers to a Pourer: yes, no, a no that is hard to get out, and the only other answer when there is no saying no. */
+  acceptShot: 'Jöhet!',
+  refuseShot: 'Most nem, köszi',
+  refuseShyly: 'nem…',
+  giveIn: 'Na jó…',
   /** While the player aims, and how to do it, until they have drunk their first. */
   drinkShot: 'Húzd le!',
   howToDrinkShot: 'Koppints, amikor középen jár!',

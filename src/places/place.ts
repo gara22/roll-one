@@ -20,8 +20,21 @@ export interface PlaceSettings {
   server: Server
   /** The colour of what is poured there as a Shot. */
   shot: string
+  /** Who brings Rounds there without being asked. The player cannot order any then. */
+  pourer?: PourerSettings
   /** What the Character sees that is not there. */
   mirages: Mirage[]
+}
+
+/** A Pourer. Their pictures are in the folder `pourer` of the Place, one for each `Mood`. */
+export interface PourerSettings {
+  name: string
+  /** What they say with an offer, for each step from polite to no way out, in turns. */
+  offers: string[][]
+  accepted: string[]
+  refused: string[]
+  /** A Character who is embarrassed by them: what that one says to an offer as the player, and to a no as a Friend. */
+  embarrasses?: { id: string; asPlayer: string; asFriend: string }
 }
 
 export interface Server {
@@ -127,4 +140,6 @@ export interface Outside extends OutsideSettings, Scenery {}
 
 export interface Place extends Omit<PlaceSettings, 'outside'>, Scenery {
   outside: Outside | null
+  /** The pictures of its Pourer, by mood. */
+  pourerPictures: Files
 }

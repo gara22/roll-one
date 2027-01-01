@@ -61,8 +61,12 @@ A small strong drink, downed in one go. Each Place pours its own kind. How well 
 _Avoid_: Short, chaser, feles
 
 **Round**:
-One Shot each for the player and every Friend, ordered by the player at the table. Beers do not come in Rounds.
+One Shot each for the player and every Friend, ordered by the player at the table, or offered by a Pourer where there is one. Whoever refuses an offered Round goes without, and the Friends drink anyway. Beers do not come in Rounds.
 _Avoid_: Order, turn, kör
+
+**Pourer**:
+Somebody who brings Rounds without being asked, and gets pushier with every refusal until one is accepted. Neither a Character nor a Friend. Only Baktó has one, and there the player cannot order Rounds.
+_Avoid_: NPC, waiter, server
 
 **Craving**:
 How badly the Character wants a cigarette. It rises over time, and faster the more they have drunk; smoking lowers it.

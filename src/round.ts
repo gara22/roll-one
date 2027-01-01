@@ -27,6 +27,8 @@ export const PUT_DOWN = 0.6
 const PATIENCE = 6
 /** How fast the marker swings when sober, and when as drunk as possible. */
 const SPEED = { sober: 2.4, drunk: 3.7 }
+/** Seconds that the Friends hold theirs up when the player does not drink along. */
+const CHEERS = 1
 /** Seconds that the player has for their reaction, and that each Friend has for what they say. */
 export const TASTING = 2.6
 export const SAYING = 2.2
@@ -55,9 +57,9 @@ interface Coming {
   friend?: number
 }
 
-/** The Rounds of Shots that the player orders, one at a time. Knows nothing about the screen. */
+/** The Rounds of Shots at a table, one at a time. Knows nothing about the screen. */
 export class Rounds {
-  /** What goes on now, or null while the player is free to do anything else. */
+  /** What goes on now, or null while nobody drinks a Shot. */
   phase: Phase | null = null
   /** Seconds since the phase began. */
   since = 0
@@ -65,6 +67,8 @@ export class Rounds {
   grade: Grade | null = null
   /** The glasses in front of everybody, or null when there are none. */
   glasses: 'full' | 'empty' | null = null
+  /** Whether the player drinks along in this Round. */
+  joined = true
   /** How far the marker has swung. */
   private swing = 0
   /** Seconds since everybody drank. */
@@ -94,6 +98,11 @@ export class Rounds {
     return this.phase === 'tipping' ? Math.min(1, this.since / TIPPING) : this.phase === 'tasting' ? 1 : 0
   }
 
+  /** Whether the player has their hands full with it. */
+  get isOnPlayer() {
+    return this.phase !== null && this.joined
+  }
+
   get canOrder() {
     return this.phase === null && !this.toCome.length && this.sinceDown >= PAUSE
   }
@@ -103,8 +112,10 @@ export class Rounds {
     return this.phase === null && this.toCome.length > 0
   }
 
-  order() {
+  /** `joined` is false when only the Friends drink. */
+  order(joined = true) {
     if (!this.canOrder) return
+    this.joined = joined
     this.grade = this.glasses = null
     this.swing = 0
     this.enter('coming')
@@ -112,7 +123,7 @@ export class Rounds {
 
   /** The player drinks now. */
   tap() {
-    if (this.phase === 'aiming') this.drink(gradeOf(this.marker))
+    if (this.phase === 'aiming' && this.joined) this.drink(gradeOf(this.marker))
   }
 
   /** The glasses are taken away and nobody reacts any more, because the player does something else. */
@@ -132,6 +143,8 @@ export class Rounds {
         this.emit('came')
       }
       if (this.since >= COMING) this.enter('aiming')
+    } else if (this.phase === 'aiming' && !this.joined) {
+      if (this.since >= CHEERS) this.enter('tipping')
     } else if (this.phase === 'aiming') {
       this.swing += dt * mix(SPEED.sober, SPEED.drunk, alcohol / MOST_DRUNK)
       if (this.since >= PATIENCE) this.drink('worst')
@@ -154,11 +167,11 @@ export class Rounds {
   private putDown() {
     this.glasses = 'empty'
     this.sinceDown = 0
-    this.enter('tasting')
+    this.enter(this.joined ? 'tasting' : null)
     const friends = Array.from({ length: this.friends }, (_, friend) => friend)
     this.toCome = [
-      { at: 0, event: 'taste' as const },
-      ...COUGHS[this.grade!].map((at) => ({ at, event: 'cough' as const })),
+      ...(this.joined ? [{ at: 0, event: 'taste' as const }] : []),
+      ...(this.grade ? COUGHS[this.grade] : []).map((at) => ({ at, event: 'cough' as const })),
       ...friends.map((friend) => ({ at: FACES.first + friend * FACES.apart, event: 'friendTastes' as const, friend })),
       ...friends.map((friend) => ({ at: TASTING + friend * SAYING, event: 'friendSpeaks' as const, friend })),
       { at: TASTING + this.friends * SAYING, event: 'over' as const },

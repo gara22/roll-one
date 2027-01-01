@@ -266,6 +266,36 @@ button.nudge {
   padding: 0 14px;
 }
 
+/* The answers to a Pourer. */
+#offer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+#refuse {
+  transition: translate 0.18s ease-out;
+}
+
+/* Hard to get out, but never too small for a finger. */
+#refuse.shy {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* To the other side of the yes. */
+#refuse.dodged {
+  translate: var(--dodge) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #refuse {
+    transition: none;
+  }
+}
+
 /* The picture, where the browser cannot send it. */
 #sending {
   box-sizing: border-box;

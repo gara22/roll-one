@@ -20,6 +20,10 @@ export class Sender {
   private readonly byTouch: boolean
   private file: File | null = null
 
+  get isOpen() {
+    return this.screen.open
+  }
+
   constructor(byTouch: boolean) {
     this.byTouch = byTouch
     this.retry.textContent = TEXTS.send

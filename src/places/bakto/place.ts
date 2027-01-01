@@ -11,10 +11,17 @@ export default {
   // Further right than elsewhere, to stay clear of the cups.
   ashtray: { x: 94, y: 5, rim: '#5f8f86', bowl: '#37544f' },
   colour: '#7d4a3c',
-  // Somebody behind the woodpile, through the gap in it.
-  server: { from: { x: 330, y: -250 }, sleeve: '#3f6f9c', skin: '#e5a77c' },
+  // The same who pours, from behind the woodpile, through the gap in it.
+  server: { from: { x: 330, y: -250 }, sleeve: '#c98d61', skin: '#c98d61' },
   // Golden pálinka. The one at Mártély is clear.
   shot: '#f0cf72',
+  pourer: {
+    name: 'Karezs faterja',
+    offers: [['Fiúk, egy pálinka?'], ['Én öntöm, ti isszátok!'], ['Igyatok, fiúk!'], ['Már kitöltöttem.', 'Nem kérdeztem.']],
+    accepted: ['Na ugye! Ez a beszéd!'],
+    refused: ['Jó. Megjegyeztem.'],
+    embarrasses: { id: 'karezs', asPlayer: 'Apa, nem kérek!', asFriend: 'Apa, nem kérnek!' },
+  },
   mirages: [
     { picture: 'log-grinning', layer: 'middle', x: -118, y: -217, when: 'drunk', rocks: 6 },
     { picture: 'log-worried', layer: 'middle', x: 8, y: -214, when: 'drunk', rocks: 8 },

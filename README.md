@@ -20,6 +20,7 @@ The game's name lives in `.env`. The vocabulary is in [CONTEXT.md](CONTEXT.md).
 - `src/rolling/`: the rules of Rolling, in table units, without drawing or input. `machine.ts` has those for a Tekerő, drawn by `src/draw/machineScene.ts`.
 - `src/mouth/`: the rules of smoking and drinking, without drawing or input. `mouth.ts` is where the two meet.
 - `src/round.ts`: the rules of a Round of Shots: the timing and its grades, who reacts when, and when the next one can be ordered. `REACHES`, `SPEED`, `PATIENCE` and `PAUSE` at its top decide how hard it is. `onRound` in `src/main.ts` says what comes of it, and `src/draw/shots.ts` draws the glasses and the bar. What everybody says about a Shot is `shots` in `src/character.ts`, and `liked`, `complained` and `coughed` under `asFriend`. What a Place pours is `shot` in its `place.ts`.
+- `src/pourer.ts`: the rules of a Pourer: when they come with an offer, and how they get pushier with every no. The times at its top decide how much of a nuisance they are. `onPourer` in `src/main.ts` says what comes of an answer, and `src/draw/pourer.ts` draws them.
 - `src/ashtray.ts`: what smoking leaves at the table: ash and stubs in the ashtray, and ash that fell next to it.
 - `src/choice.ts`: the two choices that start the game. `src/memory.ts` remembers the last ones, and the last items from each Bag.
 - `src/bag.ts`: the open Bag, where the player picks paper, filter and tobacco before each cigarette.
@@ -45,6 +46,7 @@ A folder in `src/places/` is a Place. Adding one needs no other code. It holds:
 
 - `place.ts`: its name, its line on the choosing screen and its settings, described in `src/places/place.ts`. With `host`, the `id` of a Character, that one is its Host: always there, as the player or as a Friend.
 - `far`, `middle` and `near`: three pictures (`.svg`, `.webp`, `.png` or `.jpg`) that lie behind each other. The near one is the table, seen from the player's seat. Everything but the far one needs a see-through background.
+- `pourer/`, only with a `pourer` in `place.ts`, which has what they say: four pictures of them, `friendly`, `offended`, `pushy` and `delighted`, in the frame of the ones of Baktó.
 - `mirages/`, optional: small pictures of what a drunk or desperate Character sees there, such as a car with eyes. `mirages` in `place.ts` says where each one stands, with the middle of its foot at that spot, and when it shows. One unit is one unit of its `width` and `height`.
 - `outside/`, only if smoking is not permitted: the same three pictures for its Outside, see below.
 - `surprises/`, optional: small pictures of what may have changed at the table while the player was Outside, named under `surprises` in the settings of the Outside.

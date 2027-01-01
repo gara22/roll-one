@@ -1,4 +1,5 @@
 import type { Files, Layer, Mirage, Outside, OutsideSettings, Place, PlaceSettings, Scenery } from './place'
+import { MOODS } from '../pourer'
 
 // Every folder here is a Place; nothing else needs to know about it. See the README for the format.
 const settings = import.meta.glob<PlaceSettings>('./*/place.ts', { eager: true, import: 'default' })
@@ -34,6 +35,7 @@ function placeIn(folder: string, { outside, ...place }: PlaceSettings): Place {
     ...place,
     ...sceneryIn(folder, place.mirages),
     figurePictures: findAll(`${folder}/surprises`, outside?.surprises.map(({ picture }) => picture) ?? []),
+    pourerPictures: place.pourer ? findAll(`${folder}/pourer`, MOODS) : {},
     outside: outside && outsideIn(`${folder}/outside`, outside),
   }
 }
