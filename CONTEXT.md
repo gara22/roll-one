@@ -17,8 +17,12 @@ The person the player chooses to be, after choosing a Place. Each has their own 
 _Avoid_: Avatar, player, skin
 
 **Friend**:
-A Character the player did not choose, who has come along to the same Place. Who comes is up to chance, and they stay for the whole evening. They drink, smoke and talk by themselves, but have no Craving and do no Rolling.
+A Character the player did not choose, who has come along to the same Place. Who comes is up to chance, except for a Host, and they stay for the whole evening. They drink, smoke and talk by themselves, but have no Craving and do no Rolling.
 _Avoid_: NPC, companion, guest
+
+**Host**:
+The Character a Place belongs to, who is always there: as the player, or else as a Friend. Not every Place has one.
+_Avoid_: Owner, resident, landlord
 
 **Portrait**:
 The cartoon face of a Character, shown when choosing one and beside what they say. Their face there goes with how they are doing. Of the player's own Character only the hands and arms are seen in the scene itself, but a Friend is there with the face of their Portrait.
