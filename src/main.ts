@@ -26,10 +26,9 @@ import { MouthScene } from './draw/mouthScene'
 import { drawAshtray, drawHeaps } from './draw/props'
 import { drawHeldShot, drawShotGlass, drawTiming, servingShots, shotSpot } from './draw/shots'
 import { RollingScene } from './draw/rollingScene'
-import { invite } from './friends'
+import { type Friend, invite } from './friends'
 import { type Hold, Holds } from './holds'
 import { between, clamp, type Point } from './maths'
-import { SERVED } from './mouth/drinking'
 import { Mouth, type MouthEvent } from './mouth/mouth'
 import { type Grade, luck, type RoundEvent, Rounds, SAYING, STRENGTH, TASTING } from './round'
 import { Outdoors, type OutsideEvent } from './outside'
@@ -393,16 +392,21 @@ function onRound(event: RoundEvent, index?: number) {
   }
   if (friend && event === 'friendSpeaks') {
     // Everybody is done with their face once they have said something.
-    for (const other of friends.slice(0, index)) other.taste = null
+    forgetTastes(friends.slice(0, index))
     if (friend.taste && !isBusy()) chatter.comment(friend, TASTES[friend.taste], SAYING)
   }
-  if (event === 'over') for (const other of friends) other.taste = null
+  if (event === 'over') forgetTastes(friends)
+}
+
+/** They are done making a face about their Shot. */
+function forgetTastes(friends: Friend[]) {
+  for (const friend of friends) friend.taste = null
 }
 
 /** The Shots are cleared away, because the player gets up or needs the table. */
 function clearShots() {
   table.rounds.clear()
-  for (const friend of table.friends) friend.taste = null
+  forgetTastes(table.friends)
 }
 
 /** Back to the first choice. */
@@ -720,8 +724,9 @@ function frame(now: number) {
   requestAnimationFrame(frame)
   if (choice.open) return
   if (bag.open) {
-    // Beer wears off and the Craving grows while the player chooses, too.
+    // Beer wears off, the Craving grows and the next Round gets closer while the player chooses, too.
     for (const { body } of [table.mouth, ...table.friends]) body.tick(dt)
+    table.rounds.tick(dt, table.mouth.body.alcohol)
     return bag.draw(time, faceOf(table.mouth.body, null))
   }
   const { effects, mouth, mouthScene, daze, trick, rounds } = table
@@ -739,7 +744,7 @@ function frame(now: number) {
   shotRaised = calm.matches ? Number(holdsShot()) : clamp(shotRaised + (holdsShot() ? dt : -dt) / SHOT_RAISING, 0, 1)
   // A beer can still be on its way when the next cigarette is begun.
   trick.tick(dt, rounds.phase !== null || smokes || drinks || waving || rolling.step !== 'done' || (mouth.smoking?.reach ?? 0) > 0)
-  mouthScene.toasting = rounds.phase !== null && rounds.phase !== 'tasting'
+  mouthScene.toasting = isToasting()
   // For people who asked for less motion the hands are there or not, and never on their way.
   mouthScene.tricking = calm.matches ? Math.round(trick.raised) : trick.raised
   sound.breathe(mouth.smoking?.inhaling ?? 0, mouth.smoking?.lungs ?? 0)
@@ -831,7 +836,7 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
   effects.drawFront(mouth, supplies.tobacco.strands[0]!)
   mouthScene.drawFace(mouth)
   if (shotRaised > 0 && rounds.glasses) drawHeldShot(ink, view, character.hands, rounds, shotRaised, place.shot)
-  if (rounds.phase === 'aiming' || rounds.phase === 'tipping') drawTiming(ink, view, rounds, TEXTS.drinkShot, hasDrunkShot ? null : wantsTouch ? TEXTS.howToDrinkShot : TEXTS.howToDrinkShotByKeys)
+  if (holdsShot()) drawTiming(ink, view, rounds, TEXTS.drinkShot, hasDrunkShot ? null : wantsTouch ? TEXTS.howToDrinkShot : TEXTS.howToDrinkShotByKeys)
   if (trick.kind === 'goggles') drawGoggles(ink, view, character.hands, mouthScene.tricking)
   // Whoever sat in the player's seat gets up and shuffles off.
   if (onTable && surprise!.leaves && sinceBack < LEAVING) backdrop.drawFigure(ink.ctx, view, { ...onTable, x: onTable.x + 900 * (sinceBack / LEAVING) ** 2 })
@@ -845,7 +850,7 @@ const holdsShot = () => table.rounds.phase === 'aiming' || table.rounds.phase ==
 /** The player's Shot while nobody holds it, or being brought. */
 function drawShot() {
   const { rounds, place } = table
-  const bringing = servingShots(rounds, SERVED)
+  const bringing = servingShots(rounds)
   const spot = shotSpot(view)
   if (bringing !== null) drawService(ink, view, (at) => drawShotGlass(ink, at, place.shot), spot, place.server, bringing)
   else if (rounds.glasses && shotRaised === 0) drawShotGlass(ink, spot, rounds.glasses === 'full' ? place.shot : null)

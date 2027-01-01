@@ -7,7 +7,7 @@ A cartoony first-person browser game about rolling cigarettes, smoking them and 
 ```sh
 npm install
 npm run dev      # play it locally, reloads as you edit
-npm test         # check the rules of Rounds
+npm test         # check the rules
 npm run build    # check types and write the finished game to dist/
 ```
 

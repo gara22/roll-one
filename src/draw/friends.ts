@@ -129,10 +129,10 @@ export class FriendScene implements Company {
   /** Whoever brings them a new beer. */
   drawServices(ink: Ink, server: Server) {
     const { x, y, scale } = this.view.layer(1)
-    const bringing = servingShots(this.rounds, SERVED)
+    const bringing = servingShots(this.rounds)
     for (const { friend, seat } of this.figures) {
       if (bringing !== null) {
-        const spot = shotPlace(seat)
+        const spot = shotSpotOf(seat)
         drawService(ink, this.view, (at) => drawShotGlass(ink, at, this.shot), { x: x + spot.x * scale, y: y + spot.y * scale, scale: spot.scale * scale }, server, bringing)
       }
       const { serving } = friend
@@ -323,7 +323,7 @@ export class FriendScene implements Company {
 
   /** Their Shot on the table, unless it is in their hand. */
   private drawShotStanding(ink: Ink, friend: Friend, seat: Seat) {
-    if (friend.shot <= 0.03) drawShotGlass(ink, shotPlace(seat), this.rounds.glasses === 'full' ? this.shot : null)
+    if (friend.shot <= 0.03) drawShotGlass(ink, shotSpotOf(seat), this.rounds.glasses === 'full' ? this.shot : null)
   }
 
   /** The hand leaves the beer and goes up with the Shot. */
@@ -332,7 +332,7 @@ export class FriendScene implements Company {
     const { skin } = friend.character.hands
     const { hand, size, glass } = seat
     const thick = ARM * size
-    const place = shotPlace(seat)
+    const place = shotSpotOf(seat)
     const k = place.scale
     const up = smooth(friend.shot)
     // Held beside the face first, and at the mouth only once it is drunk.
@@ -382,7 +382,7 @@ function placeOn(seat: Seat, lean: number, x: number, y: number): Point {
 }
 
 /** Where their Shot stands: between their hands. */
-function shotPlace({ glass, rest }: Seat) {
+function shotSpotOf({ glass, rest }: Seat) {
   return { ...lerp(glass, rest, 0.52), y: Math.max(glass.y, rest.y) + 8, scale: glass.scale * 1.05 }
 }
 
