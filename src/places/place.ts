@@ -12,7 +12,6 @@ export interface PlaceSettings {
   outside: OutsideSettings | null
   /** The `id` of the Character it belongs to, who is always there. Most Places have none. */
   host?: string
-  beer: Point
   ashtray: Ashtray
   /** Fills the screen until the pictures are ready. */
   colour: string

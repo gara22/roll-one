@@ -38,7 +38,6 @@ export default {
       { picture: 'bin', layer: 'near', x: -96, y: 680, when: 'craving' },
     ],
   },
-  beer: { x: 352, y: 12 },
   ashtray: { x: 48, y: 5, rim: '#7fa7b5', bowl: '#4c6b78' },
   colour: '#8a2d33',
   // Something dark with herbs in it.

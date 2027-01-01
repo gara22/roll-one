@@ -12,7 +12,7 @@ import { SLICES } from './cigarette'
 import { Daze } from './daze'
 import { Doorway, type DoorwayEvent } from './doorway'
 import { Backdrop, spotOn } from './draw/backdrop'
-import { drawBeer, drawBeerOutside, drawEmpties, drawService } from './draw/beers'
+import { beerPlace, drawBeer, drawBeerOutside, drawEmpties, drawService } from './draw/beers'
 import { drawDoor } from './draw/door'
 import { Effects } from './draw/effects'
 import { FriendScene } from './draw/friends'
@@ -744,13 +744,14 @@ function updateOverlay() {
   const { y: middle, scale: unit } = view.layer(1)
   overlay.stampTitle(given && given.title, busy || table.pourer?.state != null, middle + HOME_EDGE * unit + STAMP_BELOW)
   overlay.look(faceOf(mouth.body, isTasting ? null : given, isTasting ? rounds.grade : null))
-  const { x, y, scale } = view.at(table.place.beer.x, table.place.beer.y)
+  const beer = beerPlace(view)
+  const { x, y, scale } = view.at(beer.x, beer.y)
   const isDone = now === 'finished' ? hasVerdict() : now === 'over' && mouth.smoking!.over! > 1
   // Somebody who may not smoke on here can also begin anew.
   const isStuck = now === 'smoking' && !maySmoke()
   const offers = !outdoors && (now === 'finished' ? hasVerdict() : now !== 'rolling')
-  // Under the glass, or next to it on a wide screen, where the cigarette is held right below.
-  const near = view.width > view.height ? { x: x + 150 * scale, y: y - 60 * scale } : { x, y: y + 12 * scale }
+  // On the glass itself, because other buttons may be right below.
+  const near = { x, y: y - 66 * scale }
   overlay.offerBeer(offers && !busy && mouth.drinking.canOrder ? near : null)
   overlay.buttons({
     start: rolling.canRoll,
@@ -897,14 +898,14 @@ function drawScene(smokes: boolean, drinks: boolean, dt: number) {
     drawEmpties(ink, view, mouth.drinking)
     drawHeaps(ink, view, leavings)
     drawAshtray(ink, view, place.ashtray, leavings)
-    drawBeer(ink, view, mouth.drinking, { beer: place.beer, server: serverNow() })
+    drawBeer(ink, view, mouth.drinking, serverNow())
     drawShot()
     if (place.server.from && [rounds, mouth.drinking, ...friends].some(({ serving }) => serving !== null)) friendScene.drawHeads(ink)
   }
   drawHaze(ink.ctx, view, daze)
   if (!outside) scene.draw(rolling, time, Math.min(1, sinceStepOne / 0.4))
   effects.drawBehind()
-  if (!outside) mouthScene.drawGlass(mouth, place.beer, time, 'glass')
+  if (!outside) mouthScene.drawGlass(mouth, beerPlace(view), time, 'glass')
   else if (outside.beer) mouthScene.drawGlass(mouth, outside.beerAt, time, outside.beer)
   // There is no table to drum on Outside.
   if (rolling.cigarette && !outside) mouthScene.drawFreeHand(mouth, time, dt, calm.matches)
