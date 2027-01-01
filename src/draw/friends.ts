@@ -2,7 +2,7 @@ import type { Friend } from '../friends'
 import { mix, type Point } from '../maths'
 import { SERVED } from '../mouth/drinking'
 import type { Grade, Rounds } from '../round'
-import type { Server } from '../places/place'
+import type { Server, ShotLook } from '../places/place'
 import { SLOPPY } from '../verdict/verdict'
 import { HOME_EDGE, type View } from '../view'
 import { type Area, type Company, MIDDLE_DEPTH } from './backdrop'
@@ -53,7 +53,7 @@ export class FriendScene implements Company {
   private readonly view: View
   private readonly friends: Friend[]
   private readonly rounds: Rounds
-  private readonly shot: string
+  private readonly shot: ShotLook
   version = 0
   private figures: Figure[] = []
   /** Seconds until they move again, and whether that was put off in the last frame. */
@@ -64,8 +64,8 @@ export class FriendScene implements Company {
   /** Seconds since the player came Outside and could see something there. */
   private since = 0
 
-  /** `shot` is the colour of what is in the Shots there. */
-  constructor(view: View, friends: Friend[], rounds: Rounds, shot: string) {
+  /** `shot` is what the Shots there look like. */
+  constructor(view: View, friends: Friend[], rounds: Rounds, shot: ShotLook) {
     this.view = view
     this.rounds = rounds
     this.shot = shot
@@ -133,7 +133,7 @@ export class FriendScene implements Company {
     for (const { friend, seat } of this.figures) {
       if (bringing !== null) {
         const spot = shotSpotOf(seat)
-        drawService(ink, this.view, (at) => drawShotGlass(ink, at, this.shot), { x: x + spot.x * scale, y: y + spot.y * scale, scale: spot.scale * scale }, server, bringing)
+        drawService(ink, this.view, (at) => drawShotGlass(ink, at, this.shot, true), { x: x + spot.x * scale, y: y + spot.y * scale, scale: spot.scale * scale }, server, bringing)
       }
       const { serving } = friend
       if (serving === null || serving < SERVED.cleared) continue
@@ -323,7 +323,7 @@ export class FriendScene implements Company {
 
   /** Their Shot on the table, unless it is in their hand. */
   private drawShotStanding(ink: Ink, friend: Friend, seat: Seat) {
-    if (friend.shot <= 0.03) drawShotGlass(ink, shotSpotOf(seat), this.rounds.glasses === 'full' ? this.shot : null)
+    if (friend.shot <= 0.03) drawShotGlass(ink, shotSpotOf(seat), this.shot, this.rounds.glasses === 'full')
   }
 
   /** The hand leaves the beer and goes up with the Shot. */
@@ -341,7 +341,7 @@ export class FriendScene implements Company {
     if (friend.serving === null || friend.serving < SERVED.cleared) drawStandingGlass(ink, { ...glass }, { level: friend.level, foam: 0, ash: 0 })
     const palm = { x: held.x + hand * 20 * k, y: held.y - 20 * k }
     ink.limb([elbowAt(friend, seat, hand), palm], thick, skin)
-    ink.inside({ x: held.x, y: held.y - 25 * k }, -hand * 1.1 * near, () => drawShotGlass(ink, { x: 0, y: 25 * k, scale: k }, this.rounds.glasses === 'full' && near < 0.8 ? this.shot : null))
+    ink.inside({ x: held.x, y: held.y - 25 * k }, -hand * 1.1 * near, () => drawShotGlass(ink, { x: 0, y: 25 * k, scale: k }, this.shot, this.rounds.glasses === 'full' && near < 0.8))
     ink.shape(() => ctx.ellipse(palm.x, palm.y, 10, 15, 0, 0, 7), skin)
     for (const y of [-7, 3]) ink.limb([{ x: palm.x, y: palm.y + y }, { x: palm.x - hand * 22 * k, y: palm.y + y + 1 }], 7, skin)
   }

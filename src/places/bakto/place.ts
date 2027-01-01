@@ -14,7 +14,7 @@ export default {
   // The same who pours, from behind the woodpile, through the gap in it.
   server: { from: { x: 330, y: -250 }, sleeve: '#c98d61', skin: '#c98d61' },
   // Golden pálinka. The one at Mártély is clear.
-  shot: '#f0cf72',
+  shot: { colour: '#e6c637', glass: 'crest' },
   pourer: {
     name: 'Karezs faterja',
     offers: [['Fiúk, egy pálinka?'], ['Én öntöm, ti isszátok!'], ['Igyatok, fiúk!'], ['Már kitöltöttem.', 'Nem kérdeztem.']],

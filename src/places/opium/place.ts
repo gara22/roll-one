@@ -42,7 +42,7 @@ export default {
   ashtray: { x: 48, y: 5, rim: '#7fa7b5', bowl: '#4c6b78' },
   colour: '#8a2d33',
   // Something dark with herbs in it.
-  shot: '#3d1a10',
+  shot: { colour: '#3d1a10' },
   server: { from: null, sleeve: '#2b2440', skin: '#e5a77c' },
   mirages: [
     { picture: 'siphons', layer: 'far', x: -236, y: -352, when: 'craving' },

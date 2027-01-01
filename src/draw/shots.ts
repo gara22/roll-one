@@ -1,8 +1,10 @@
+import type { ShotLook } from '../places/place'
 import type { HandLook } from '../character'
 import { clamp, mix, type Point } from '../maths'
 import { SERVED } from '../mouth/drinking'
 import { PUT_DOWN, REACHES, type Rounds } from '../round'
 import type { Spot, View } from '../view'
+import { drawCrestGlass } from './crestGlass'
 import { drawArm, drawWrist } from './hands'
 import { INK, type Ink } from './ink'
 
@@ -26,8 +28,10 @@ const ZONES = [
 /** Half the length of the bar and its height, in units. */
 const BAR = { half: 150, height: 30 }
 
-/** A small glass with a thick bottom. `colour` is what is in it, or null when it is empty. */
-export function drawShotGlass(ink: Ink, { x, y, scale: u }: Spot, colour: string | null) {
+/** A small glass with a thick bottom, as they have it there. */
+export function drawShotGlass(ink: Ink, spot: Spot, { colour, glass }: ShotLook, isFull: boolean) {
+  if (glass === 'crest') return drawCrestGlass(ink, spot, isFull ? colour : null)
+  const { x, y, scale: u } = spot
   const half = (up: number) => mix(BOTTOM, RIM, up) * u
   const box = (from: number, to: number) => [
     { x: x - half(to), y: y - to * TALL * u },
@@ -37,7 +41,7 @@ export function drawShotGlass(ink: Ink, { x, y, scale: u }: Spot, colour: string
   ]
   const outline = box(0, 1)
   ink.polygon(outline, 'rgba(205, 228, 235, 0.55)', 0)
-  if (colour) ink.polygon(box(FILLED.from, FILLED.to), colour, 0)
+  if (isFull) ink.polygon(box(FILLED.from, FILLED.to), colour, 0)
   ink.polygon([{ x: x - 13 * u, y: y - 42 * u }, { x: x - 8 * u, y: y - 42 * u }, { x: x - 7 * u, y: y - 10 * u }, { x: x - 10 * u, y: y - 10 * u }], 'rgba(255, 255, 255, 0.5)', 0)
   ink.polygon(outline, 'rgba(0, 0, 0, 0)', 3.2)
 }
@@ -50,7 +54,7 @@ export const servingShots = ({ serving }: Rounds) =>
 export const shotSpot = (view: View): Spot => view.at(SPOT.x, SPOT.y)
 
 /** The player's hand with their Shot: held up while aiming, emptied, and put down again. `raised` is how far it is up, from 0 to 1. */
-export function drawHeldShot(ink: Ink, view: View, look: HandLook, { tipped, glasses }: Rounds, raised: number, colour: string) {
+export function drawHeldShot(ink: Ink, view: View, look: HandLook, { tipped, glasses }: Rounds, raised: number, shot: ShotLook) {
   const { width, height, closeUp: u } = view
   const from = shotSpot(view)
   const up = smooth(raised)
@@ -72,11 +76,13 @@ export function drawHeldShot(ink: Ink, view: View, look: HandLook, { tipped, gla
   const palm = on(30, -18)
   const arm = { palm, elbow: { x: Math.max(width / 2 + 190 * u, palm.x + 60 * u), y: height + 190 * u }, width: 44 * s }
   drawArm(ink, look, arm)
-  ink.inside(middle, turn, () => drawShotGlass(ink, { x: 0, y: (TALL / 2) * s, scale: s }, glasses === 'full' && tipped < 0.75 ? colour : null))
+  ink.inside(middle, turn, () => drawShotGlass(ink, { x: 0, y: (TALL / 2) * s, scale: s }, shot, glasses === 'full' && tipped < 0.75))
   ink.shape(() => ink.ctx.ellipse(palm.x, palm.y, 13 * s, 19 * s, turn, 0, 7), look.skin)
   drawWrist(ink, look, arm)
+  // Nobody covers the coat of arms.
+  const tips = shot.glass === 'crest' ? 21 : 4
   for (const [i, y] of [-34, -22, -10].entries()) {
-    ink.limb([on(30, y), on(4 - i * 2, y + 1)], finger, look.skin)
+    ink.limb([on(30, y), on(tips - i * 2, y + 1)], finger, look.skin)
     ink.line([on(29, y), on(24, y)], finger - 1, look.skin)
   }
 }

@@ -936,8 +936,8 @@ function drawShot() {
   if (!rounds.joined) return
   const bringing = servingShots(rounds)
   const spot = shotSpot(view)
-  if (bringing !== null) drawService(ink, view, (at) => drawShotGlass(ink, at, place.shot), spot, serverNow(), bringing)
-  else if (rounds.glasses && shotRaised === 0) drawShotGlass(ink, spot, rounds.glasses === 'full' ? place.shot : null)
+  if (bringing !== null) drawService(ink, view, (at) => drawShotGlass(ink, at, place.shot, true), spot, serverNow(), bringing)
+  else if (rounds.glasses && shotRaised === 0) drawShotGlass(ink, spot, place.shot, rounds.glasses === 'full')
 }
 
 /** Matches the canvas to its size on screen and the screen's sharpness. */

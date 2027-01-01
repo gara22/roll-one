@@ -18,8 +18,8 @@ export interface PlaceSettings {
   colour: string
   /** Who brings the next beer when the player asks for "Még egyet!". */
   server: Server
-  /** The colour of what is poured there as a Shot. */
-  shot: string
+  /** What is poured there as a Shot. */
+  shot: ShotLook
   /** Who brings Rounds there without being asked. The player cannot order any then. */
   pourer?: PourerSettings
   /** What the Character sees that is not there. */
@@ -35,6 +35,12 @@ export interface PourerSettings {
   refused: string[]
   /** A Character who is embarrassed by them: what that one says to an offer as the player, and to a no as a Friend. */
   embarrasses?: { id: string; asPlayer: string; asFriend: string }
+}
+
+export interface ShotLook {
+  colour: string
+  /** The plain glass, or the souvenir with the coat of arms. */
+  glass?: 'plain' | 'crest'
 }
 
 export interface Server {
